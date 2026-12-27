@@ -1,0 +1,14 @@
+{
+  "name": "gametorre",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Defensa de torres en un asteroide, con Chispa. Reutiliza el motor de la colonia de Chispagame.",
+  "scripts": {
+    "construir": "node herramientas/construir.mjs",
+    "prueba": "node herramientas/probar.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
