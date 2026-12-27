@@ -6,6 +6,7 @@
   "description": "Defensa de torres en un asteroide, con Chispa. Reutiliza el motor de la colonia de Chispagame.",
   "scripts": {
     "construir": "node herramientas/construir.mjs",
+    "simular": "node herramientas/simular.mjs",
     "prueba": "node herramientas/probar.mjs"
   },
   "devDependencies": {

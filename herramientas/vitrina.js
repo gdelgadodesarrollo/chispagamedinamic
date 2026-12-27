@@ -7,7 +7,7 @@ import { crearLista } from '../motor/escena/render/piezas.js';
 import { crearPincel } from '../motor/escena/render/espacio/fuegos.js';
 import { crearMundo } from '../juego/mundo.js';
 import { crearChispa, FUENTES_CHISPA } from '../juego/chispa.js';
-import TODOS from './vitrina-modelos.js';
+import TODOS from '../juego/modelos-usados.js';
 const lienzo = document.getElementById('lienzo'); lienzo.width = innerWidth; lienzo.height = innerHeight;
 const gl = crearContexto(lienzo, { preserveDrawingBuffer: true }), nombres = Object.keys(TODOS).filter((n) => n !== 'paneles'), modelos = crearModelos({ traer: async (n) => ({ default: TODOS[n] }) });
 const t0 = performance.now(), mundo = await_(); let ch;

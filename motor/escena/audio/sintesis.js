@@ -107,6 +107,20 @@ export function crearSintesis(ctx, buses) {
     // Primero el chasquido, luego el cuerpo grave y al final los trozos.
     EXPLOSION: (d, t, k) => { soplo(d, t, 0.05, 'highpass', 1500, 0.8 * k); tono(d, t, 92, 1.1, 'sine', 1.0 * k, 24); soplo(d, t + 0.01, 0.45, 'lowpass', 1400, 0.9 * k, 0.6); soplo(d, t + 0.08, 1.7, 'lowpass', 340, 0.6 * k, 0.5); for (let i = 0; i < 5; i++) soplo(d, t + 0.18 + i * 0.1 + (i % 2) * 0.04, 0.05, 'bandpass', 1300 + (i * 577) % 1900, 0.2 * k, 5); },
   });
+  Object.assign(EFECTOS, { // los de este juego
+    MONEDA: (d, t, k) => { tono(d, t, 988, 0.06, 'square', 0.10 * k); tono(d, t + 0.05, 1319, 0.16, 'square', 0.10 * k); },
+    COMIDA: (d, t, k) => { tono(d, t, 420, 0.07, 'sine', 0.40 * k, 660); tono(d, t + 0.05, 560, 0.09, 'sine', 0.30 * k, 840); },
+    PAGO: (d, t, k) => tono(d, t, 520 + 700 * k, 0.07, 'triangle', 0.22),
+    MARTILLO: (d, t, k) => { soplo(d, t, 0.03, 'bandpass', 2400, 0.7 * k, 3); tono(d, t, 330, 0.09, 'triangle', 0.4 * k, 190); },
+    OBRA: (d, t, k) => { for (const r of [0, 0.09]) { soplo(d, t + r, 0.03, 'bandpass', 2300, 0.6 * k, 3); tono(d, t + r, 340, 0.08, 'triangle', 0.4 * k, 200); } [523, 659, 784, 1047].forEach((f, i) => tono(d, t + 0.16 + i * 0.06, f, 0.28, 'triangle', 0.22 * k)); },
+    FLECHA: (d, t, k) => { soplo(d, t, 0.09, 'bandpass', 2600, 0.35 * k, 2); tono(d, t, 760, 0.08, 'triangle', 0.2 * k, 300); },
+    CHISPAZO: (d, t, k) => { tono(d, t, 1250, 0.08, 'triangle', 0.24 * k, 420); soplo(d, t, 0.03, 'highpass', 4200, 0.16 * k); },
+    TOQUE: (d, t, k) => { tono(d, t, 240, 0.07, 'sine', 0.5 * k, 110); soplo(d, t, 0.03, 'bandpass', 1500, 0.3 * k, 2); },
+    MURO: (d, t, k) => { tono(d, t, 140, 0.18, 'triangle', 0.7 * k, 62); soplo(d, t, 0.09, 'bandpass', 900, 0.5 * k, 2); },
+    PASO: (d, t, k) => { tono(d, t, 62, 0.3, 'sine', 0.9 * k, 34); soplo(d, t, 0.12, 'lowpass', 300, 0.4 * k); },
+    PLOP: (d, t, k) => { tono(d, t, 300, 0.12, 'sine', 0.5 * k, 90); soplo(d, t, 0.1, 'lowpass', 1200, 0.3 * k); },
+    CUERNO: (d, t, k) => { for (const [r, f, l] of [[0, 196, 0.5], [0.42, 262, 0.9]]) { tono(d, t + r, f, l, 'sawtooth', 0.16 * k, f * 1.01); tono(d, t + r, f / 2, l, 'triangle', 0.3 * k); } },
+  });
   // Lo que se cuela en la órbita: un rugido hondo que se rompe al final. Y los cuatro drones, cada uno con su nota.
   EFECTOS.RUGIDO = (d, t, k) => { tono(d, t, 128, 1.5, 'sawtooth', 0.34 * k, 46); tono(d, t + 0.03, 133, 1.4, 'sawtooth', 0.28 * k, 43); tono(d, t, 62, 1.8, 'sine', 0.9 * k, 30); soplo(d, t, 1.3, 'bandpass', 420, 0.5 * k, 1.1); for (let i = 0; i < 9; i++) soplo(d, t + 0.45 + i * 0.085, 0.05, 'bandpass', 520 - i * 26, 0.34 * k, 3); };
   [329.63, 440, 554.37, 659.25].forEach((f, i) => { EFECTOS[`NOTA_${i}`] = (d, t, k) => { tono(d, t, f, 0.5, 'triangle', 0.36 * k); tono(d, t, f * 2, 0.3, 'sine', 0.10 * k); }; });

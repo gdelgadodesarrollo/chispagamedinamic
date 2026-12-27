@@ -19,7 +19,7 @@ export const PAGO = Object.freeze({ espera: 0.3, minimo: 26, segundos: 1.5 });
 export const ENEMIGOS = Object.freeze({
   SOLDADO: { nombre: 'Varano raso', hp: 24, vel: 1.75, dano: 5, cada: 1.0, oro: 3, radio: 0.34, alcance: 0.55 },
   BRUTO: { nombre: 'Mastín acorazado', hp: 125, vel: 1.15, dano: 18, cada: 1.5, oro: 11, radio: 0.55, alcance: 0.8, empuja: true },
-  GIGANTE: { nombre: 'Devorador', hp: 900, vel: 0.72, dano: 60, cada: 2.6, oro: 70, radio: 1.0, alcance: 1.3, empuja: true, area: 3.0 },
+  GIGANTE: { nombre: 'Devorador', hp: 740, vel: 0.72, dano: 60, cada: 2.6, oro: 70, radio: 1.0, alcance: 1.3, empuja: true, area: 3.0 },
 });
 
 /** Curva suave por unos puntos: [{ x, z, s }] cada ~0.5 m, con el largo recorrido. */
