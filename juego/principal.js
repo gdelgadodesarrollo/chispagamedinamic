@@ -15,16 +15,23 @@ import { crearSonido } from './sonido.js';
 import MODELOS from './modelos-usados.js';
 
 const ESTADO = Object.freeze({ CARGA: 'CARGA', TITLE: 'TITLE', PLAYING: 'PLAYING', LEVEL_CLEAR: 'LEVEL_CLEAR', GAME_OVER: 'GAME_OVER', VICTORY: 'VICTORY' });
-const CAMARA = Object.freeze({ inclina: 0.93, campo: 0.72, sigue: 5.5, adelanta: 1.1 }), DT_MAX = 0.05, PASO_MAX = 1 / 40, PIXELES = 2.9e6, ESCALA_MIN = 0.5;
+const CAMARA = Object.freeze({ inclina: 0.93, campo: 0.72, sigue: 5.5, adelanta: 1.1 }), DT_MAX = 0.05, PASO_MAX = 1 / 40, PIXELES = 2.1e6;
+// De más bonito a más ligero. Se baja un escalón en cuanto no se llega a 60 cuadros; así lo primero es siempre que vaya fluido.
+const ESCALONES = Object.freeze([{ escala: 1, muestras: 4, densidad: 1, brillo: true, cada: 1 }, { escala: 1, muestras: 2, densidad: 0.8, brillo: true, cada: 1 }, { escala: 0.85, muestras: 2, densidad: 0.6, brillo: true, cada: 2 }, { escala: 0.72, muestras: 2, densidad: 0.45, brillo: false, cada: 2 }, { escala: 0.62, muestras: 0, densidad: 0.3, brillo: false, cada: 3 }, { escala: 0.5, muestras: 0, densidad: 0, brillo: false, cada: 4 }]);
+const CALIDAD = ['alta', 'media', 'baja'].find((c) => location.search.includes(c)) || 'media'; // ?alta, ?media o ?baja en la dirección
 const $ = (id) => document.getElementById(id), lienzo = $('lienzo'), encima = $('encima'), c2 = encima.getContext('2d'), gl = crearContexto(lienzo);
 const modelos = crearModelos({ traer: async (n) => ({ default: MODELOS[n] }) }), nombres = Object.keys(MODELOS).filter((n) => n !== 'paneles'), sonido = crearSonido(), fx = crearEfectos();
-let estado = ESTADO.CARGA, pausado = false, partida = null, mundo = null, chispa = null, vista = null, cargando = false, t = 0, antes = 0, acabo = 0, escala = 1, W = 1, H = 1, dpr = 1;
+let estado = ESTADO.CARGA, pausado = false, partida = null, mundo = null, chispa = null, vista = null, cargando = false, t = 0, antes = 0, acabo = 0, escala = 1, escalon = 1, cuadros = 0, W = 1, H = 1, dpr = 1;
 const cam = { x: 0, z: 6, dist: 16, tiembla: 0, golpe: 0, giro: 0 }, teclas = new Set(), medidas = { suma: 0, n: 0, fps: 0, lentos: 0 }; let ultimaCamara = null, dibujado = {};
 
 // ------------------------------------------------------------------ tamaño: si el equipo no llega, baja la resolución, nunca la fluidez
 function medir() { W = innerWidth; H = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2); const pide = W * H * dpr * dpr, k = Math.min(1, Math.sqrt(PIXELES / pide)) * escala, w = Math.max(320, Math.round(W * dpr * k)), h = Math.max(200, Math.round(H * dpr * k)); if (lienzo.width !== w || lienzo.height !== h) { lienzo.width = w; lienzo.height = h; } const a = Math.round(W * dpr), b = Math.round(H * dpr); if (encima.width !== a || encima.height !== b) { encima.width = a; encima.height = b; } }
 addEventListener('resize', medir);
-function vigilar(ms) { medidas.suma += ms; if (++medidas.n < 45) return; const media = medidas.suma / medidas.n; medidas.fps = 1000 / media; medidas.suma = medidas.n = 0; medidas.lentos = media > 21 ? medidas.lentos + 1 : 0; if (medidas.lentos >= 2 && escala > ESCALA_MIN) { escala = Math.max(ESCALA_MIN, escala * 0.84); medidas.lentos = 0; medir(); } }
+function fijarEscalon(k) { escalon = Math.max(0, Math.min(ESCALONES.length - 1, k)); escala = ESCALONES[escalon].escala; medidas.lentos = medidas.suma = medidas.n = 0; medidas.salta = 6; medir(); }
+function vigilar(ms) { // los primeros cuadros tras un cambio no cuentan; si va muy mal, baja dos de golpe
+  if (medidas.salta > 0) { medidas.salta--; return; } medidas.suma += ms; if (++medidas.n < 24 && medidas.suma < 700) return; const media = medidas.suma / medidas.n; medidas.fps = 1000 / media; medidas.suma = medidas.n = 0;
+  if (media > 18.5) { if (++medidas.lentos >= 2 || media > 30) fijarEscalon(escalon + (media > 40 ? 2 : 1)); } else medidas.lentos = 0;
+}
 
 // ------------------------------------------------------------------ interfaz
 const ver = (id, si) => $(id).classList.toggle('oculto', !si), escrito = {}; const poner = (id, texto) => { if (escrito[id] !== texto) { escrito[id] = texto; $(id).textContent = texto; } };
@@ -38,7 +45,7 @@ function hud() {
   const total = e.sinFin ? '∞' : p.totalOleadas(), n = Math.max(1, e.fase === FASE.ESPERA ? e.oleada + 1 : e.oleada); poner('titulo-ola', `Nivel ${e.def.id} · ${e.fase === FASE.ESPERA ? 'Próxima oleada' : 'Oleada'} ${n}/${total}${e.fase === FASE.OLEADA ? ` · quedan ${p.quedan()}` : ''}`);
   const k = p.castillo.hp / p.castillo.maxHp, v = $('vida'); if (Math.abs((escrito.vida ?? -1) - k) > 0.001) { escrito.vida = k; v.firstElementChild.style.transform = `scaleX(${k})`; v.lastElementChild.textContent = `Refugio ${Math.ceil(p.castillo.hp)} / ${p.castillo.maxHp}`; v.classList.toggle('baja', k < 0.35); }
   const espera = e.fase === FASE.ESPERA, s = Math.max(0, Math.ceil(e.reloj)); ver('siguiente', espera); if (espera && escrito.sig !== s) { escrito.sig = s; $('siguiente').innerHTML = `Siguiente oleada<small>llega en ${s} s · adelantar: +${Math.ceil(s * 1.2)} oro · Espacio</small>`; }
-  const g = guia(); ver('pista', !!g); if (g) poner('pista', g.texto); if (medidas.fps) poner('fps', `${Math.round(medidas.fps)} FPS`);
+  const g = guia(); ver('pista', !!g); if (g) poner('pista', g.texto); if (medidas.fps) poner('fps', `${Math.round(medidas.fps)} FPS · calidad ${ESCALONES.length - escalon}/${ESCALONES.length}`);
 }
 /** Los primeros pasos: qué conviene hacer ahora, con una flecha encima. Solo en el nivel 1 y hasta la segunda oleada. */
 function guia() {
@@ -101,16 +108,19 @@ function camaraDe(dt) {
   const inc = titulo ? 0.62 : CAMARA.inclina, a = titulo ? Math.sin(t * 0.12) * 0.5 : 0, s = cam.tiembla * cam.tiembla * 0.45, dx = Math.sin(t * 71) * s, dy = Math.sin(t * 83 + 1) * s, centro = [cam.x + dx, 0.5 + dy, cam.z], ojo = [centro[0] + Math.sin(a) * Math.cos(inc) * cam.dist, centro[1] + Math.sin(inc) * cam.dist, centro[2] + Math.cos(a) * Math.cos(inc) * cam.dist];
   const v = m4.mirar(ojo, centro, [0, 1, 0]), p = m4.perspectiva(CAMARA.campo, lienzo.width / lienzo.height, 0.1, 400); return { ojo, vista: v, proy: p, vistaInv: m4.invertir(v), proyInv: m4.invertir(p), vp: m4.mul(p, v) };
 }
+/** ¿Cae dentro de la pantalla, con `m` metros de margen? Lo que no se ve no se dibuja ni hace sombra. */
+function seVe(vp, x, z, m) { const c = m4.aplicar(vp, [x, 0.6, z, 1]), k = c[3] + m; return c[3] > 0 && Math.abs(c[0]) < k * 1.02 + m && Math.abs(c[1]) < k * 1.02 + m * 1.4; }
 function pintar(dt) {
-  const p = partida, j = p.jugador, camara = ultimaCamara = camaraDe(dt), copias = [...vista.fijas()], vivas = crearLista(), bulto = crearLista(), pincel = crearPincel(), pisan = [{ x: j.x, z: j.z, r: 0.5 }], focos = [];
-  vista.castillo(p.castillo, t, copias); for (const q of p.pads) { q.cerca = Math.hypot(q.x - j.x, q.z - j.z) < 2.6; if (q.nivel && q.tipo !== TIPO.CASTILLO) vista.edificio(q, t, copias, vivas); if (estado !== ESTADO.TITLE) { const d = p.pide(q); vista.pad(q, d, vivas, t, d && p.est[d.moneda] + q.pagado >= d.costo); } }
-  for (const w of p.trabajadores) { copias.push(vista.trabajador(w, t, vivas)); if (pisan.length < 6) pisan.push({ x: w.x, z: w.z, r: 0.35 }); } for (const m of p.enemigos) copias.push(vista.enemigo(m, t));
+  const p = partida, j = p.jugador, camara = ultimaCamara = camaraDe(dt), copias = vista.fijas().filter((c) => seVe(camara.vp, c.x, c.z, 2.2)), vivas = crearLista(), bulto = crearLista(), pincel = crearPincel(), pisan = [{ x: j.x, z: j.z, r: 0.5 }], focos = [];
+  vista.castillo(p.castillo, t, copias); for (const q of p.pads) { q.cerca = Math.hypot(q.x - j.x, q.z - j.z) < 2.6; if (!seVe(camara.vp, q.ex, q.ez, 2.2)) continue; if (q.nivel && q.tipo !== TIPO.CASTILLO) vista.edificio(q, t, copias, vivas); if (estado !== ESTADO.TITLE) { const d = p.pide(q); vista.pad(q, d, vivas, t, d && p.est[d.moneda] + q.pagado >= d.costo); } }
+  for (const w of p.trabajadores) if (seVe(camara.vp, w.x, w.z, 1)) { copias.push(vista.trabajador(w, t, vivas)); if (pisan.length < 6) pisan.push({ x: w.x, z: w.z, r: 0.35 }); } for (const m of p.enemigos) if (seVe(camara.vp, m.x, m.z, m.tam * 1.2)) copias.push(vista.enemigo(m, t));
   for (const c of p.sueltos) vivas.pon(MALLA.CILINDRO, [c.x, c.y + (c.va ? 0 : Math.abs(Math.sin(c.t * 3)) * 0.05), c.z], [0.32, 0.09, 0.32], COLOR.oro, { giro: c.t * 4, inclina: 1.25, brillo: 0.6, emite: 0.25 });
   for (const f of p.tiros) { const b = [f.x, f.y, f.z], col = f.de === 'JUGADOR' ? CIAN : f.nivel === 3 ? HIELO : f.nivel === 2 ? VERDE : NARANJA; pincel.trazo([f.x - (f.dx || 0) * 0.7, f.y - (f.dy || 0) * 0.7, f.z - (f.dz || 0) * 0.7], b, col, f.critico ? 1.6 : 1, f.critico ? 0.16 : 0.10, 0.95); vivas.pon(MALLA.ESFERA, b, f.critico ? [0.22, 0.22, 0.22] : [0.15, 0.15, 0.15], col, { emite: 1 }); if (focos.length < 3) focos.push({ pos: b, fuerza: 0.6, color: col }); }
   const g = estado === ESTADO.PLAYING && guia(); if (g) { const y = 1.75 + Math.sin(t * 5) * 0.18; vivas.pon(MALLA.CONO, [g.pad.x, y, g.pad.z], [0.62, 0.62, 0.62], [1.0, 0.50, 0.04], { inclina: Math.PI, emite: 0.08 }); vivas.pon(MALLA.CILINDRO, [g.pad.x, y + 0.5, g.pad.z], [0.24, 0.42, 0.24], [1.0, 0.50, 0.04], { emite: 0.08 }); }
   fx.dibujar(vivas, pincel, vista.fruta);
   const blanco = p.enemigos.find((m) => m.id === j.apunta), s = { x: j.x, z: j.z, y: 0, rumbo: j.rumbo, paso: j.paso, anda: j.anda, apunta: null, cara: p.est.fase === FASE.PERDIDO ? 'triste' : 'feliz', alza: p.est.fase === FASE.GANADO }; if (blanco) { const dx = blanco.x - j.x, dz = blanco.z - j.z, dy = 0.45 * blanco.tam - 0.75, l = Math.hypot(dx, dy, dz) || 1; s.apunta = [dx / l, dy / l, dz / l]; }
   chispa.animar(s, dt, t); const pos = chispa.pos(s); bulto.pon(MALLA.ESFERA, [pos[0], pos[1] + 0.32, pos[2]], [0.72, 0.62, 0.66], [1, 1, 1]); bulto.pon(MALLA.ESFERA, [pos[0], pos[1] - 0.2, pos[2]], [0.42, 0.62, 0.40], [1, 1, 1]);
+  const q = ESCALONES[escalon]; if (!window.__fijo) Object.assign(mundo.ajustes, { muestras: q.muestras, densidad: q.densidad, brillo: q.brillo, sombra: cuadros++ % q.cada === 0 });
   mundo.dibujar({ camara, t, copias, vivas, bulto, chispa: { x: j.x, z: j.z, pos }, dibujarChispa: () => chispa.dibujar(camara, pos, mundo.solEnVista(camara)), focos, pisan, pincel, sentir: cam.golpe > 0 ? { prisa: 0, golpe: cam.golpe * 0.6, sacudida: 0 } : null, clima: p.est.def.clima });
   dibujado = { copias: copias.length, piezas: vivas.piezas() }; rotular(camara);
 }
@@ -132,15 +142,15 @@ function rotular({ vp }) {
   }
 }
 function cuadro(ahora) {
-  requestAnimationFrame(cuadro); const real = antes ? ahora - antes : 16; antes = ahora; if (!partida || cargando || (pausado && estado === ESTADO.PLAYING)) return; if (real < 400) vigilar(real);
+  requestAnimationFrame(cuadro); const real = antes ? ahora - antes : 16; antes = ahora; if (!partida || cargando || document.hidden || !document.hasFocus() && cuadros > 90 && !window.__prueba || (pausado && estado === ESTADO.PLAYING)) return; if (real < 1500) vigilar(real);
   const dt = Math.min(real / 1000, DT_MAX), jugando = estado === ESTADO.PLAYING; t += dt;
   if (jugando) { const veces = Math.ceil(dt / PASO_MAX), m = mando(); for (let i = 0; i < veces && (partida.est.fase === FASE.ESPERA || partida.est.fase === FASE.OLEADA); i++) partida.avanzar(dt / veces, m); if (acabo > 0) partida.jugador.anda *= 0.9; for (const a of partida.avisos.splice(0)) OIR[a.tipo]?.(a); hud(); if (acabo > 0 && (acabo -= dt) <= 0) { acabo = 0; terminar(partida.est.fase === FASE.GANADO); } }
   fx.avanzar(dt); pintar(dt);
 }
 (async () => {
   medir(); dibujarSonido(); const barra = $('barra').firstElementChild;
-  try { mundo = await crearMundo(gl, modelos, nombres, { otras: [FUENTES_CHISPA], alAvanzar: (k) => { barra.style.transform = `scaleX(${k})`; } }); chispa = crearChispa(gl); vista = crearVista(modelos); await preparar(0); } catch (e) { $('carga-texto').textContent = 'No se pudo arrancar: ' + e.message.slice(0, 300); throw e; }
+  try { mundo = await crearMundo(gl, modelos, nombres, { calidad: CALIDAD, otras: [FUENTES_CHISPA], alAvanzar: (k) => { barra.style.transform = `scaleX(${k})`; } }); chispa = crearChispa(gl); vista = crearVista(modelos); medir(); await preparar(0); } catch (e) { $('carga-texto').textContent = 'No se pudo arrancar: ' + e.message.slice(0, 300); throw e; }
   lienzo.addEventListener('webglcontextlost', (e) => { e.preventDefault(); location.reload(); }); estado = ESTADO.TITLE; pantallas(); requestAnimationFrame(cuadro);
 })();
 // Para las pruebas automáticas y para curiosear desde la consola.
-window.juego = { empezar, pausar, ver: () => ({ estado, pausado, fps: medidas.fps, escala, dibujado, lienzo: [lienzo.width, lienzo.height], est: partida && { ...partida.est, def: undefined }, jugador: partida?.jugador, trabajadores: partida?.trabajadores.length, enemigos: partida?.enemigos.length }), get partida() { return partida; }, get camara() { return ultimaCamara; } };
+window.juego = { get mundo() { return mundo; }, empezar, pausar, pintar, ver: () => ({ estado, pausado, fps: medidas.fps, escala, escalon, dibujado, lienzo: [lienzo.width, lienzo.height], est: partida && { ...partida.est, def: undefined }, jugador: partida?.jugador, trabajadores: partida?.trabajadores.length, enemigos: partida?.enemigos.length }), get partida() { return partida; }, get camara() { return ultimaCamara; } };

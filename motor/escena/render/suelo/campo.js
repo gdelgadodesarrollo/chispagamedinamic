@@ -155,15 +155,15 @@ export function crearCampo(gl, calidad = 'alta') {
   return {
     preparar, crecer, listo: () => !brota, mapa: () => mapa,
     /** El terreno y lo que crece. `comunes`: los uniformes de la luz; `pisadas`: quién aplasta la hierba. */
-    dibujar(comunes, { camara, texturas, tramas, pisadas }) {
+    dibujar(comunes, { camara, texturas, tramas, pisadas, densidad = 1 }) {
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
       gl.activeTexture(gl.TEXTURE0 + UNIDAD.CAPAS); gl.bindTexture(gl.TEXTURE_2D_ARRAY, texturas); gl.activeTexture(gl.TEXTURE0 + UNIDAD.TRAMAS); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tramas); gl.activeTexture(gl.TEXTURE0 + UNIDAD.MAPA); gl.bindTexture(gl.TEXTURE_2D, mapa);
       const u = { ...comunes, uPlaza: delMapa.uPlaza, uPisadas: pisadas, uCapas: UNIDAD.CAPAS, uTramas: UNIDAD.TRAMAS, uMapa: UNIDAD.MAPA, uCrece: 1 }; pintadas = 0;
-      if (hierba) {
+      if (hierba && densidad > 0) {
         gl.useProgram(P.brizna.p); uniformes(gl, P.brizna, u); gl.bindVertexArray(hierba.vao); gl.bindBuffer(gl.ARRAY_BUFFER, hierba.b);
         for (const c of hierba.celdas) {
           const lejos = Math.hypot(c.x - camara.ojo[0], c.z - camara.ojo[2]) - c.r; if (lejos > VER_BRIZNAS || !enVista(camara.vp, c)) continue;
-          const n = Math.ceil(c.cuantas * (lejos < 18 ? 1 : lejos < 26 ? 0.7 : 0.45)); for (const i of [0, 1]) gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 32, c.desde * 32 + i * 16); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, VERTICES_BRIZNA, n); pintadas += n;
+          const n = Math.ceil(c.cuantas * densidad * (lejos < 18 ? 1 : lejos < 26 ? 0.7 : 0.45)); for (const i of [0, 1]) gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 32, c.desde * 32 + i * 16); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, VERTICES_BRIZNA, n); pintadas += n;
         }
         if (flores.n) { gl.useProgram(P.flor.p); uniformes(gl, P.flor, u); gl.bindVertexArray(flores.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 30, flores.n); }
       }

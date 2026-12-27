@@ -129,8 +129,8 @@ export function crearCuerpos(gl, calidad = 'alta') {
     /** Las piezas sencillas: `fijas` cuando cambia la colonia, `vivas` y `bulto` (solo hace sombra) en cada cuadro. */
     poner(cual, lista) { subir(tandas[cual], lista.listas); },
     /** Antes de abrir el marco de luz: prepara las copias y su sombra. */
-    preparar(copias, aire) {
-      mallas.preparar(copias); gl.bindFramebuffer(gl.FRAMEBUFFER, marco); gl.viewport(0, 0, lado, lado); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
+    preparar(copias, aire, conSombra = true) {
+      mallas.preparar(copias); if (!conSombra) return; gl.bindFramebuffer(gl.FRAMEBUFFER, marco); gl.viewport(0, 0, lado, lado); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
       gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2.5); mallas.pintar({ uVP: vpSombra, uAire: aire }, true); gl.useProgram(pHueco.p); uniformes(gl, pHueco, { uVP: vpSombra }); pintar(tandas.fijas, tandas.vivas, tandas.bulto); gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     },
     /** Con el marco puesto. */

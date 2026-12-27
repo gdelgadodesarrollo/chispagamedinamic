@@ -25,6 +25,7 @@ const pintar = (tinte, { flash = 0, frio = 0 } = {}) => (m) => { const c = tinte
 export function crearVista(modelos) {
   const M = (n) => modelos.dame(n); let fijas = [];
   const copia = (id, nombre, mundo, { retoque = null, color = null, nivel = 0, roto = null } = {}) => { const modelo = M(nombre), c = { id, modelo, nivel, color: color || pintar(TINTE[nombre]), ...posar(modelo, [], mundo, retoque) }; if (roto) c.roto = roto; return c; };
+  const DE_CERCA = new Set(['roca', 'aguja_hielo', 'farola']); // lo demás se ve igual de bien con la malla ligera
   const PIE = { roca: 0.45, arbol: 0.1, palma: 0.1, mata: 0, brote: 0, cuarzo: 0.05, arbol_cristal: 0.9, aguja_hielo: 0.72, farola: 0, cajas: 0, bidones: 0 };
 
   // ---------------------------------------------------------------- personajes
@@ -88,7 +89,7 @@ export function crearVista(modelos) {
   return {
     copia, trabajador, enemigo, edificio, pad, castillo, fruta,
     /** Lo que no se mueve en todo el nivel se posa una vez. */
-    preparar(def, mapa) { fijas = decorar(def, mapa).map((d, i) => copia('d' + i, d.modelo, colocar(d.x, (PIE[d.modelo] || 0) * d.escala, d.z, d.rumbo, d.escala), { nivel: 0 })); return fijas; },
+    preparar(def, mapa) { fijas = decorar(def, mapa).map((d, i) => copia('d' + i, d.modelo, colocar(d.x, (PIE[d.modelo] || 0) * d.escala, d.z, d.rumbo, d.escala), { nivel: DE_CERCA.has(d.modelo) ? 0 : 1 })); decorar(def, mapa).forEach((d, i) => { fijas[i].x = d.x; fijas[i].z = d.z; }); return fijas; },
     fijas: () => fijas,
   };
 }
