@@ -1,0 +1,67 @@
+// Config & LevelDefinitions: todo lo que se ajusta del juego está aquí. Unidades: metros y segundos. El norte es z negativa.
+export const TIPO = Object.freeze({ GRANJA: 'GRANJA', MINA: 'MINA', BARRERA: 'BARRERA', TORRE: 'TORRE', CHOZA: 'CHOZA', CASTILLO: 'CASTILLO' });
+export const MONEDA = Object.freeze({ ORO: 'oro', COMIDA: 'comida' });
+
+export const EDIFICIOS = Object.freeze({
+  // produce: cuánto lleva cada bulto; cada: segundos por bulto en cada nivel; tope: bultos que caben fuera
+  GRANJA: { nombre: 'Granja', moneda: 'oro', costos: [30, 60, 110], da: 'comida', produce: 2, cada: [2.6, 1.7, 1.1], tope: 8, radio: 1.0 },
+  MINA: { nombre: 'Mina', moneda: 'oro', costos: [40, 75, 130], da: 'oro', produce: 4, cada: [2.7, 1.8, 1.15], tope: 8, radio: 1.0 },
+  BARRERA: { nombre: 'Barrera', moneda: 'oro', costos: [25, 50, 90], hp: [130, 260, 460], radio: 0 },
+  TORRE: { nombre: 'Torre', moneda: 'oro', costos: [50, 90, 150], dano: [8, 13, 20], cada: [0.95, 0.72, 0.72], alcance: [5.4, 5.9, 6.4], radio: 0.7, frio: [0, 0, 0.45] },
+  CHOZA: { nombre: 'Reclutar', moneda: 'comida', costoBase: 10, costoMas: 6, radio: 1.0 },
+  CASTILLO: { nombre: 'Refugio', moneda: 'oro', costos: [80, 160], radio: 1.9 },
+});
+export const CASTILLO = Object.freeze({ hp: [650, 850, 1100], danoJugador: [7, 11, 16], reposa: 0.5 });
+export const JUGADOR = Object.freeze({ vel: 5.4, alcance: 4.9, cada: 0.40, iman: 2.3, critico: 0.12, repara: 7 });
+export const TRABAJADOR = Object.freeze({ vel: 3.1, carga: 3, ayuda: 0.35, cerca: 2.6, repara: 6, tarda: 0.45 });
+export const PAGO = Object.freeze({ espera: 0.3, minimo: 26, segundos: 1.5 });
+
+export const ENEMIGOS = Object.freeze({
+  SOLDADO: { nombre: 'Varano raso', hp: 24, vel: 1.75, dano: 5, cada: 1.0, oro: 3, radio: 0.34, alcance: 0.55 },
+  BRUTO: { nombre: 'Mastín acorazado', hp: 125, vel: 1.15, dano: 18, cada: 1.5, oro: 11, radio: 0.55, alcance: 0.8, empuja: true },
+  GIGANTE: { nombre: 'Devorador', hp: 900, vel: 0.72, dano: 60, cada: 2.6, oro: 70, radio: 1.0, alcance: 1.3, empuja: true, area: 3.0 },
+});
+
+/** Curva suave por unos puntos: [{ x, z, s }] cada ~0.5 m, con el largo recorrido. */
+export function trazar(puntos, paso = 0.5) {
+  const P = (i) => puntos[Math.min(puntos.length - 1, Math.max(0, i))], sale = []; let s = 0;
+  for (let i = 0; i + 1 < puntos.length; i++) {
+    const [a, b, c, d] = [P(i - 1), P(i), P(i + 1), P(i + 2)], n = Math.max(2, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / paso));
+    for (let k = i ? 1 : 0; k <= n; k++) { const t = k / n, q = [0, 1].map((e) => 0.5 * (2 * b[e] + (c[e] - a[e]) * t + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * t * t + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * t * t * t)); const u = sale[sale.length - 1]; if (u) s += Math.hypot(q[0] - u.x, q[1] - u.z); sale.push({ x: q[0], z: q[1], s }); }
+  }
+  return sale;
+}
+
+const T = TIPO;
+export const NIVELES = Object.freeze([
+  {
+    id: 1, nombre: 'Paso del Valle', clima: null, escala: { SOLDADO: 1.0, BRUTO: 1.55, GIGANTE: 2.45 }, fuerza: [1, 1.05, 1.25, 1.4], topeTrabajadores: 6, oro: 100, comida: 12, primera: 24, espera: 15, zoom: 15.5,
+    castillo: [0, 11.2], inicio: [-1.6, 8.0],
+    rutas: [[[11, -17.6], [4.5, -13], [-7, -10.6], [-9.2, -5], [-1, -2.2], [7.6, 0.2], [6.6, 4.4], [0.6, 5.4], [0, 9.0]]], ancho: 1.15,
+    pads: [
+      { tipo: T.GRANJA, x: -5.6, z: 7.9 }, { tipo: T.GRANJA, x: -8.8, z: 10.4 }, { tipo: T.MINA, x: 5.6, z: 8.2 }, { tipo: T.MINA, x: 8.8, z: 10.6 },
+      { tipo: T.CHOZA, x: -4.4, z: 12.6 }, { tipo: T.CASTILLO, x: 3.4, z: 13.6 },
+      { tipo: T.TORRE, x: 2.4, z: 1.8 }, { tipo: T.TORRE, x: -3.4, z: 2.4 }, { tipo: T.TORRE, x: -4.9, z: -7.0 },
+      { tipo: T.BARRERA, ruta: 0, en: 0.93 }, { tipo: T.BARRERA, ruta: 0, en: 0.70 }, { tipo: T.BARRERA, ruta: 0, en: 0.555 }, { tipo: T.BARRERA, ruta: 0, en: 0.37 },
+    ],
+    oleadas: [[['SOLDADO', 8, 1.1]], [['SOLDADO', 13, 0.85], ['BRUTO', 1, 1, 6]], [['SOLDADO', 16, 0.75], ['BRUTO', 3, 3.2, 4]], [['SOLDADO', 20, 0.8], ['BRUTO', 4, 3.5, 3], ['GIGANTE', 1, 1, 9]]],
+  },
+  {
+    id: 2, nombre: 'Doble Muralla', clima: 'VELA', escala: { SOLDADO: 1.1, BRUTO: 1.7, GIGANTE: 2.8 }, fuerza: [1, 1.05, 1.25, 1.55, 1.8], topeTrabajadores: 9, oro: 230, comida: 26, primera: 30, espera: 17, zoom: 17,
+    castillo: [0, 11.8], inicio: [-1.6, 8.4],
+    rutas: [[[-12.4, -15], [-14.4, -10.4], [-7.6, -8.4], [-6.8, -4.6], [-13.2, -2.8], [-12.6, 2.2], [-6.5, 2.0], [-2, 4.8], [0, 9.6]], [[12.4, -15], [7, -11.8], [13.4, -8.8], [13.2, -4], [6.6, -2.4], [8, 1.7], [4.4, 4.1], [0.8, 5.6], [0, 9.6]]], ancho: 1.15,
+    pads: [
+      { tipo: T.GRANJA, x: -5.8, z: 8.2 }, { tipo: T.GRANJA, x: -9.0, z: 10.4 }, { tipo: T.MINA, x: 5.8, z: 8.2 }, { tipo: T.MINA, x: 9.0, z: 10.4 }, { tipo: T.MINA, x: 0.4, z: -4.6, rica: 2 },
+      { tipo: T.CHOZA, x: -4.4, z: 13.2 }, { tipo: T.CASTILLO, x: 3.4, z: 14.2 },
+      { tipo: T.TORRE, x: -9.4, z: -1.2 }, { tipo: T.TORRE, x: -2.9, z: 0.0 }, { tipo: T.TORRE, x: 9.8, z: -6.6 }, { tipo: T.TORRE, x: 4.4, z: -0.4 }, { tipo: T.TORRE, x: -10.8, z: 4.8 }, { tipo: T.TORRE, x: 10.8, z: 3.0 },
+      { tipo: T.BARRERA, ruta: 0, en: 0.76 }, { tipo: T.BARRERA, ruta: 0, en: 0.40 }, { tipo: T.BARRERA, ruta: 1, en: 0.76 }, { tipo: T.BARRERA, ruta: 1, en: 0.44 }, { tipo: T.BARRERA, ruta: 0, en: 0.955 },
+    ],
+    oleadas: [
+      [['SOLDADO', 7, 1.1, 0, 0], ['SOLDADO', 6, 1.1, 6, 1]], [['SOLDADO', 8, 1.0, 0, 0], ['SOLDADO', 8, 1.0, 5, 1], ['BRUTO', 1, 5, 9]], [['SOLDADO', 14, 0.75, 0, 0], ['SOLDADO', 14, 0.75, 2, 1], ['BRUTO', 5, 3, 5]],
+      [['SOLDADO', 18, 0.7, 0, 0], ['SOLDADO', 18, 0.7, 2, 1], ['BRUTO', 7, 2.4, 4], ['GIGANTE', 1, 1, 14, 0]], [['SOLDADO', 24, 0.65, 0, 0], ['SOLDADO', 24, 0.65, 1, 1], ['BRUTO', 9, 2.4, 4], ['GIGANTE', 2, 9, 9]],
+    ],
+  },
+]);
+/** Oleadas del modo sin fin: cada una, más larga y más dura que la anterior. */
+export const oleadaSinFin = (n) => { const k = n - 4; return [['SOLDADO', 22 + 3 * k, 0.6, 0, 0], ['SOLDADO', 22 + 3 * k, 0.6, 1, 1], ['BRUTO', 8 + 2 * k, 1.9, 3], ['GIGANTE', 1 + Math.floor(k / 2) + (k % 2), 7, 8]]; };
+export const fuerzaSinFin = (n) => 1.8 + 0.22 * (n - 5);

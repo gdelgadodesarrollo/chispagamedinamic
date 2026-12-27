@@ -4,7 +4,7 @@ export const NIVEL_MAR = -60;              // aquí no hay mar: queda tan abajo 
 export const MEDIO_MAPA = 24, ORILLA = 20; // el mapa del suelo cubre de -24 a 24
 const ONDAS = Object.freeze([[3, 1.2, 0.8], [5, 0.4, 0.55], [9, 2.0, 0.3], [17, 0.7, 0.16]]);
 const RALA = Object.freeze([1.9, 0.7]);    // a cuánto del borde empieza a faltar la hierba y dónde se acaba
-export const TRAMOS_MAX = 48;
+export const TRAMOS_MAX = 72;
 
 const rampa = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** A qué distancia del centro se acaba el suelo en ese rumbo (atan2(x, z)). */
