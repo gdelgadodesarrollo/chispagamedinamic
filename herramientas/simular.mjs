@@ -1,6 +1,6 @@
 // Juega partidas enteras sin gráficos para comprobar reglas y balance. Uso: npm run simular
 import { crearPartida, FASE, DE_PAD } from '../juego/nucleo.js';
-import { NIVELES, TIPO } from '../juego/niveles.js';
+import { EDIFICIOS, NIVELES, TIPO } from '../juego/niveles.js';
 import { aCamino, costa } from '../motor/escena/render/suelo/terreno.js';
 import { mapaDe } from '../juego/mapa.js';
 const T = TIPO, DT = 1 / 30, falla = []; const exige = (si, que) => { if (!si) falla.push(que); };
@@ -25,7 +25,7 @@ function bot(p, { maña = 1 } = {}) {
         const base = { GRANJA: n(T.GRANJA) ? 4 : 10, MINA: n(T.MINA) < 1 ? 8.5 : 6, TORRE: n(T.TORRE) < 1 ? 9 : n(T.TORRE) < 2 ? 7 : 6.5, CHOZA: 9.5, BARRERA: q.estado === DE_PAD.ROTO ? 5 : n(T.BARRERA) < 1 ? 7.2 : 4.5, CASTILLO: 4 }[q.tipo]; return base - q.nivel * 1.2 - Math.hypot(j.x - q.x, j.z - q.z) * 0.05 - (q.z < -3 ? 1.5 : 0); };
       const mejor = lista.map((x) => ({ ...x, v: valor(x) })).sort((a, b) => b.v - a.v)[0];
       if (mejor && mejor.v > 0) meta = { x: mejor.q.x, z: mejor.q.z, r: 0.4 };
-      else { const cerca = p.enemigos.filter((m) => m.estado !== 'MUERE').sort((a, b) => b.s / p.largo[b.ruta] - a.s / p.largo[a.ruta])[0], pila = p.pads.filter((q) => q.pila > 1).sort((a, b) => b.pila - a.pila)[0]; if (cerca && cerca.s > p.largo[cerca.ruta] * 0.45) { const dx = p.castillo.x - cerca.x, dz = p.castillo.z - cerca.z, d = Math.hypot(dx, dz) || 1; meta = { x: cerca.x + dx / d * 3.6, z: cerca.z + dz / d * 3.6, r: 0.6 }; } else if (pila) meta = { x: pila.ex, z: pila.ez + 2, r: 0.8 }; else meta = null; }
+      else { const cerca = p.enemigos.filter((m) => m.estado !== 'MUERE').sort((a, b) => b.s / p.largo[b.ruta] - a.s / p.largo[a.ruta])[0], pila = p.pads.filter((q) => q.pila > 1).sort((a, b) => b.pila - a.pila)[0]; if (cerca && cerca.s > p.largo[cerca.ruta] * 0.45) { const dx = p.castillo.x - cerca.x, dz = p.castillo.z - cerca.z, d = Math.hypot(dx, dz) || 1; meta = { x: cerca.x + dx / d * 3.6, z: cerca.z + dz / d * 3.6, r: 0.6 }; } else if (p.tesoros.length && e.fase === FASE.ESPERA) { const q = [...p.tesoros].sort((a, b) => Math.hypot(a.x - j.x, a.z - j.z) - Math.hypot(b.x - j.x, b.z - j.z))[0]; meta = { x: q.x, z: q.z, r: 0.8 }; } else if (pila) meta = { x: pila.ex, z: pila.ez + 2, r: 0.8 }; else meta = null; }
     }
     if (!meta) return {}; const dx = meta.x - j.x, dz = meta.z - j.z, d = Math.hypot(dx, dz); if (d < meta.r) return {};
     atasco = Math.hypot(j.x - ultimo.x, j.z - ultimo.z) < 0.02 ? atasco + dt : 0; ultimo = { x: j.x, z: j.z }; if (atasco > 0.2) { rodeo = 0.5; atasco = 0; } rodeo -= dt; const a = Math.atan2(dx, dz) + (rodeo > 0 ? 1.3 : 0); return { x: Math.sin(a) * maña, z: Math.cos(a) * maña };
@@ -33,12 +33,13 @@ function bot(p, { maña = 1 } = {}) {
 }
 function partida(i, opciones, sinBot = false, semilla = 1) {
   const p = crearPartida(i, { semilla }), b = bot(p, opciones), h = { granja: 0, torre: 0, recluta: 0, castilloMin: 1, maxEnemigos: 0, rotas: 0 }, oleadas = [];
-  while (p.est.t < 1500 && ![FASE.GANADO, FASE.PERDIDO].includes(p.est.fase)) {
+  while (p.est.t < 2400 && ![FASE.GANADO, FASE.PERDIDO].includes(p.est.fase)) {
     p.avanzar(DT, sinBot ? {} : b(DT)); for (const a of p.avisos.splice(0)) { if (a.tipo === 'CONSTRUYE' && a.de === T.GRANJA) h.granja ||= p.est.t; if (a.tipo === 'CONSTRUYE' && a.de === T.TORRE) h.torre ||= p.est.t; if (a.tipo === 'RECLUTA') h.recluta ||= p.est.t; if (a.tipo === 'ROMPE') h.rotas++; if (a.tipo === 'FIN_OLEADA' || a.tipo === 'GANA_NIVEL') oleadas.push(`${Math.round(100 * p.castillo.hp / p.castillo.maxHp)}%`); }
     h.castilloMin = Math.min(h.castilloMin, p.castillo.hp / p.castillo.maxHp); h.maxEnemigos = Math.max(h.maxEnemigos, p.enemigos.length); for (const q of [p.jugador, ...p.trabajadores, ...p.enemigos]) if (!Number.isFinite(q.x + q.z)) { exige(false, 'posición rota'); return p; } exige(p.est.oro > -1e-6 && p.est.comida > -1e-6, 'recursos negativos');
   }
-  return { fase: p.est.fase, t: Math.round(p.est.t), ola: p.est.oleada, bajas: p.est.bajas, trab: p.trabajadores.length, oro: Math.round(p.est.oro), castillo: oleadas.join(' '), h, niveles: p.pads.map((q) => q.tipo[0] + q.nivel).join('') };
+  const costes = p.pads.filter((q) => q.tipo !== T.CHOZA).map((q) => EDIFICIOS[q.tipo].costos), total = costes.flat().reduce((a, b) => a + b, 0), puesto = p.pads.filter((q) => q.tipo !== T.CHOZA).reduce((a, q) => a + EDIFICIOS[q.tipo].costos.slice(0, q.nivel).reduce((x, y) => x + y, 0), 0);
+  return { tope: Math.round(100 * puesto / total), total, fase: p.est.fase, t: Math.round(p.est.t), ola: p.est.oleada, bajas: p.est.bajas, trab: p.trabajadores.length, oro: Math.round(p.est.oro), castillo: oleadas.join(' '), h, niveles: p.pads.map((q) => q.tipo[0] + q.nivel).join('') };
 }
-const cuenta = (r) => console.log(`   ${r.fase} t=${r.t}s ola=${r.ola} bajas=${r.bajas} trab=${r.trab} oro=${r.oro} castillo[${r.castillo}] rotas=${r.h.rotas} maxEnem=${r.h.maxEnemigos} 1ª granja ${r.h.granja.toFixed(1)}s torre ${r.h.torre.toFixed(1)}s recluta ${r.h.recluta.toFixed(1)}s  ${r.niveles}`);
+const cuenta = (r) => console.log(`   ${r.fase} mejoras ${r.tope}% de ${r.total} oro · t=${r.t}s ola=${r.ola} bajas=${r.bajas} trab=${r.trab} oro=${r.oro} castillo[${r.castillo}] rotas=${r.h.rotas} maxEnem=${r.h.maxEnemigos} 1ª granja ${r.h.granja.toFixed(1)}s torre ${r.h.torre.toFixed(1)}s recluta ${r.h.recluta.toFixed(1)}s  ${r.niveles}`);
 for (const i of [0, 1]) for (const [n, o, sin] of [['hábil', { maña: 1 }], ['torpe', { maña: 0.55 }], ['quieto', {}, true]]) { console.log(`N${i + 1} ${n}`); let ganadas = 0; for (const s of sin ? [1] : [1, 2, 3]) { const r = partida(i, o, sin, s); cuenta(r); if (sin) exige(r.fase === FASE.PERDIDO, `N${i + 1}: sin hacer nada debería perderse`); else if (n === 'hábil') { ganadas += r.fase === FASE.GANADO; if (!i) exige(Math.max(r.h.granja, r.h.torre, r.h.recluta) < 20, 'N1: granja, torre y trabajador antes de 20 s'); } } if (n === 'hábil') exige(ganadas >= 2, `N${i + 1}: un jugador atento debería ganar casi siempre (${ganadas} de 3)`); }
 console.log(falla.length ? `\nFALLOS (${falla.length}):\n- ` + [...new Set(falla)].slice(0, 25).join('\n- ') : '\nTodo correcto'); process.exit(falla.length ? 1 : 0);

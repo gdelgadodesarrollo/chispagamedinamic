@@ -1,7 +1,8 @@
 // Las reglas del juego, sin gráficos ni sonido: se puede jugar entero desde una prueba. Lo que pasa se cuenta en `avisos`,
 // y quien dibuja decide cómo se ve y cómo suena. Cada entidad lleva su estado con nombre.
-import { TIPO, MONEDA, EDIFICIOS, CASTILLO, JUGADOR, TRABAJADOR, PAGO, ENEMIGOS, NIVELES, trazar, oleadaSinFin, fuerzaSinFin } from './niveles.js';
-import { costa, crearSorteo } from '../motor/escena/render/suelo/terreno.js';
+import { TIPO, MONEDA, EDIFICIOS, CASTILLO, JUGADOR, TRABAJADOR, PAGO, ENEMIGOS, NIVELES, TESORO, trazar, oleadaSinFin, fuerzaSinFin } from './niveles.js';
+import { mapaDe } from './mapa.js';
+import { aCamino, costa, crearSorteo } from '../motor/escena/render/suelo/terreno.js';
 
 export const FASE = Object.freeze({ ESPERA: 'ESPERA', OLEADA: 'OLEADA', GANADO: 'GANADO', PERDIDO: 'PERDIDO' });
 export const DE_JUGADOR = Object.freeze({ QUIETO: 'QUIETO', CORRE: 'CORRE', GOLPEADO: 'GOLPEADO' });
@@ -26,7 +27,7 @@ export function crearPartida(indice = 0, { semilla = 7 } = {}) {
     return q;
   });
   const est = { indice, def, fase: FASE.ESPERA, oleada: 0, reloj: def.primera, t: 0, oro: def.oro, comida: def.comida, sinFin: false, bajas: 0, construidos: 0, reclutados: 0 };
-  const trabajadores = [], enemigos = [], tiros = [], sueltos = []; let porSalir = [], ids = 0;
+  const trabajadores = [], enemigos = [], tiros = [], sueltos = [], tesoros = [], mapa = mapaDe(def); let porSalir = [], ids = 0;
 
   const maxNivel = (p) => (p.tipo === TIPO.CHOZA ? Infinity : EDIFICIOS[p.tipo].costos.length);
   /** Qué pide ahora mismo ese pad: { moneda, costo, accion } o null si ya no se puede mejorar. */
@@ -171,6 +172,15 @@ export function crearPartida(indice = 0, { semilla = 7 } = {}) {
     }
   }
 
+  function esconderTesoros(n) {
+    const vale = 1 + TESORO.crece * est.oleada; for (let i = 0, vueltas = 0; i < n && tesoros.length < TESORO.max && vueltas < 300; vueltas++) {
+      const a = azar() * Math.PI * 2, r = (costa(a) - 2.2) * Math.sqrt(azar()), x = Math.sin(a) * r, z = Math.cos(a) * r; if (Math.hypot(x - jugador.x, z - jugador.z) < 4 || aCamino(mapa, x, z) < 0.7 || tesoros.some((q) => Math.hypot(q.x - x, q.z - z) < 4)) continue;
+      const que = i % 3 === 2 ? MONEDA.COMIDA : MONEDA.ORO; tesoros.push({ id: ++ids, x, z, que, cuanto: Math.round(TESORO[que] * vale), t: 0 }); i++;
+    }
+  }
+  function recogerTesoros(dt) { for (let i = tesoros.length - 1; i >= 0; i--) { const q = tesoros[i]; q.t += dt; if (lejos(q, jugador) < TESORO.iman) { tesoros.splice(i, 1); ganar(q.que, q.cuanto, q.x, q.z, 'TESORO'); avisar('TESORO', q); } } }
+  esconderTesoros(def.tesoros);
+
   // ------------------------------------------------------------------ oleadas
   const total = () => def.oleadas.length;
   function empezarOleada(adelantada) {
@@ -182,13 +192,13 @@ export function crearPartida(indice = 0, { semilla = 7 } = {}) {
     if (est.fase === FASE.ESPERA) { est.reloj -= dt; if (est.reloj <= 0) empezarOleada(false); }
     else if (est.fase === FASE.OLEADA) {
       est.reloj += dt; while (porSalir.length && porSalir[0].t <= est.reloj) { const q = porSalir.shift(); sale(q.tipo, q.ruta); }
-      if (!porSalir.length && !enemigos.length) { ganar(MONEDA.ORO, 12 + est.oleada * 6, jugador.x, jugador.z, 'PREMIO'); if (!est.sinFin && est.oleada >= total()) { est.fase = FASE.GANADO; avisar('GANA_NIVEL'); } else { est.fase = FASE.ESPERA; est.reloj = def.espera; avisar('FIN_OLEADA', { n: est.oleada }); } }
+      if (!porSalir.length && !enemigos.length) { ganar(MONEDA.ORO, 30 + est.oleada * 16, jugador.x, jugador.z, 'PREMIO'); esconderTesoros(def.tesoros); if (!est.sinFin && est.oleada >= total()) { est.fase = FASE.GANADO; avisar('GANA_NIVEL'); } else { est.fase = FASE.ESPERA; est.reloj = def.espera; avisar('FIN_OLEADA', { n: est.oleada }); } }
     }
   }
   return {
-    est, castillo, jugador, pads, trabajadores, enemigos, tiros, sueltos, avisos, rutas, largo, pide, maxNivel,
+    est, castillo, jugador, pads, trabajadores, enemigos, tiros, sueltos, tesoros, avisos, rutas, largo, pide, maxNivel,
     quedan: () => porSalir.length + enemigos.filter((e) => e.estado !== DE_ENEMIGO.MUERE).length, totalOleadas: total, adelantar: () => empezarOleada(true),
     seguirSinFin() { est.sinFin = true; est.fase = FASE.ESPERA; est.reloj = def.espera; },
-    avanzar(dt, mando = {}) { est.t += dt; moverJugador(dt, mando); if (est.fase === FASE.PERDIDO) return; cobrarPads(dt); trabajar(dt); moverTrabajadores(dt); moverTiros(dt); moverEnemigos(dt); moverSueltos(dt); llevarOleadas(dt); },
+    avanzar(dt, mando = {}) { est.t += dt; moverJugador(dt, mando); if (est.fase === FASE.PERDIDO) return; cobrarPads(dt); trabajar(dt); moverTrabajadores(dt); moverTiros(dt); moverEnemigos(dt); moverSueltos(dt); recogerTesoros(dt); llevarOleadas(dt); },
   };
 }

@@ -10,7 +10,7 @@
 html,body{height:100%;overflow:hidden;background:#12112b;color:#fff;font-family:"Baloo 2","Segoe UI Rounded","Nunito","Trebuchet MS","Segoe UI",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}#encima{pointer-events:none}
 button{font:inherit;font-weight:800;color:inherit;border:0;cursor:pointer}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-#hud{position:fixed;inset:0;pointer-events:none;padding:16px 18px;transition:opacity .3s}#hud button{pointer-events:auto}
+#hud{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;padding:16px 18px;transition:opacity .3s}#hud button{pointer-events:auto}
 .oculto{opacity:0!important;visibility:hidden;pointer-events:none!important}
 .fila{display:flex;gap:8px;align-items:center}
 #recursos{position:absolute;left:18px;top:16px}#botones{position:absolute;right:18px;top:16px}
@@ -19,7 +19,7 @@ button{font:inherit;font-weight:800;color:inherit;border:0;cursor:pointer}button
 .chapa svg{width:28px;height:28px;flex:none}
 .icono{width:46px;height:46px;border-radius:15px;background:var(--panel);border:2px solid var(--borde);display:grid;place-items:center}.icono:hover{background:rgba(62,58,130,.95)}.icono svg{width:22px;height:22px}
 #centro{position:absolute;left:50%;top:14px;transform:translateX(-50%);width:min(380px,36vw);text-align:center}
-#titulo-ola{font-weight:800;font-size:17px;text-shadow:0 2px 4px #0009}
+#titulo-ola{display:inline-block;font-weight:800;font-size:16px;background:var(--panel);border-radius:10px;padding:1px 14px}
 #vida{position:relative;height:22px;border-radius:12px;background:rgba(15,13,40,.85);border:2px solid var(--borde);overflow:hidden;margin-top:4px}
 #vida i{position:absolute;inset:0;transform-origin:left;background:linear-gradient(#7df0ab,#35b56d);transition:transform .2s}#vida.baja i{background:linear-gradient(#ff8d86,#e23b45)}#vida b{position:relative;font-size:13px;line-height:18px;text-shadow:0 1px 2px #000a}
 #abajo{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px}

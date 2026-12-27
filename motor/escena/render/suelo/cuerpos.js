@@ -12,7 +12,7 @@ import { NIVEL_MAR } from './terreno.js';
 import { GLSL_VIENTO } from './campo.js';
 import { DE_PERSONA, GLSL_PERSONA, MATERIAL_DE_PERSONA } from './persona.js';
 
-const SOMBRA = Object.freeze({ alta: 4096, media: 2048, baja: 1024 }), FILAS = 320, DESDE_CAPAS = 8, HOJA = 20, TELA = 21, CHORRO = 22;
+const SOMBRA = Object.freeze({ alta: 4096, media: 3072, baja: 1024 }), FILAS = 320, DESDE_CAPAS = 8, HOJA = 20, TELA = 21, CHORRO = 22;
 // Qué superficie lleva cada material de la colonia. Lo que no está aquí usa la de la órbita (planchas, roca, lámina…).
 const DE_MATERIAL = Object.freeze({
   madera: DESDE_CAPAS + CAPA.MADERA, madera_clara: DESDE_CAPAS + CAPA.MADERA, pintura: DESDE_CAPAS + CAPA.MADERA, teja: DESDE_CAPAS + CAPA.TEJA, teja_cobre: DESDE_CAPAS + CAPA.TEJA, revoque: DESDE_CAPAS + CAPA.REVOQUE, ocre: DESDE_CAPAS + CAPA.REVOQUE, coral: DESDE_CAPAS + CAPA.REVOQUE, muro: DESDE_CAPAS + CAPA.REVOQUE, hormigon: DESDE_CAPAS + CAPA.REVOQUE,

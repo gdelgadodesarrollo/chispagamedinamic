@@ -4,22 +4,24 @@ export const MONEDA = Object.freeze({ ORO: 'oro', COMIDA: 'comida' });
 
 export const EDIFICIOS = Object.freeze({
   // produce: cuánto lleva cada bulto; cada: segundos por bulto en cada nivel; tope: bultos que caben fuera
-  GRANJA: { nombre: 'Granja', moneda: 'oro', costos: [30, 60, 110], da: 'comida', produce: 2, cada: [2.6, 1.7, 1.1], tope: 8, radio: 1.0 },
-  MINA: { nombre: 'Mina', moneda: 'oro', costos: [40, 75, 130], da: 'oro', produce: 4, cada: [2.7, 1.8, 1.15], tope: 8, radio: 1.0 },
-  BARRERA: { nombre: 'Barrera', moneda: 'oro', costos: [25, 50, 90], hp: [130, 260, 460], radio: 0 },
-  TORRE: { nombre: 'Torre', moneda: 'oro', costos: [50, 90, 150], dano: [8, 13, 20], cada: [0.95, 0.72, 0.72], alcance: [5.4, 5.9, 6.4], radio: 0.7, frio: [0, 0, 0.45] },
+  GRANJA: { nombre: 'Granja', moneda: 'oro', costos: [30, 60, 110, 180, 280], da: 'comida', produce: 2, cada: [2.4, 1.5, 1.0, 0.75, 0.55], tope: 10, radio: 1.0 },
+  MINA: { nombre: 'Mina', moneda: 'oro', costos: [40, 75, 130, 210, 320], da: 'oro', produce: 5, cada: [2.4, 1.5, 0.95, 0.7, 0.5], tope: 10, radio: 1.0 },
+  BARRERA: { nombre: 'Barrera', moneda: 'oro', costos: [25, 50, 90, 150, 240], hp: [130, 260, 460, 780, 1250], radio: 0 },
+  TORRE: { nombre: 'Torre', moneda: 'oro', costos: [50, 90, 150, 260, 420], dano: [8, 13, 20, 30, 44], cada: [0.95, 0.72, 0.72, 0.62, 0.56], alcance: [5.4, 5.9, 6.4, 6.8, 7.2], radio: 0.7, frio: [0, 0, 0.45, 0.45, 0.45] },
   CHOZA: { nombre: 'Reclutar', moneda: 'comida', costoBase: 10, costoMas: 6, radio: 1.0 },
-  CASTILLO: { nombre: 'Refugio', moneda: 'oro', costos: [80, 160], radio: 1.9 },
+  CASTILLO: { nombre: 'Refugio', moneda: 'oro', costos: [80, 160, 300, 500], radio: 1.9 },
 });
-export const CASTILLO = Object.freeze({ hp: [650, 850, 1100], danoJugador: [7, 11, 16], reposa: 0.5 });
+export const CASTILLO = Object.freeze({ hp: [650, 850, 1100, 1450, 1900], danoJugador: [7, 11, 16, 24, 34], reposa: 0.5 });
 export const JUGADOR = Object.freeze({ vel: 5.4, alcance: 4.9, cada: 0.40, iman: 2.3, critico: 0.12, repara: 7 });
 export const TRABAJADOR = Object.freeze({ vel: 3.1, carga: 3, ayuda: 0.35, cerca: 2.6, repara: 6, tarda: 0.45 });
+/** Tesoros: aparecen por el mapa al empezar y tras cada oleada; hay que ir a por ellos. Cada oleada valen un poco más. */
+export const TESORO = Object.freeze({ oro: 14, comida: 8, crece: 0.14, max: 9, iman: 1.6 });
 export const PAGO = Object.freeze({ espera: 0.3, minimo: 26, segundos: 1.5 });
 
 export const ENEMIGOS = Object.freeze({
-  SOLDADO: { nombre: 'Varano raso', hp: 24, vel: 1.75, dano: 5, cada: 1.0, oro: 3, radio: 0.34, alcance: 0.55 },
-  BRUTO: { nombre: 'Mastín acorazado', hp: 125, vel: 1.15, dano: 18, cada: 1.5, oro: 11, radio: 0.55, alcance: 0.8, empuja: true },
-  GIGANTE: { nombre: 'Devorador', hp: 740, vel: 0.72, dano: 60, cada: 2.6, oro: 70, radio: 1.0, alcance: 1.3, empuja: true, area: 3.0 },
+  SOLDADO: { nombre: 'Varano raso', hp: 24, vel: 1.75, dano: 5, cada: 1.0, oro: 4, radio: 0.34, alcance: 0.55 },
+  BRUTO: { nombre: 'Mastín acorazado', hp: 125, vel: 1.15, dano: 18, cada: 1.5, oro: 16, radio: 0.55, alcance: 0.8, empuja: true },
+  GIGANTE: { nombre: 'Devorador', hp: 740, vel: 0.72, dano: 60, cada: 2.6, oro: 110, radio: 1.0, alcance: 1.3, empuja: true, area: 3.0 },
 });
 
 /** Curva suave por unos puntos: [{ x, z, s }] cada ~0.5 m, con el largo recorrido. */
@@ -35,7 +37,7 @@ export function trazar(puntos, paso = 0.5) {
 const T = TIPO;
 export const NIVELES = Object.freeze([
   {
-    id: 1, nombre: 'Paso del Valle', clima: null, escala: { SOLDADO: 1.0, BRUTO: 1.55, GIGANTE: 2.45 }, fuerza: [1, 1.05, 1.25, 1.4], topeTrabajadores: 6, oro: 100, comida: 12, primera: 24, espera: 15, zoom: 15.5,
+    id: 1, nombre: 'Paso del Valle', clima: null, escala: { SOLDADO: 1.0, BRUTO: 1.55, GIGANTE: 2.45 }, fuerza: [1, 1.1, 1.3, 1.6, 2.0, 2.6, 3.3, 4.0], topeTrabajadores: 6, oro: 140, comida: 16, tesoros: 3, primera: 26, espera: 18, zoom: 15.5,
     castillo: [0, 11.2], inicio: [-1.6, 8.0],
     rutas: [[[11, -17.6], [4.5, -13], [-7, -10.6], [-9.2, -5], [-1, -2.2], [7.6, 0.2], [6.6, 4.4], [0.6, 5.4], [0, 9.0]]], ancho: 1.15,
     pads: [
@@ -44,10 +46,13 @@ export const NIVELES = Object.freeze([
       { tipo: T.TORRE, x: 2.4, z: 1.8 }, { tipo: T.TORRE, x: -3.4, z: 2.4 }, { tipo: T.TORRE, x: -4.9, z: -7.0 },
       { tipo: T.BARRERA, ruta: 0, en: 0.93 }, { tipo: T.BARRERA, ruta: 0, en: 0.70 }, { tipo: T.BARRERA, ruta: 0, en: 0.555 }, { tipo: T.BARRERA, ruta: 0, en: 0.37 },
     ],
-    oleadas: [[['SOLDADO', 8, 1.1]], [['SOLDADO', 13, 0.85], ['BRUTO', 1, 1, 6]], [['SOLDADO', 16, 0.75], ['BRUTO', 3, 3.2, 4]], [['SOLDADO', 20, 0.8], ['BRUTO', 4, 3.5, 3], ['GIGANTE', 1, 1, 9]]],
+    oleadas: [
+      [['SOLDADO', 8, 1.1]], [['SOLDADO', 12, 0.9], ['BRUTO', 1, 1, 6]], [['SOLDADO', 15, 0.8], ['BRUTO', 2, 4, 4]], [['SOLDADO', 18, 0.8], ['BRUTO', 4, 3.4, 3]],
+      [['SOLDADO', 20, 0.8], ['BRUTO', 3, 3.5, 3], ['GIGANTE', 1, 1, 10]], [['SOLDADO', 28, 0.6], ['BRUTO', 6, 2.6, 4]], [['SOLDADO', 30, 0.6], ['BRUTO', 9, 2.2, 3]], [['SOLDADO', 32, 0.65], ['BRUTO', 8, 2.6, 3], ['GIGANTE', 2, 11, 8]],
+    ],
   },
   {
-    id: 2, nombre: 'Doble Muralla', clima: 'VELA', escala: { SOLDADO: 1.1, BRUTO: 1.7, GIGANTE: 2.8 }, fuerza: [1, 1.05, 1.25, 1.55, 1.8], topeTrabajadores: 9, oro: 230, comida: 26, primera: 30, espera: 17, zoom: 17,
+    id: 2, nombre: 'Doble Muralla', clima: 'VELA', escala: { SOLDADO: 1.1, BRUTO: 1.7, GIGANTE: 2.8 }, fuerza: [1, 1.1, 1.35, 1.8, 2.4, 3.2, 4.2, 5.2, 5.8, 6.2], topeTrabajadores: 9, oro: 280, comida: 30, tesoros: 4, primera: 32, espera: 20, zoom: 17,
     castillo: [0, 11.8], inicio: [-1.6, 8.4],
     rutas: [[[-12.4, -15], [-14.4, -10.4], [-7.6, -8.4], [-6.8, -4.6], [-13.2, -2.8], [-12.6, 2.2], [-6.5, 2.0], [-2, 4.8], [0, 9.6]], [[12.4, -15], [7, -11.8], [13.4, -8.8], [13.2, -4], [6.6, -2.4], [8, 1.7], [4.4, 4.1], [0.8, 5.6], [0, 9.6]]], ancho: 1.15,
     pads: [
@@ -57,11 +62,12 @@ export const NIVELES = Object.freeze([
       { tipo: T.BARRERA, ruta: 0, en: 0.76 }, { tipo: T.BARRERA, ruta: 0, en: 0.40 }, { tipo: T.BARRERA, ruta: 1, en: 0.76 }, { tipo: T.BARRERA, ruta: 1, en: 0.44 }, { tipo: T.BARRERA, ruta: 0, en: 0.955 },
     ],
     oleadas: [
-      [['SOLDADO', 7, 1.1, 0, 0], ['SOLDADO', 6, 1.1, 6, 1]], [['SOLDADO', 8, 1.0, 0, 0], ['SOLDADO', 8, 1.0, 5, 1], ['BRUTO', 1, 5, 9]], [['SOLDADO', 14, 0.75, 0, 0], ['SOLDADO', 14, 0.75, 2, 1], ['BRUTO', 5, 3, 5]],
-      [['SOLDADO', 18, 0.7, 0, 0], ['SOLDADO', 18, 0.7, 2, 1], ['BRUTO', 7, 2.4, 4], ['GIGANTE', 1, 1, 14, 0]], [['SOLDADO', 24, 0.65, 0, 0], ['SOLDADO', 24, 0.65, 1, 1], ['BRUTO', 9, 2.4, 4], ['GIGANTE', 2, 9, 9]],
+      [['SOLDADO', 7, 1.1, 0, 0], ['SOLDADO', 6, 1.1, 6, 1]], [['SOLDADO', 8, 1.0, 0, 0], ['SOLDADO', 8, 1.0, 5, 1], ['BRUTO', 1, 5, 9]], [['SOLDADO', 11, 0.85, 0, 0], ['SOLDADO', 11, 0.85, 3, 1], ['BRUTO', 3, 4, 6]], [['SOLDADO', 14, 0.75, 0, 0], ['SOLDADO', 14, 0.75, 2, 1], ['BRUTO', 5, 3, 5]],
+      [['SOLDADO', 14, 0.75, 0, 0], ['SOLDADO', 14, 0.75, 2, 1], ['BRUTO', 4, 3, 5], ['GIGANTE', 1, 1, 12, 0]], [['SOLDADO', 20, 0.6, 0, 0], ['SOLDADO', 20, 0.6, 2, 1], ['BRUTO', 8, 2.2, 4]], [['SOLDADO', 20, 0.65, 0, 0], ['SOLDADO', 20, 0.65, 1, 1], ['BRUTO', 12, 1.8, 3]],
+      [['SOLDADO', 22, 0.6, 0, 0], ['SOLDADO', 22, 0.6, 1, 1], ['BRUTO', 9, 2.2, 4], ['GIGANTE', 2, 8, 9]], [['SOLDADO', 28, 0.5, 0, 0], ['SOLDADO', 28, 0.5, 1, 1], ['BRUTO', 15, 1.6, 3]], [['SOLDADO', 28, 0.55, 0, 0], ['SOLDADO', 28, 0.55, 1, 1], ['BRUTO', 14, 1.9, 4], ['GIGANTE', 3, 9, 8]],
     ],
   },
 ]);
 /** Oleadas del modo sin fin: cada una, más larga y más dura que la anterior. */
-export const oleadaSinFin = (n) => { const k = n - 4; return [['SOLDADO', 22 + 3 * k, 0.6, 0, 0], ['SOLDADO', 22 + 3 * k, 0.6, 1, 1], ['BRUTO', 8 + 2 * k, 1.9, 3], ['GIGANTE', 1 + Math.floor(k / 2) + (k % 2), 7, 8]]; };
-export const fuerzaSinFin = (n) => 1.8 + 0.22 * (n - 5);
+export const oleadaSinFin = (n) => { const k = n - 9; return [['SOLDADO', 22 + 3 * k, 0.6, 0, 0], ['SOLDADO', 22 + 3 * k, 0.6, 1, 1], ['BRUTO', 8 + 2 * k, 1.9, 3], ['GIGANTE', 1 + Math.floor(k / 2) + (k % 2), 7, 8]]; };
+export const fuerzaSinFin = (n) => 6.2 + 0.9 * (n - 10);

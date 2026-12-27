@@ -77,14 +77,14 @@ export function crearLuz(gl) {
   function preparar(w, h, pedidas) {
     if (M && M.w === w && M.h === h && M.pedidas === pedidas) return;
     // Preguntar a la tarjeta espera a que acabe todo lo pendiente: una vez y se guarda, nunca en cada cuadro.
-    formatos ||= [...gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES)];
+    formatos ||= [...gl.getInternalformatParameter(gl.RENDERBUFFER, gl.R11F_G11F_B10F, gl.SAMPLES)];
     const muestras = formatos.filter((n) => n <= pedidas).sort((a, b) => b - a)[0] || 0;
     soltar();
-    const plano = (() => { const t = textura(gl, w, h, { interno: gl.RGBA16F, tipo: gl.HALF_FLOAT }); return { t, f: crearMarco(gl, [t]), w, h }; })(), fondo = gl.createRenderbuffer();
+    const plano = (() => { const t = textura(gl, w, h, { interno: gl.R11F_G11F_B10F, formato: gl.RGB, tipo: gl.HALF_FLOAT }); return { t, f: crearMarco(gl, [t]), w, h }; })(), fondo = gl.createRenderbuffer();
     gl.bindRenderbuffer(gl.RENDERBUFFER, fondo); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, muestras, gl.DEPTH_COMPONENT24, w, h);
     let escena = plano.f, color = null;
     if (muestras) {
-      color = gl.createRenderbuffer(); escena = gl.createFramebuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, color); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, muestras, gl.RGBA16F, w, h);
+      color = gl.createRenderbuffer(); escena = gl.createFramebuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, color); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, muestras, gl.R11F_G11F_B10F, w, h); // la mitad que RGBA16F: a 1440p con x4 son 118 MB menos
       gl.bindFramebuffer(gl.FRAMEBUFFER, escena); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, color);
     } else gl.bindFramebuffer(gl.FRAMEBUFFER, escena);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, fondo);

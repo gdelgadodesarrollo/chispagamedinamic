@@ -18,7 +18,7 @@ export function crearEfectos() {
     avanzar(dt) { gastar(trozos, dt, (q) => { q.vy -= 13 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (q.y < 0.05) { q.y = 0.05; q.vy *= -0.35; q.vx *= 0.6; q.vz *= 0.6; } }); gastar(numeros, dt); gastar(vuelos, dt); gastar(luces, dt); },
     dibujar(vivas, pincel, fruta) {
       for (const q of trozos) { const s = q.tam * Math.min(1, (1 - q.t / q.dura) * 2.2); vivas.pon(q.malla, [q.x, q.y, q.z], [s, s, s], q.color, { giro: q.giro + q.t * 9, inclina: q.t * 7, emite: 0.15 }); }
-      for (const v of vuelos) { if (v.t < 0) continue; const k = v.t / v.dura, a = typeof v.a === 'function' ? v.a() : v.a, p = [0, 1, 2].map((e) => v.de[e] + (a[e] - v.de[e]) * k); p[1] += Math.sin(k * Math.PI) * 1.3; if (v.que === MONEDA.ORO) vivas.pon(MALLA.CILINDRO, p, [0.30, 0.09, 0.30], COLOR.oro, { giro: v.t * 14, inclina: 1.2, brillo: 0.6, emite: 0.25 }); else fruta(vivas, ...p, 0.26); }
+      for (const v of vuelos) { if (v.t < 0) continue; const k = v.t / v.dura, a = typeof v.a === 'function' ? v.a() : v.a, p = [0, 1, 2].map((e) => v.de[e] + (a[e] - v.de[e]) * k); p[1] += Math.sin(k * Math.PI) * 1.3; if (v.que === MONEDA.ORO) vivas.pon(MALLA.CILINDRO, p, [0.30, 0.09, 0.30], COLOR.oro, { giro: v.t * 14, inclina: 1.2, brillo: 0.6, emite: 0.05 }); else fruta(vivas, ...p, 0.26); }
       for (const l of luces) { const k = l.t / l.dura; if (l.tipo === 'fuego') pincel.fuego(l.p, l.color, 0.9, l.r, k); else if (l.tipo === 'onda') pincel.aro(l.p, [0, 1, 0], l.color, (1 - k) * 1.4, l.r * (0.2 + 0.8 * Math.sqrt(k)), 0); else pincel.halo(l.p, l.color, (1 - k) * 1.2, l.r * (0.6 + 0.4 * k)); }
     },
     numeros,

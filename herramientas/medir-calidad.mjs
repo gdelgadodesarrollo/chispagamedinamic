@@ -1,0 +1,8 @@
+// Compara calidades a la resolución de tu monitor. ~25 s. Uso: node herramientas/medir-calidad.mjs [alta|media]
+import { abrir } from './navegador.mjs';
+const n = await abrir('index.html', { ancho: 2560, alto: 1440, consulta: '?' + (process.argv[2] || 'media') }); try {
+  await n.hasta('window.juego && juego.ver().estado === "TITLE"', 40000); await n.hacer('window.__prueba=window.__fijo=true;juego.empezar(0)'); await n.hasta('juego.ver().estado==="PLAYING"', 15000);
+  await n.hacer('{const p=juego.partida;p.castillo.hp=p.castillo.maxHp=1e6;p.est.oleada=p.totalOleadas()-1;p.adelantar();for(let i=0;i<560;i++)p.avanzar(.05,{});p.avisos.length=0}'); await n.dormir(300); await n.hacer('juego.pausar(true)');
+  await n.hacer(`window.mide=(w,h,aj)=>{const c=document.getElementById('lienzo');c.width=w;c.height=h;Object.assign(juego.mundo.ajustes,aj);const gl=c.getContext('webgl2'),px=new Uint8Array(4),l=[];for(let i=0;i<16;i++){const x=performance.now();juego.pintar(0.007);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);l.push(performance.now()-x)}l.sort((a,b)=>a-b);return l[0].toFixed(1)+' mejor / '+l[8].toFixed(1)+' normal ms'}`);
+  for (const [w, h, m, d, s, b] of [[2560, 1440, 4, 1, true, true], [2560, 1440, 2, 1, true, true], [2560, 1440, 4, 1, false, true], [2560, 1440, 4, 0, true, true], [2560, 1440, 4, 1, true, false], [1920, 1080, 4, 1, true, true], [1920, 1080, 2, 0.8, true, true], [1440, 810, 2, 0.6, true, true]]) console.log(`${w}x${h} suavizado ${m} hierba ${d} sombra ${s} brillo ${b}:`.padEnd(66), await n.hacer(`mide(${w},${h},{muestras:${m},densidad:${d},sombra:${s},brillo:${b}})`));
+} finally { await n.cerrar(); }
