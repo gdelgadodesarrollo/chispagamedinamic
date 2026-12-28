@@ -1,7 +1,7 @@
 # Refugio Estelar · La estrella robada
 
 **Guía de implementación para Claude Code** · Proyecto `F:\Gametorre` · 28 de diciembre de 2026  
-**Estado** · F00 a F15 hechas el 28 de diciembre de 2026. Resultados, divergencias y lo que queda sin comprobar, en [EVIDENCIA.md](EVIDENCIA.md).  
+**Estado revisado** · Hay implementación en F00–F15. Las casillas reflejan el cierre inicial. Consultar los pendientes de la [auditoría de la versión 51c01ae](AUDITORIA-ESTRELLA-ROBADA.md) antes de dar el plan por cumplido. Las mediciones originales se conservan en [EVIDENCIA.md](EVIDENCIA.md).
 **Base inspeccionada** · Rama `main`, revisión `3d535f0`. Verificar el estado del árbol al reanudar.
 
 ## Encargo y punto de partida
