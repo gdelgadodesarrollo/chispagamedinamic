@@ -75,3 +75,75 @@ Las funciones trigonométricas son propias ([mates.js](../motor/comun/mates.js))
 - Trajes y mascotas no entran en la partida: no dan ventaja ni cambian una repetición. Desde la cámara del juego el traje se nota en botas y cuello, y por el rastro de color al correr.
 - «Ver la jugada» empieza doce segundos antes de que cayera el último jefe; sin jefe, enseña los últimos 45.
 - El museo cuenta los enemigos por las oleadas jugadas, no uno a uno.
+
+## F10–F13 · Servicio, a dos, versus y rescates entre amigos (2026-12-28)
+
+| Qué | Con qué | Resultado |
+|---|---|---|
+| Servicio: sesiones, contratos, amigos, visibilidad, reto diario, intento oficial único, trampas rechazadas, tablas por páginas, rescates con caducidad y retirada, separación por proyecto, copia y migración | `node herramientas/probar-servicio.mjs` | 51 comprobaciones, todo correcto |
+| Arranque real (como `Jugar juntos.cmd`), corte de golpe, puerto ocupado, copia guardada, recuperada y dañada | `node herramientas/probar-arranque.mjs` | 17 comprobaciones, todo correcto. El `.cmd` también se ejecutó aparte |
+| Reglas a dos sin gráficos: poderes, oro, compras a la vez, caídas, pases, ausencias, repetición | `node herramientas/probar-duo.mjs` | 29 comprobaciones, todo correcto |
+| Dos aparatos por la red: cortes, 60 ms de retraso, reinicio del servicio, corte en pleno pase, abandono con la estrella, vuelta al final del jefe, versus con sabotaje y abandono | `node herramientas/probar-salas.mjs` | 40 comprobaciones, todo correcto |
+| Dos Chrome de verdad, uno de PC y otro como móvil | `node herramientas/probar-juntos.mjs` | 26 comprobaciones, todo correcto |
+| Reglas del versus | `node herramientas/probar-versus.mjs` | 15 comprobaciones, todo correcto |
+
+**Presión a dos** (`node herramientas/equilibrio-duo.mjs 5`, Normal, 100 partidas de cada, pilotos automáticos). En solitario gana el 83 %. Con el doble de presión que pedía el plan, dos ganaban más que uno solo (85 %, medido antes de quitar el daño de más): salía más fácil. Se dejó en 2,5: un 60 % más de enemigos y un 56 % más de vida, sin subir el daño. Así gana el 70 %.
+
+**Versus** (59 partidas con ganador en primera posesión, de 60): quien coge primero la estrella gana 31. No decide la partida. Dura unos 4 minutos, con 1,2 robos.
+
+**Fallos encontrados al cerrar estas fases, ya corregidos**
+
+- Iria tenía el mismo pulso que Chispa. Ahora tiene el suyo, «amparo»: cubre una zona, repara y levanta.
+- A dos también subía el daño de cada enemigo, además de cantidad y vida.
+- Quien se iba de la sala se quedaba con la estrella y seguía gastando el oro común.
+- El juego preguntaba por el servicio aunque estuviera dentro de otra página, donde está prohibido.
+
+**Lo que se aparta del plan**
+
+- «Ceder construcciones» (11.3) no existe: las obras son de los dos desde el principio.
+- No hay tablas de objetos, inventario ni movimientos: cristales y compras siguen en cada aparato.
+- Quien recarga la página en mitad de su intento oficial puede volver a empezarlo; solo se cuenta uno, el primero que entrega.
+- A dos no se adelanta el movimiento en pantalla: se nota el retraso de la red.
+
+## F15 · Verificación final (2026-12-28)
+
+**Aperturas con condiciones nuevas** (`PLANES="economía,barreras,torres,refugio y Chispa" DESDE=100 node herramientas/equilibrio.mjs 5 DIFICULTAD`). Semillas 100 a 104, que no se habían usado para ajustar nada. 200 condiciones por dificultad, cada una con las cuatro aperturas. Son pilotos automáticos sin nada del Taller, no personas.
+
+| | Normal | Difícil | Pesadilla |
+|---|---|---|---|
+| Economía | 80 % | 70 % | 57 % |
+| Refugio y Chispa | 83 % | 72 % | 59 % |
+| Barreras | 75 % | 62 % | 48 % |
+| Torres | 71 % | 61 % | 50 % |
+| Condiciones donde ganan dos aperturas o más | 165 | 145 | 118 |
+| Donde solo gana una | 14 | 20 | 27 |
+| Donde no gana ninguna | 21 | 35 | 55 |
+
+- La receta única se acabó: en la base, Economía ganaba con claridad en Difícil (55 % frente a 26 % de Torres); ahora las cuatro van de 61 % a 72 %.
+- **Los 20 niveles se ganaron al menos una vez en las tres dificultades**, sin Taller. El peor es el 15 en Pesadilla: una de 40.
+- Sigue muy duro el nivel 15 (23 %, 15 % y 3 %) y la Colmena en Pesadilla (13 %).
+
+**Fluidez** (`node herramientas/rendimiento.mjs index.html capturas/f00/version-1.html`), Chrome sin ventana, 1920×1080, este PC, una medida de cada:
+
+| Escena | Antes | Ahora |
+|---|---|---|
+| Combate intenso | 144 FPS, 4,3 ms | 143 FPS, 3,8 ms |
+| Base llena | 142 FPS, 5,3 ms | 142 FPS, 6,3 ms |
+| Lluvia de meteoritos | 144 FPS, 5,2 ms | 144 FPS, 5,5 ms |
+| Fusiones | no había | 145 FPS, 4,3 ms |
+| Dos héroes, 47 enemigos | no había | 144 FPS, 4,1 ms |
+| Abrir el archivo, navegador incluido | 7,1 s | 7,5 s |
+| Memoria tras 12 reinicios | 4,4 → 4,7 MB | 5,3 → 5,9 MB |
+
+La pantalla limita a unos 144 FPS; los milisegundos son lo que cuesta dibujar un cuadro. Las escuchas no crecen al reiniciar (123 y 123).
+
+**Volver atrás**: la etiqueta `version-1` guarda la versión anterior. Comprobado en Chrome, misma dirección: progreso en la antigua, victoria en la nueva, vuelta a la antigua (con las estrellas y los cristales nuevos) y otra vez a la nueva, sin perder nada.
+
+**Batería completa** (`node herramientas/todo.mjs`): 19 pruebas y 561 comprobaciones, todo correcto, Node 24 y Chrome sin ventana en este PC. En la primera pasada fallaron cinco: una era un fallo real (el juego preguntaba por el servicio dentro de otra página), las demás eran pruebas que dependían del azar o de abrir demasiados programas a la vez, y se arreglaron.
+
+**Sin comprobar**
+
+- Teléfonos de verdad con lo nuevo, Safari y Firefox.
+- El servicio en internet y con un PostgreSQL real; solo se ha usado la base local.
+- Personas jugando: todo el equilibrio sale de pilotos automáticos.
+- Fluidez en móviles con dos héroes y con fusiones.

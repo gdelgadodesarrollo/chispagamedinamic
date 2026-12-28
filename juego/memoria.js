@@ -41,6 +41,8 @@ export function crearMemoria(almacen) {
     /** Los resultados de todos los que juegan en este aparato. */
     resultados: () => almacen.lista('*', 'RESULTADO').map((q) => ({ ...q.datos, id: q.id, perfil: q.perfil_id })),
     almacen, ajustes, ajustar, quien: () => yo, perfiles: () => almacen.lista('*', 'PERFIL').map((q) => ({ id: q.perfil_id, ...q.datos })), perfil: () => almacen.leer(yo, 'PERFIL'), entrar,
+    /** Una copia entra como otro jugador del aparato: lo que ya había no se toca. Si está dañada, lanza el motivo y no guarda nada. */
+    traerCopia(texto) { const id = nuevoId(); almacen.importar(id, texto); if (!almacen.leer(id, 'PERFIL')) almacen.guardar(id, 'PERFIL', 'actual', { alias: 'Copia', avatar: Object.keys(AVATARES)[0] }); entrar(id); return id; },
     crearPerfil(alias, avatar) { const id = nuevoId(); alias = String(alias).trim().slice(0, 16); if (!alias || !AVATARES[avatar] || !almacen.guardar(id, 'PERFIL', 'actual', { alias, avatar })) return null; almacen.guardar(id, 'PROGRESO', 'actual', DE_FABRICA); entrar(id); return id; }, renombrar(alias, avatar) { alias = String(alias).trim().slice(0, 16); return !!alias && !!AVATARES[avatar] && almacen.guardar(yo, 'PERFIL', 'actual', { alias, avatar }); },
     hogar: () => ({ vistos: {}, traje: 'CLASICO', mascota: null, limite: 0, ...almacen.leer(yo, 'HOGAR') }), guardarHogar: (h) => almacen.guardar(yo, 'HOGAR', 'actual', h),
     /** Olvida cómo juega este perfil: el enemigo deja de adaptarse hasta que haya partidas nuevas. */

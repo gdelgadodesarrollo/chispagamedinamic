@@ -8,6 +8,18 @@
 
 El servidor entrega únicamente `index.html`; cualquier otra ruta da 404. No publica nada en internet.
 
+## Como una aplicación, sin cable ni PC
+
+Abre <https://gdelgadodesarrollo.github.io/chispagamedinamic/> en el teléfono.
+
+- **Android (Chrome)**: botón «Instalar» del menú del juego.
+- **iPhone**: tiene que ser en Safari. Compartir → «Añadir a pantalla de inicio».
+- Dentro de WhatsApp, Instagram y parecidos no se puede: abre el enlace en el navegador.
+
+Una vez abierto con red, funciona sin conexión. Para llevar el progreso de un aparato a otro: Opciones → «Guardar una copia de mi progreso» y «Traer una copia». Entra como otro jugador, sin tocar lo que hubiera.
+
+Para jugar con otra persona: [JUGAR-JUNTOS.md](JUGAR-JUNTOS.md).
+
 ## Qué cambia respecto al PC
 
 - **Palanca**: nace donde se apoya el dedo, en cualquier punto libre, y lo sigue si se aleja.

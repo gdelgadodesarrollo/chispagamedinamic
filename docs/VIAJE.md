@@ -13,6 +13,18 @@ Nace de lo que dijo Gustavo tras ganar todo en Pesadilla: «me aburrió, demasia
 
 Los tres niveles de antes y el modo sin fin siguen en «Clásicos».
 
+## Desde la versión 2.0: «La estrella robada»
+
+Cada partida de un nivel es distinta. Antes de empezar se ve el pronóstico (amenaza, ambiente, por dónde vienen, jefe) y se elige una de dos ofertas. Además:
+
+- **La estrella**: puesta en una torre, una mina, una barrera, la granja, el refugio o la propia Chispa, da un poder distinto. Los enemigos marcados van a robarla.
+- **Fusiones** de dos edificios, **sucesos** que cambian el terreno, **doble o nada** y **ocho jefes**.
+- **Relámpago** y **Reto de jefe**, el **Salón de la Fama**, jugadores distintos en el mismo aparato, ver otra vez una partida y **rescatar una derrota**.
+- **Hogar**: museo, trajes y mascotas, solo de adorno.
+- **Juntos**: a dos, versus, reto diario y rescates de otra persona. Va aparte: [JUGAR-JUNTOS.md](JUGAR-JUNTOS.md).
+
+Los números actuales están en [EVIDENCIA.md](EVIDENCIA.md). La tabla de abajo es de la versión anterior.
+
 ## Dificultad medida
 
 Jugadores simulados, sin nada del taller. Normal con 30 partidas por nivel; Difícil y Pesadilla con 14, así que son orientativas.
@@ -48,4 +60,4 @@ En el Taller, tocar algo puesto ya no lo quita: se cambia por otro, y el Meteoro
 
 ## Lo siguiente
 
-Reto diario, más niveles, trajes de Chispa, móvil y .exe.
+Más niveles, el .exe y poner el servicio de «Juntos» en internet.

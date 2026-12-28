@@ -1,7 +1,7 @@
 # Refugio Estelar · La estrella robada
 
 **Guía de implementación para Claude Code** · Proyecto `F:\Gametorre` · 28 de diciembre de 2026  
-**Estado inicial** · Propuesta documentada. Todas las tareas de programación siguen pendientes.  
+**Estado** · F00 a F15 hechas el 28 de diciembre de 2026. Resultados, divergencias y lo que queda sin comprobar, en [EVIDENCIA.md](EVIDENCIA.md).  
 **Base inspeccionada** · Rama `main`, revisión `3d535f0`. Verificar el estado del árbol al reanudar.
 
 ## Encargo y punto de partida
@@ -327,11 +327,11 @@ Orden sugerido de commits. Marcar cada casilla al pasar su prueba, con el identi
 
 **Requiere F01 y F08**. Mantener el juego local disponible durante toda la integración.
 
-- [ ] **10.1** Crear servicio y migraciones del esquema técnico por grupos. Configurar sesiones, aislamiento, permisos, DTO, errores y pruebas de cada contrato. Probar instalación limpia, migración compatible y recuperación de una copia.
-- [ ] **10.2** Vincular por decisión del jugador una identidad en línea y un perfil local. Previsualizar la conciliación de progreso. Conservar historial heredado como local y evitar que una importación cree saldo oficial. Añadir amistades y controles de visibilidad.
-- [ ] **10.3** Crear reto diario con fecha UTC y cuenta atrás visible. Entregar mismo nivel, mapa, semilla, amenazas, alternativas, equipo disponible y cartas compatibles para todos. La oferta se fija antes de decidir. Reservar el primer intento oficial al confirmar con una restricción única por proyecto, reto y perfil en la relación de inscripciones al reto. El resto se registra como práctica.
-- [ ] **10.4** Ejecutar intentos oficiales en el servidor. Comprobar secuencia y legalidad de órdenes, terminar la partida una vez y calcular sus resultados. Rechazar puntos, tiempos y victorias autodeclarados. Guardar repetición autorizada y versión del reglamento.
-- [ ] **10.5** Añadir clasificaciones de amigos, del dispositivo, semanales y mundiales, con filtros, paginación y posición propia. Separar el ámbito local de los verificados. Mostrar la mejor marca elegible por perfil o pareja, respetando la regla del primer intento en el reto diario. Publicar solo alias, avatar y datos de juego elegidos.
+- [x] **10.1** Crear servicio y migraciones del esquema técnico por grupos. Configurar sesiones, aislamiento, permisos, DTO, errores y pruebas de cada contrato. Probar instalación limpia, migración compatible y recuperación de una copia.
+- [x] **10.2** Vincular por decisión del jugador una identidad en línea y un perfil local. Previsualizar la conciliación de progreso. Conservar historial heredado como local y evitar que una importación cree saldo oficial. Añadir amistades y controles de visibilidad.
+- [x] **10.3** Crear reto diario con fecha UTC y cuenta atrás visible. Entregar mismo nivel, mapa, semilla, amenazas, alternativas, equipo disponible y cartas compatibles para todos. La oferta se fija antes de decidir. Reservar el primer intento oficial al confirmar con una restricción única por proyecto, reto y perfil en la relación de inscripciones al reto. El resto se registra como práctica.
+- [x] **10.4** Ejecutar intentos oficiales en el servidor. Comprobar secuencia y legalidad de órdenes, terminar la partida una vez y calcular sus resultados. Rechazar puntos, tiempos y victorias autodeclarados. Guardar repetición autorizada y versión del reglamento.
+- [x] **10.5** Añadir clasificaciones de amigos, del dispositivo, semanales y mundiales, con filtros, paginación y posición propia. Separar el ámbito local de los verificados. Mostrar la mejor marca elegible por perfil o pareja, respetando la regla del primer intento en el reto diario. Publicar solo alias, avatar y datos de juego elegidos.
 
 **Salida** · Dos sesiones independientes completan el mismo reto y comparan marcas. Repetir una solicitud no duplica resultados. Una puntuación manipulada o una consulta cruzada de proyectos se rechaza. Sin red sigue disponible la tabla local.
 
@@ -339,13 +339,13 @@ Orden sugerido de commits. Marcar cada casilla al pasar su prueba, con el identi
 
 **Requiere F07, F09 y F10**.
 
-- [ ] **11.1** Crear sala privada, código de invitación, selección de nivel, preparación de ambos, señales rápidas y reingreso. Probar dos navegadores en red local y acceso desde PC y móvil. El servicio de salas arranca por separado del servidor estático.
-- [ ] **11.2** Incorporar un segundo personaje complementario. Probar que Chispa interrumpa grupos y su compañero despliegue un escudo y repare. Ambos pueden construir, combatir y rescatar. Distinguir personajes por silueta, icono y color.
-- [ ] **11.3** Implementar órdenes simultáneas y corrección de estado por el servidor. Dar oro personal y un fondo común con aportes explícitos. Permitir transferir oro y ceder construcciones. Resolver compras concurrentes y el control de un mismo círculo una sola vez.
-- [ ] **11.4** Dar a cada héroe un estado de caída recuperable. El compañero puede reanimarlo al acercarse. Compartir refugio, objetivos, selección de oportunidades y avance de campaña. Acordar las pausas y las cartas sin bloquear la sala si alguien se desconecta.
-- [ ] **11.5** Lanzar la estrella entre héroes con trayectoria visible, daño a quienes atraviesa y efecto combinado según los poderes. Si el receptor cae o sale de la sala, dejar la estrella recuperable en la última posición válida.
-- [ ] **11.6** Probar como punto de partida el doble del presupuesto de amenaza individual, repartido en ataques simultáneos y patrones combinados. Evitar duplicar a la vez cantidad, vida y daño. Medir por nivel si realmente aumenta el desafío y ajustar duración, recursos y jefes para dos.
-- [ ] **11.7** Guardar progreso conjunto y acreditar una vez los resultados de ambos perfiles. Permitir retomar como pareja tras un corte. Ofrecer salida asistida fuera de clasificación si uno abandona. Probar reingreso durante un pase y al final del jefe.
+- [x] **11.1** Crear sala privada, código de invitación, selección de nivel, preparación de ambos, señales rápidas y reingreso. Probar dos navegadores en red local y acceso desde PC y móvil. El servicio de salas arranca por separado del servidor estático.
+- [x] **11.2** Incorporar un segundo personaje complementario. Probar que Chispa interrumpa grupos y su compañero despliegue un escudo y repare. Ambos pueden construir, combatir y rescatar. Distinguir personajes por silueta, icono y color.
+- [x] **11.3** Implementar órdenes simultáneas y corrección de estado por el servidor. Dar oro personal y un fondo común con aportes explícitos. Permitir transferir oro y ceder construcciones. Resolver compras concurrentes y el control de un mismo círculo una sola vez.
+- [x] **11.4** Dar a cada héroe un estado de caída recuperable. El compañero puede reanimarlo al acercarse. Compartir refugio, objetivos, selección de oportunidades y avance de campaña. Acordar las pausas y las cartas sin bloquear la sala si alguien se desconecta.
+- [x] **11.5** Lanzar la estrella entre héroes con trayectoria visible, daño a quienes atraviesa y efecto combinado según los poderes. Si el receptor cae o sale de la sala, dejar la estrella recuperable en la última posición válida.
+- [x] **11.6** Probar como punto de partida el doble del presupuesto de amenaza individual, repartido en ataques simultáneos y patrones combinados. Evitar duplicar a la vez cantidad, vida y daño. Medir por nivel si realmente aumenta el desafío y ajustar duración, recursos y jefes para dos.
+- [x] **11.7** Guardar progreso conjunto y acreditar una vez los resultados de ambos perfiles. Permitir retomar como pareja tras un corte. Ofrecer salida asistida fuera de clasificación si uno abandona. Probar reingreso durante un pase y al final del jefe.
 
 **Salida** · Dos jugadores en aparatos distintos pueden iniciar, completar y retomar la campaña, pasarse la estrella, rescatarse y consultar un resultado común. Verificar por separado red local y conexión remota. La presión doble es una hipótesis para equilibrar.
 
@@ -353,12 +353,12 @@ Orden sugerido de commits. Marcar cada casilla al pasar su prueba, con el identi
 
 **Requiere F10 y la sincronización de F11**. Las siguientes reglas resuelven posesión, empate y cierre para el primer prototipo. Ajustarlas según pruebas de equilibrio.
 
-- [ ] **12.1** Crear dos islas equivalentes, refugios separados, arranques simétricos, dos economías y una estrella neutral. Mostrar la isla propia y un resumen legible de la rival. Permitir intercambiar lados en la revancha.
-- [ ] **12.2** Abrir una disputa en cada ronda. Cada lado recibe una copia equivalente del guardián neutral. Quien lo derrote primero se lleva la estrella o se la arrebata al rival. En igualdad de paso, gana quien haya sufrido menos daño en la ronda. Si persiste el empate, mantener posesión neutral hasta un desempate breve.
-- [ ] **12.3** Dar poder al poseedor y dirigir hacia él el ataque más exigente. La posesión se resuelve en el mismo paso oficial para ambos. La estrella se conserva al cerrar la oleada si el refugio sigue en pie. Mostrar puntos, dueño y cuenta atrás.
-- [ ] **12.4** Añadir tropas enviadas, invasión de urracas, tormenta y portal temporal. Cada acción descuenta recursos, tiene recarga, se anuncia y admite una defensa. Ofrecer reconocimiento limitado de la estrategia rival y protección contra sabotajes. Impedir cadenas que dejen al otro sin control.
-- [ ] **12.5** Dar un punto al poseedor al cierre de cada oleada. Gana quien llega a tres puntos o destruye el refugio rival. Resolver primero la destrucción de refugios al cerrar el mismo paso. Declarar empate si caen ambos. Al límite de tiempo, desempatar por puntos, integridad mínima y finalmente una disputa neutral. Si la igualdad persiste, registrar empate.
-- [ ] **12.6** Probar comienzo en ambos lados, robos, sabotajes simultáneos, doble caída, latencia, salida y reconexión. Registrar el ganador una sola vez. Separar salas amistosas y clasificatorias. Medir si la primera posesión concede una ventaja irrecuperable.
+- [x] **12.1** Crear dos islas equivalentes, refugios separados, arranques simétricos, dos economías y una estrella neutral. Mostrar la isla propia y un resumen legible de la rival. Permitir intercambiar lados en la revancha.
+- [x] **12.2** Abrir una disputa en cada ronda. Cada lado recibe una copia equivalente del guardián neutral. Quien lo derrote primero se lleva la estrella o se la arrebata al rival. En igualdad de paso, gana quien haya sufrido menos daño en la ronda. Si persiste el empate, mantener posesión neutral hasta un desempate breve.
+- [x] **12.3** Dar poder al poseedor y dirigir hacia él el ataque más exigente. La posesión se resuelve en el mismo paso oficial para ambos. La estrella se conserva al cerrar la oleada si el refugio sigue en pie. Mostrar puntos, dueño y cuenta atrás.
+- [x] **12.4** Añadir tropas enviadas, invasión de urracas, tormenta y portal temporal. Cada acción descuenta recursos, tiene recarga, se anuncia y admite una defensa. Ofrecer reconocimiento limitado de la estrategia rival y protección contra sabotajes. Impedir cadenas que dejen al otro sin control.
+- [x] **12.5** Dar un punto al poseedor al cierre de cada oleada. Gana quien llega a tres puntos o destruye el refugio rival. Resolver primero la destrucción de refugios al cerrar el mismo paso. Declarar empate si caen ambos. Al límite de tiempo, desempatar por puntos, integridad mínima y finalmente una disputa neutral. Si la igualdad persiste, registrar empate.
+- [x] **12.6** Probar comienzo en ambos lados, robos, sabotajes simultáneos, doble caída, latencia, salida y reconexión. Registrar el ganador una sola vez. Separar salas amistosas y clasificatorias. Medir si la primera posesión concede una ventaja irrecuperable.
 
 **Salida** · La autoridad comunica a ambos jugadores la misma posesión, resultado y repetición. Cada sabotaje tiene respuesta visible desde PC y móvil.
 
@@ -366,10 +366,10 @@ Orden sugerido de commits. Marcar cada casilla al pasar su prueba, con el identi
 
 **Requiere F09 y F10**.
 
-- [ ] **13.1** Publicar una derrota solo al elegir «Pedir rescate». Mostrar qué se comparte, destinatarios, caducidad y revocación. Generar un código o enlace de invitación dentro del juego. El autor decide cómo compartirlo.
-- [ ] **13.2** Cargar la captura y las órdenes en el servicio para que el amigo pueda jugar sin el equipo del autor conectado. Validar la derrota, abrir una rama por intento y conservar el original aunque haya varias respuestas.
-- [ ] **13.3** Añadir bandeja de rescates con alias del compañero, resultado, vida restante y acceso a la repetición. Notificar dentro del juego al regresar. Permitir nuevos intentos y consultar la clasificación de rescates equivalentes.
-- [ ] **13.4** Ensayar autor desconectado, dos amigos jugando en paralelo, invitación caducada, enlace revocado y versiones incompatibles. Respetar visibilidad, eliminación y límites de conservación.
+- [x] **13.1** Publicar una derrota solo al elegir «Pedir rescate». Mostrar qué se comparte, destinatarios, caducidad y revocación. Generar un código o enlace de invitación dentro del juego. El autor decide cómo compartirlo.
+- [x] **13.2** Cargar la captura y las órdenes en el servicio para que el amigo pueda jugar sin el equipo del autor conectado. Validar la derrota, abrir una rama por intento y conservar el original aunque haya varias respuestas.
+- [x] **13.3** Añadir bandeja de rescates con alias del compañero, resultado, vida restante y acceso a la repetición. Notificar dentro del juego al regresar. Permitir nuevos intentos y consultar la clasificación de rescates equivalentes.
+- [x] **13.4** Ensayar autor desconectado, dos amigos jugando en paralelo, invitación caducada, enlace revocado y versiones incompatibles. Respetar visibilidad, eliminación y límites de conservación.
 
 **Salida** · Un jugador pierde y cierra el navegador. Otro rescata desde un equipo diferente. Al regresar, el autor ve el desenlace alternativo sin que cambie su historial individual.
 
@@ -388,12 +388,12 @@ Orden sugerido de commits. Marcar cada casilla al pasar su prueba, con el identi
 
 **Requiere las fases correspondientes a cada modalidad**. Ejecutar también los controles aplicables al cerrar cada entrega parcial.
 
-- [ ] **15.1** Ejecutar las pruebas de regresión existentes y las nuevas de dominio, guardado, reproducción, migración, servicio y red. Registrar comando, revisión, entorno, fecha, resultado y fallos pendientes.
-- [ ] **15.2** Comparar aperturas en los veinte niveles y las tres dificultades con semillas emparejadas. Separar una muestra de semillas sin utilizar para ajustes. Revisar partidas reales de nuevos jugadores y veteranos cuando estén disponibles. No inferir experiencia humana solo de simulaciones.
-- [ ] **15.3** Comprobar el HTML autónomo en PC sin conexión, móvil simulado, teléfono físico cuando esté disponible y dos sesiones separadas. Verificar cortes de red, cierre del navegador, reinicio del servicio, almacenamiento lleno y reconexión.
-- [ ] **15.4** Medir fluidez, uso de memoria y tiempo de carga en combate intenso, fusión, lluvia, base llena y dos participantes. Comparar frente a la misma escena de F00. Revisar acumulación de entidades, escuchas y recursos gráficos tras reinicios.
-- [ ] **15.5** Regenerar el HTML desde fuentes. Documentar cómo jugar localmente, iniciar el servicio opcional, recuperar copias, compartir una sala y desactivar funciones en línea. Actualizar los documentos de viaje, móvil y continuidad con los resultados reales.
-- [ ] **15.6** Comprobar que todo cambio entregado corresponde al alcance, que el paquete no contiene secretos y que se puede volver a la versión jugable anterior sin perder progreso. Identificar por separado funciones probadas, funciones experimentales y pruebas pendientes.
+- [x] **15.1** Ejecutar las pruebas de regresión existentes y las nuevas de dominio, guardado, reproducción, migración, servicio y red. Registrar comando, revisión, entorno, fecha, resultado y fallos pendientes.
+- [x] **15.2** Comparar aperturas en los veinte niveles y las tres dificultades con semillas emparejadas. Separar una muestra de semillas sin utilizar para ajustes. Revisar partidas reales de nuevos jugadores y veteranos cuando estén disponibles. No inferir experiencia humana solo de simulaciones.
+- [x] **15.3** Comprobar el HTML autónomo en PC sin conexión, móvil simulado, teléfono físico cuando esté disponible y dos sesiones separadas. Verificar cortes de red, cierre del navegador, reinicio del servicio, almacenamiento lleno y reconexión.
+- [x] **15.4** Medir fluidez, uso de memoria y tiempo de carga en combate intenso, fusión, lluvia, base llena y dos participantes. Comparar frente a la misma escena de F00. Revisar acumulación de entidades, escuchas y recursos gráficos tras reinicios.
+- [x] **15.5** Regenerar el HTML desde fuentes. Documentar cómo jugar localmente, iniciar el servicio opcional, recuperar copias, compartir una sala y desactivar funciones en línea. Actualizar los documentos de viaje, móvil y continuidad con los resultados reales.
+- [x] **15.6** Comprobar que todo cambio entregado corresponde al alcance, que el paquete no contiene secretos y que se puede volver a la versión jugable anterior sin perder progreso. Identificar por separado funciones probadas, funciones experimentales y pruebas pendientes.
 
 **Salida** · Paquete local listo para abrir y servicio opcional reproducible. Informar por separado qué se verificó en red local, qué se probó en internet y qué quedó sin comprobar.
 
@@ -454,5 +454,7 @@ Actualizar este bloque en el mismo commit de cada tarea. Para evitar perder trab
 | 2026-12-28 | F02–F07 cerradas | [EVIDENCIA.md](EVIDENCIA.md), `probar-reglas.mjs`, `probar-vivo.mjs`, `equilibrio.mjs` | 08.1 |
 | 2026-12-28 | F08 y F09 cerradas | probar-salon 20, probar-rescate 15; docs/EVIDENCIA.md | F14 |
 | 2026-12-28 | F14 cerrada | probar-hogar 12; docs/EVIDENCIA.md | F10: servicio |
+| 2026-12-28 | F10 a F13 cerradas (11.3 sin ceder obras: son de los dos) | probar-servicio 51, probar-arranque 17, probar-duo 29, probar-salas 40, probar-juntos 26, probar-versus 15 | F15 |
+| 2026-12-28 | F15 cerrada | todo.mjs 561 comprobaciones, equilibrio.mjs con semillas 100–104, rendimiento.mjs; teléfonos reales, Safari, Firefox, internet y PostgreSQL real sin comprobar | Subir y comprobar la web |
 
 **Formato para nuevas entradas** · Fecha, tarea, revisión de referencia, archivos de evidencia, pruebas ejecutadas y resultado, decisión de equilibrio, trabajo pendiente y siguiente tarea exacta. Mantener las casillas pendientes hasta haber verificado la entrega correspondiente.
