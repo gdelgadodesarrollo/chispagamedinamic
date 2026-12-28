@@ -31,7 +31,7 @@ button{font:inherit;font-weight:800;color:inherit;border:0;cursor:pointer}button
 .caja{width:min(560px,92vw);background:rgba(28,25,68,.93);border:2px solid var(--borde);border-radius:28px;padding:28px 30px;text-align:center;box-shadow:0 24px 60px #000a}
 h1{font-size:clamp(40px,6.6vw,88px);line-height:.98;font-weight:900;text-shadow:0 5px 0 #4a2a8a,0 12px 34px #000b}h2{font-size:36px;font-weight:900;line-height:1.1}
 .sub{opacity:.86;font-size:18px;margin-top:8px;font-weight:600}
-.niveles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}
+.niveles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}
 .nivel{background:rgba(255,255,255,.08);border:2px solid var(--borde);border-radius:20px;padding:16px 14px;text-align:left;color:#fff;transition:transform .12s,background .12s}.nivel:hover{background:rgba(255,255,255,.17);transform:translateY(-2px)}.nivel b{display:block;font-size:20px}.nivel span{font-size:14px;font-weight:600;opacity:.82}.nivel em{font-style:normal;color:var(--oro);font-size:13px;font-weight:800}
 .grande{background:linear-gradient(#72e6a0,#2fae69);color:#06331b;border-radius:18px;padding:12px 30px;font-size:22px;box-shadow:0 5px 0 #1b7a45}.grande:hover{filter:brightness(1.07)}.grande:active{transform:translateY(4px);box-shadow:0 1px 0 #1b7a45}
 .otro{background:rgba(255,255,255,.12);border:2px solid var(--borde);border-radius:16px;padding:10px 20px;font-size:17px}.otro:hover{background:rgba(255,255,255,.2)}
@@ -39,7 +39,16 @@ h1{font-size:clamp(40px,6.6vw,88px);line-height:.98;font-weight:900;text-shadow:
 .resumen{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:20px}.resumen div{background:rgba(255,255,255,.08);border-radius:16px;padding:12px 6px;font-size:14px;font-weight:600}.resumen b{display:block;font-size:30px;line-height:1.1;color:var(--oro)}
 .teclas{margin-top:18px;font-size:14px;opacity:.8;font-weight:600}kbd{font:inherit;font-weight:800;background:rgba(255,255,255,.15);border-radius:7px;padding:1px 8px}
 #carga{background:#12112b;z-index:5}#barra{width:min(360px,70vw);height:14px;border-radius:9px;background:#2b2960;overflow:hidden;margin:22px auto 0}#barra i{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,#5cc8ff,#b48cff)}
-#inicio .dentro{text-align:center;width:min(640px,92vw)}
+#inicio .dentro{text-align:center;width:min(820px,94vw)}#pausa .caja{width:min(760px,94vw)}.caja{max-height:96vh;overflow:auto}
+.nivel i{font-style:normal;color:var(--oro);letter-spacing:2px;font-size:18px;display:block;margin-top:4px}
+.dificultad{display:inline-flex;gap:4px;margin-top:20px;background:rgba(0,0,0,.35);border-radius:16px;padding:5px}.dificultad button{background:none;border-radius:12px;padding:7px 18px;font-size:16px}.dificultad button.si{background:linear-gradient(#ffd75e,#f5a623);color:#4a2500}
+#b-continuar{margin-top:20px}#v-ritmo{font-size:14px;color:#ffe08a;font-weight:700}#v-ritmo:empty{display:none}
+#efectos{position:absolute;left:18px;top:70px;display:flex;gap:8px}#efectos span{background:var(--panel);border:2px solid var(--oro);border-radius:12px;padding:2px 12px;font-size:15px;font-weight:800}
+#ola{position:absolute;right:18px;top:76px;width:270px;background:var(--panel);border:2px solid var(--borde);border-radius:16px;padding:9px 14px;font-size:15px;font-weight:700;line-height:1.35}#ola h3{font-size:13px;opacity:.75;font-weight:800}#ola p.n{color:#ffb3ae}#ola small{display:block;font-size:13px;opacity:.85}#ola em{font-style:normal;color:var(--oro)}
+#b-pulso{position:absolute;right:26px;bottom:26px;width:84px;height:84px;border-radius:50%;border:3px solid var(--borde);background:conic-gradient(#5cc8ff calc(var(--k,1)*360deg),rgba(24,22,58,.85) 0);display:grid;place-items:center}#b-pulso span{width:64px;height:64px;border-radius:50%;background:#1d1b4a;display:grid;place-content:center;font-size:24px;line-height:1;font-weight:900}#b-pulso small{font-size:11px;font-weight:700;opacity:.85}#b-pulso.lista{border-color:#fff;box-shadow:0 0 22px #5cc8ffaa}#b-pulso.lista span{background:#2466b8}
+#f-estrellas{font-size:52px;line-height:1;color:var(--oro);letter-spacing:8px;margin-top:8px}#f-estrellas:empty{display:none}
+#f-motivos{list-style:none;padding:0;margin-top:14px;text-align:left}#f-motivos li{background:rgba(255,90,95,.14);border-left:4px solid var(--mal);border-radius:10px;padding:8px 12px;margin-top:8px;font-size:16px;font-weight:600}
+#f-reparto{margin-top:14px;font-size:14px;font-weight:700}#f-reparto:empty{display:none}#f-reparto .barra{display:flex;height:14px;border-radius:8px;overflow:hidden;margin:6px 0}#f-reparto s{text-decoration:none;margin:0 7px;white-space:nowrap}#f-reparto s::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:5px}
 @media (max-width:760px){.chapa{font-size:17px;padding:4px 12px 4px 5px}.chapa svg{width:22px;height:22px}#centro{top:62px;width:60vw}}
 @media (prefers-reduced-motion:reduce){.chapa.salta,.chapa.falta{animation:none}}
 </style>
@@ -48,19 +57,21 @@ h1{font-size:clamp(40px,6.6vw,88px);line-height:.98;font-weight:900;text-shadow:
 <canvas id="lienzo"></canvas><canvas id="encima"></canvas>
 <div id="hud" class="oculto">
   <div id="recursos" class="fila">
-    <div class="chapa" id="c-oro" title="Oro"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#c98208"/><circle cx="16" cy="15" r="13" fill="#ffc93c"/><path d="M16 6l2.6 6 6.4.5-4.9 4.2 1.6 6.3L16 19.500l-5.700 3.500 1.600-6.300L7 12.500l6.400-.5z" fill="#fff3b8"/></svg><span id="v-oro">0</span></div>
+    <div class="chapa" id="c-oro" title="Oro"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#c98208"/><circle cx="16" cy="15" r="13" fill="#ffc93c"/><path d="M16 6l2.6 6 6.4.5-4.9 4.2 1.6 6.3L16 19.500l-5.700 3.500 1.600-6.300L7 12.500l6.400-.5z" fill="#fff3b8"/></svg><span id="v-oro">0</span><span id="v-ritmo" title="Lo que están dando las minas"></span></div>
     <div class="chapa" id="c-comida" title="Comida"><svg viewBox="0 0 32 32"><circle cx="16" cy="18" r="12" fill="#d9541e"/><circle cx="15" cy="17" r="11" fill="#ff8a4c"/><path d="M16 8c0-4 3-6 7-6 0 4-3 6-7 6z" fill="#57c84d"/></svg><span id="v-comida">0</span></div>
     <div class="chapa" id="c-gente" title="Trabajadores"><svg viewBox="0 0 32 32"><path d="M5 31c0-7 5-10 11-10s11 3 11 10z" fill="#e9edf7"/><circle cx="16" cy="12" r="9" fill="#e9edf7"/><rect x="9" y="8" width="14" height="8" rx="4" fill="#2b5f86"/></svg><span id="v-gente">0/6</span></div>
   </div>
   <div id="centro"><div id="titulo-ola"></div><div id="vida"><i></i><b></b></div></div>
   <div id="botones" class="fila"><button class="icono" id="b-sonido" aria-label="Sonido (M)" title="Sonido (M)"></button><button class="icono" id="b-pausa" aria-label="Pausa (P)" title="Pausa (P)"><svg viewBox="0 0 24 24" fill="#fff"><rect x="5" y="4" width="5" height="16" rx="1.500"/><rect x="14" y="4" width="5" height="16" rx="1.500"/></svg></button></div>
+  <div id="efectos"></div><div id="ola" class="oculto"></div>
   <div id="cartel"></div>
+  <button id="b-pulso" title="Pulso (E)"><span id="v-pulso"></span></button>
   <div id="abajo"><div id="pista" class="oculto"></div><button id="siguiente"></button></div>
   <div id="fps"></div>
 </div>
-<div id="inicio" class="pantalla oculto"><div class="dentro"><h1>Refugio Estelar</h1><p class="sub">Construye, recluta y defiende el asteroide con Chispa.</p><div class="niveles" data-niveles></div><p class="teclas"><kbd>W A S D</kbd> o flechas para moverte · Chispa ataca sola · párate en un círculo para construir</p></div></div>
-<div id="pausa" class="pantalla oculto"><div class="caja"><h2>En pausa</h2><div class="acciones"><button class="grande" id="b-seguir">Seguir</button><button class="otro" id="b-reiniciar">Reiniciar nivel</button></div><div class="niveles" data-niveles></div><p class="teclas"><kbd>P</kbd> pausa · <kbd>R</kbd> reiniciar · <kbd>M</kbd> sonido · <kbd>Espacio</kbd> siguiente oleada</p></div></div>
-<div id="fin" class="pantalla oculto"><div class="caja"><h2 id="f-titulo"></h2><p class="sub" id="f-texto"></p><div class="resumen"><div><b id="f-olas"></b>oleadas</div><div><b id="f-bajas"></b>enemigos derrotados</div><div><b id="f-obras"></b>edificios levantados</div></div><div class="acciones" id="f-acciones"></div></div></div>
+<div id="inicio" class="pantalla oculto"><div class="dentro"><h1>Refugio Estelar</h1><p class="sub">Construye, recluta y defiende el asteroide con Chispa.</p><button class="grande oculto" id="b-continuar"></button><div><div class="dificultad" data-dificultad></div></div><div class="niveles" data-niveles></div><p class="teclas"><kbd>W A S D</kbd> o flechas para moverte · Chispa ataca sola · <kbd>E</kbd> pulso · párate 1,5 s en un círculo para construir<br>La partida se guarda sola al acabar cada oleada</p></div></div>
+<div id="pausa" class="pantalla oculto"><div class="caja"><h2>En pausa</h2><div class="acciones"><button class="grande" id="b-seguir">Seguir</button><button class="otro" id="b-reiniciar">Reiniciar nivel</button><button class="otro" id="b-inicio">Salir al inicio</button></div><div class="niveles" data-niveles></div><p class="teclas"><kbd>P</kbd> pausa · <kbd>R</kbd> reiniciar · <kbd>M</kbd> sonido · <kbd>Espacio</kbd> siguiente oleada · <kbd>E</kbd> pulso</p></div></div>
+<div id="fin" class="pantalla oculto"><div class="caja"><h2 id="f-titulo"></h2><div id="f-estrellas"></div><p class="sub" id="f-texto"></p><div class="resumen"><div><b id="f-olas"></b>oleadas</div><div><b id="f-bajas"></b>enemigos derrotados</div><div><b id="f-obras"></b>obras</div></div><ul id="f-motivos"></ul><div id="f-reparto"></div><div class="acciones" id="f-acciones"></div></div></div>
 <div id="carga" class="pantalla"><div style="text-align:center"><h2>Refugio Estelar</h2><div id="barra"><i></i></div><p class="sub" id="carga-texto">Preparando el asteroide…</p></div></div>
 <!--CODIGO-->
 </body></html>

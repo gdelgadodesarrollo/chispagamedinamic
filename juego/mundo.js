@@ -35,7 +35,7 @@ export async function crearMundo(gl, modelos, nombres, { calidad = 'alta', otras
     /** Caminos y claros del nivel. La hierba brota entera antes de volver. */
     async poner(mapa) { campo.preparar(mapa); while (!campo.listo()) { campo.crecer(PELDANO_MS); await new Promise((r) => setTimeout(r, 0)); } },
     /** `copias`: modelos posados. `vivas` y `bulto`: piezas sencillas (la segunda solo hace sombra). `chispa`: { x, z, pos }. `pisan`: quién aplasta la hierba. */
-    dibujar({ camara, t, copias, vivas, bulto, chispa, dibujarChispa, focos = [], pisan = [], pincel, sentir = null, clima = null }) {
+    dibujar({ camara, t, copias, vivas, bulto, chispa, dibujarChispa, focos = [], pisan = [], pincel, burbujas = [], sentir = null, clima = null }) {
       const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight; poner();
       cuerpos.poner('vivas', vivas); cuerpos.poner('bulto', bulto); cuerpos.preparar(copias, t, ajustes.sombra);
       pisadas.fill(0); pisan.slice(0, PISADAS_MAX).forEach((p, i) => pisadas.set([p.x, p.z, p.r, 1], i * 4));
@@ -49,7 +49,7 @@ export async function crearMundo(gl, modelos, nombres, { calidad = 'alta', otras
       if (ajustes.cuerpos) cuerpos.dibujar(comunes, { texturas: texturas.textura, tramas: tramas.textura, foco, aire: t }); if (ajustes.campo) campo.dibujar(comunes, { densidad: ajustes.densidad, camara, texturas: texturas.textura, tramas: tramas.textura, pisadas });
       if (ajustes.cielo) cielo.dibujar({ camara, t, viva: 1, tonos }); enlazar();
       if (chispa && ajustes.chispa) { gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.depthRange(hondo, hondo); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); dibujarChispa(); gl.depthRange(0, 1); gl.depthMask(true); gl.viewport(0, 0, w, h); gl.disable(gl.BLEND); }
-      fuegos.dibujar(pincel, { camara, t, calma: 0, polvo: [0.55, 0.70, 1.0], alto: h });
+      fuegos.dibujar(pincel, { camara, t, calma: 0, burbujas, polvo: [0.55, 0.70, 1.0], alto: h });
       luz.revelar({ brillo: ajustes.brillo, exposicion: 1.08, fuerza: 0.06, t, sentir });
       for (const [u, k] of [[UNIDAD.CIELO, gl.TEXTURE_CUBE_MAP], [UNIDAD.CAPAS, gl.TEXTURE_2D_ARRAY], [UNIDAD.TRAMAS, gl.TEXTURE_2D_ARRAY], [UNIDAD.SOMBRA, gl.TEXTURE_2D], [UNIDAD.MAPA, gl.TEXTURE_2D], [UNIDAD.CRUDA, gl.TEXTURE_2D]]) { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(k, null); } gl.bindSampler(UNIDAD.CRUDA, null); gl.activeTexture(gl.TEXTURE0);
     },
