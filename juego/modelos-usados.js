@@ -1,5 +1,8 @@
 // Los modelos que van dentro del juego. Son los propios de Chispagame.
 import paneles from '../motor/escena/modelos/paneles.js';
+import urraca from '../motor/escena/modelos/urraca.js';
+import cazador from '../motor/escena/modelos/cazador.js';
+import tit_centinela from '../motor/escena/modelos/tit_centinela.js';
 import obrero from '../motor/escena/modelos/obrero.js';
 import varano from '../motor/escena/modelos/varano.js';
 import mastin from '../motor/escena/modelos/mastin.js';
@@ -28,4 +31,4 @@ import aguja_hielo from '../motor/escena/modelos/aguja_hielo.js';
 import farola from '../motor/escena/modelos/farola.js';
 import cajas from '../motor/escena/modelos/cajas.js';
 import bidones from '../motor/escena/modelos/bidones.js';
-export default { paneles, obrero, varano, mastin, devorador, torre_prueba, torreta_casco, torre_frio, huerto, invernadero, silo, crisol, veta_energia, taller, cupula, pilon, antena, compuerta, roca, arbol, palma, mata, brote, cuarzo, arbol_cristal, aguja_hielo, farola, cajas, bidones };
+export default { paneles, urraca, cazador, tit_centinela, obrero, varano, mastin, devorador, torre_prueba, torreta_casco, torre_frio, huerto, invernadero, silo, crisol, veta_energia, taller, cupula, pilon, antena, compuerta, roca, arbol, palma, mata, brote, cuarzo, arbol_cristal, aguja_hielo, farola, cajas, bidones };

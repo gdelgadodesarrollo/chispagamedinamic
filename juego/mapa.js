@@ -1,10 +1,10 @@
 // De la definición de un nivel al dibujo del suelo (caminos y claros) y al decorado, siempre igual para el mismo nivel.
 import { trazar, EDIFICIOS, TIPO } from './niveles.js';
 import { aCamino, costa, crearSorteo } from '../motor/escena/render/suelo/terreno.js';
-const TRAMO = 2.1, DELANTE = 1.75;
+const TRAMO = 2.1, TRAMO_LARGO = 2.4, DELANTE = 1.75;
 export function mapaDe(def) {
-  const caminos = []; for (const p of def.rutas) { const L = trazar(p), fin = L[L.length - 1].s, n = Math.ceil(fin / TRAMO); let a = L[0]; for (let k = 1; k <= n; k++) { const b = L.reduce((m, q) => (Math.abs(q.s - fin * k / n) < Math.abs(m.s - fin * k / n) ? q : m), L[0]); caminos.push([a.x, a.z, b.x, b.z, def.ancho]); a = b; } }
-  return { caminos, claros: def.pads.filter((p) => p.tipo !== TIPO.BARRERA && p.tipo !== TIPO.CASTILLO).flatMap((p) => [[p.x, p.z + 0.1, EDIFICIOS[p.tipo].radio * 0.95], [p.x, p.z + DELANTE, 0.86]]), plaza: [...def.castillo, 2.9] };
+  const caminos = []; for (const p of def.rutas) { const L = trazar(p), fin = L[L.length - 1].s, n = Math.ceil(fin / (def.rutas.length > 2 ? TRAMO_LARGO : TRAMO)); let a = L[0]; for (let k = 1; k <= n; k++) { const b = L.reduce((m, q) => (Math.abs(q.s - fin * k / n) < Math.abs(m.s - fin * k / n) ? q : m), L[0]); caminos.push([a.x, a.z, b.x, b.z, def.ancho]); a = b; } }
+  return { caminos, claros: def.pads.filter((p) => p.tipo !== TIPO.BARRERA).flatMap((p) => { const circulo = [p.x, p.z + DELANTE, 0.86]; return p.tipo === TIPO.CASTILLO ? [circulo] : [[p.x, p.z + 0.1, EDIFICIOS[p.tipo].radio * 0.95], circulo]; }), plaza: [...def.castillo, 2.9] };
 }
 /** Árboles, rocas y adornos donde no estorban: [{ modelo, x, z, rumbo, escala }]. */
 export function decorar(def, mapa) {

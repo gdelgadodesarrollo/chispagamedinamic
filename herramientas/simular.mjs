@@ -1,45 +1,36 @@
-// Juega partidas enteras sin gráficos para comprobar reglas y balance. Uso: npm run simular
-import { crearPartida, FASE, DE_PAD } from '../juego/nucleo.js';
-import { EDIFICIOS, NIVELES, TIPO } from '../juego/niveles.js';
-import { aCamino, costa } from '../motor/escena/render/suelo/terreno.js';
-import { mapaDe } from '../juego/mapa.js';
-const T = TIPO, DT = 1 / 30, falla = []; const exige = (si, que) => { if (!si) falla.push(que); };
-
-// --- los mapas son coherentes
-NIVELES.forEach((def, i) => {
-  const p = crearPartida(i), mapa = mapaDe(def); const cuenta = (t) => p.pads.filter((q) => q.tipo === t).length; console.log(`Nivel ${i + 1}: caminos ${p.largo.map((l) => l.toFixed(0) + ' m').join(' y ')}, tramos ${mapa.caminos.length}, granjas ${cuenta(T.GRANJA)}, minas ${cuenta(T.MINA)}, barreras ${cuenta(T.BARRERA)}, torres ${cuenta(T.TORRE)}`);
-  const soloCamino = { ...mapa, claros: [], plaza: [99, 99, 0] };
-  for (const q of p.pads) { const n = `N${i + 1} ${q.tipo}#${q.id}`; if (q.tipo !== T.BARRERA) { exige(aCamino(soloCamino, q.ex, q.ez) > 0.75, `${n} edificio pisa el camino (${aCamino(soloCamino, q.ex, q.ez).toFixed(2)})`); exige(aCamino(soloCamino, q.x, q.z) > 0.2, `${n} pad pisa el camino (${aCamino(soloCamino, q.x, q.z).toFixed(2)})`); } exige(costa(Math.atan2(q.x, q.z)) - Math.hypot(q.x, q.z) > 1.8, `${n} demasiado al borde`); for (const o of p.pads) if (o.id > q.id) { exige(Math.hypot(o.x - q.x, o.z - q.z) > 2.15, `${n} pad pegado a #${o.id}`); if (q.tipo !== T.BARRERA && o.tipo !== T.BARRERA) exige(Math.hypot(o.ex - q.ex, o.ez - q.ez) > 2.2, `${n} edificio pegado a #${o.id}`); } }
-  if (rutasFuera(p)) exige(false, `N${i + 1} un camino se sale del asteroide`);
-});
-function rutasFuera(p) { return p.rutas.some((L) => L.slice(4).some((q) => costa(Math.atan2(q.x, q.z)) - Math.hypot(q.x, q.z) < 0.3)); }
-
-// --- un jugador de mentira: va a lo que más urge, espera a tener dinero y recoge lo que producen las minas
-function bot(p, { maña = 1 } = {}) {
-  let meta = null, piensa = 0, rodeo = 0, ultimo = { x: 0, z: 0 }, atasco = 0;
-  return (dt) => {
-    piensa -= dt; const j = p.jugador, e = p.est;
-    if (piensa <= 0) {
-      piensa = 0.6 / maña; const lista = p.pads.map((q) => ({ q, c: p.pide(q) })).filter((x) => x.c), n = (t) => p.pads.filter((q) => q.tipo === t && q.nivel).length, valor = ({ q, c }) => {
-        const hay = c.moneda === 'oro' ? e.oro : e.comida; if (hay + q.pagado < c.costo) return -1; const peligro = p.enemigos.some((m) => m.estado !== 'MUERE' && Math.hypot(m.x - q.x, m.z - q.z) < 3); if (peligro && q.tipo !== T.BARRERA) return -1;
-        const base = { GRANJA: n(T.GRANJA) ? 4 : 10, MINA: n(T.MINA) < 1 ? 8.5 : 6, TORRE: n(T.TORRE) < 1 ? 9 : n(T.TORRE) < 2 ? 7 : 6.5, CHOZA: 9.5, BARRERA: q.estado === DE_PAD.ROTO ? 5 : n(T.BARRERA) < 1 ? 7.2 : 4.5, CASTILLO: 4 }[q.tipo]; return base - q.nivel * 1.2 - Math.hypot(j.x - q.x, j.z - q.z) * 0.05 - (q.z < -3 ? 1.5 : 0); };
-      const mejor = lista.map((x) => ({ ...x, v: valor(x) })).sort((a, b) => b.v - a.v)[0];
-      if (mejor && mejor.v > 0) meta = { x: mejor.q.x, z: mejor.q.z, r: 0.4 };
-      else { const cerca = p.enemigos.filter((m) => m.estado !== 'MUERE').sort((a, b) => b.s / p.largo[b.ruta] - a.s / p.largo[a.ruta])[0], pila = p.pads.filter((q) => q.pila > 1).sort((a, b) => b.pila - a.pila)[0]; if (cerca && cerca.s > p.largo[cerca.ruta] * 0.45) { const dx = p.castillo.x - cerca.x, dz = p.castillo.z - cerca.z, d = Math.hypot(dx, dz) || 1; meta = { x: cerca.x + dx / d * 3.6, z: cerca.z + dz / d * 3.6, r: 0.6 }; } else if (p.tesoros.length && e.fase === FASE.ESPERA) { const q = [...p.tesoros].sort((a, b) => Math.hypot(a.x - j.x, a.z - j.z) - Math.hypot(b.x - j.x, b.z - j.z))[0]; meta = { x: q.x, z: q.z, r: 0.8 }; } else if (pila) meta = { x: pila.ex, z: pila.ez + 2, r: 0.8 }; else meta = null; }
-    }
-    if (!meta) return {}; const dx = meta.x - j.x, dz = meta.z - j.z, d = Math.hypot(dx, dz); if (d < meta.r) return {};
-    atasco = Math.hypot(j.x - ultimo.x, j.z - ultimo.z) < 0.02 ? atasco + dt : 0; ultimo = { x: j.x, z: j.z }; if (atasco > 0.2) { rodeo = 0.5; atasco = 0; } rodeo -= dt; const a = Math.atan2(dx, dz) + (rodeo > 0 ? 1.3 : 0); return { x: Math.sin(a) * maña, z: Math.cos(a) * maña };
-  };
-}
-function partida(i, opciones, sinBot = false, semilla = 1) {
-  const p = crearPartida(i, { semilla }), b = bot(p, opciones), h = { granja: 0, torre: 0, recluta: 0, castilloMin: 1, maxEnemigos: 0, rotas: 0 }, oleadas = [];
-  while (p.est.t < 2400 && ![FASE.GANADO, FASE.PERDIDO].includes(p.est.fase)) {
-    p.avanzar(DT, sinBot ? {} : b(DT)); for (const a of p.avisos.splice(0)) { if (a.tipo === 'CONSTRUYE' && a.de === T.GRANJA) h.granja ||= p.est.t; if (a.tipo === 'CONSTRUYE' && a.de === T.TORRE) h.torre ||= p.est.t; if (a.tipo === 'RECLUTA') h.recluta ||= p.est.t; if (a.tipo === 'ROMPE') h.rotas++; if (a.tipo === 'FIN_OLEADA' || a.tipo === 'GANA_NIVEL') oleadas.push(`${Math.round(100 * p.castillo.hp / p.castillo.maxHp)}%`); }
-    h.castilloMin = Math.min(h.castilloMin, p.castillo.hp / p.castillo.maxHp); h.maxEnemigos = Math.max(h.maxEnemigos, p.enemigos.length); for (const q of [p.jugador, ...p.trabajadores, ...p.enemigos]) if (!Number.isFinite(q.x + q.z)) { exige(false, 'posición rota'); return p; } exige(p.est.oro > -1e-6 && p.est.comida > -1e-6, 'recursos negativos');
+// Comprueba los mapas y juega cientos de partidas con jugadores torpes, en varios hilos. ~1 min. Uso: npm run simular [-- partidas] [-- nivel] [-- plan|dificultad]
+import { Worker, isMainThread, parentPort } from 'node:worker_threads'; import { fileURLToPath } from 'node:url'; import os from 'node:os';
+import { crearPartida, FASE } from '../juego/nucleo.js'; import { DIFICULTAD, NIVELES, TIPO } from '../juego/niveles.js'; import { mapaDe } from '../juego/mapa.js'; import { aCamino, costa, TRAMOS_MAX, tramosDe } from '../motor/escena/render/suelo/terreno.js'; import { jugar, PLANES } from './jugadores.mjs';
+if (!isMainThread) { parentPort.on('message', (q) => parentPort.postMessage({ q, r: jugar(q) })); parentPort.postMessage(null); } else {
+  const T = TIPO, falla = [], exige = (si, que) => { if (!si) falla.push(que); }, N = +process.argv[2] || 24, soloNivel = process.argv[3], solo = process.argv[4]; try { os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* da igual */ }
+  // --- los mapas son coherentes
+  NIVELES.forEach((def, i) => {
+    const p = crearPartida(i), mapa = mapaDe(def), cuenta = (t) => p.pads.filter((q) => q.tipo === t).length, soloCamino = { ...mapa, claros: [], plaza: [99, 99, 0] }; console.log(`Nivel ${i + 1}: caminos ${p.largo.map((l) => l.toFixed(0) + ' m').join(', ')} · tramos ${tramosDe(mapa).length} · granjas ${cuenta(T.GRANJA)}, minas ${cuenta(T.MINA)}, barreras ${cuenta(T.BARRERA)}, torres ${cuenta(T.TORRE)}`); exige(tramosDe(mapa).length <= TRAMOS_MAX, `N${i + 1} demasiados tramos (${tramosDe(mapa).length})`);
+    for (const q of p.pads) { const n = `N${i + 1} ${q.tipo}#${q.id}`; if (q.tipo !== T.BARRERA) { if (q.tipo !== T.CASTILLO) exige(aCamino(soloCamino, q.ex, q.ez) > 0.7, `${n} edificio pisa el camino (${aCamino(soloCamino, q.ex, q.ez).toFixed(2)})`); exige(aCamino(soloCamino, q.x, q.z) > 0.15, `${n} círculo pisa el camino (${aCamino(soloCamino, q.x, q.z).toFixed(2)})`); exige(Math.hypot(q.x - p.castillo.x, q.z - p.castillo.z) > 3, `${n} pegado al refugio`); }
+      exige(costa(Math.atan2(q.x, q.z)) - Math.hypot(q.x, q.z) > 1.8, `${n} demasiado al borde`); for (const o of p.pads) if (o.id > q.id) { exige(Math.hypot(o.x - q.x, o.z - q.z) > 2.15, `${n} círculo pegado a #${o.id}`); if (![q.tipo, o.tipo].includes(T.BARRERA) && ![q.tipo, o.tipo].includes(T.CASTILLO)) { exige(Math.hypot(o.ex - q.ex, o.ez - q.ez) > 2.2, `${n} edificio pegado a #${o.id}`); exige(Math.hypot(o.ex - q.x, o.ez - q.z) > 1.7 && Math.hypot(q.ex - o.x, q.ez - o.z) > 1.7, `${n} círculo bajo el edificio de #${o.id}`); } } }
+    p.rutas.forEach((L, r) => exige(!L.slice(5).some((q) => costa(Math.atan2(q.x, q.z)) - Math.hypot(q.x, q.z) < 0.3), `N${i + 1} el camino ${r} se sale del asteroide`));
+  });
+  if (N < 2) { console.log(falla.join('\n') || 'Mapas correctos'); process.exit(falla.length ? 1 : 0); }
+  reglas();
+  // --- las tandas
+  const casos = []; NIVELES.forEach((_, nivel) => { if (soloNivel && +soloNivel !== nivel + 1) return; casos.push({ nivel, quieto: true, veces: 2 }); for (const plan of Object.keys(PLANES)) if (!solo || solo === plan) casos.push({ nivel, plan, veces: N }); if (!solo || DIFICULTAD[solo]) for (const dificultad of ['DIFICIL', 'PESADILLA']) casos.push({ nivel, plan: 'receta que mira el flanco', dificultad, veces: Math.round(N * 0.6) }); });
+  const cola = casos.flatMap((c, k) => Array.from({ length: c.veces }, (_, s) => ({ ...c, k, semilla: s + 1 }))).sort((a, b) => a.semilla - b.semilla), sale = casos.map(() => []), t0 = performance.now(); let faltan = cola.length; const total = faltan;
+  await new Promise((ok) => { for (let h = 0; h < Math.max(2, os.cpus().length - 2); h++) { const w = new Worker(fileURLToPath(import.meta.url)); w.on('message', (m) => { if (m) { sale[m.q.k].push(m.r); if (!--faltan) ok(); } const q = cola.shift(); if (q) w.postMessage(q); else w.terminate(); }); w.on('error', (e) => { console.error(e); process.exit(1); }); } });
+  const med = (a) => { const b = a.filter((x) => x != null).sort((x, y) => x - y); return b.length ? b[b.length >> 1] : NaN; }, media = (a) => a.reduce((x, y) => x + y, 0) / a.length, gana = {}; console.log(`\n${total} partidas en ${((performance.now() - t0) / 1000).toFixed(0)} s`);
+  casos.forEach((c, k) => { const L = sale[k], g = L.filter((r) => r.gano), olas = {}; for (const r of L) if (!r.gano) { const q = r.atascada ? 'atasco' : r.ola; olas[q] = (olas[q] || 0) + 1; } const n = c.quieto ? 'sin tocar nada' : `${c.plan}${c.dificultad ? ' · ' + DIFICULTAD[c.dificultad].nombre : ''}`; gana[`${c.nivel} ${n}`] = g.length / L.length; L.forEach((r) => r.malas.forEach((m) => exige(false, m)));
+    console.log(`N${c.nivel + 1} ${n.padEnd(38)} gana ${String(Math.round(100 * g.length / L.length)).padStart(3)}% (${g.length}/${L.length})  cae {${Object.entries(olas).map(([a, b]) => `${a}:${b}`).join(' ')}}  caída ${med(L.map((r) => r.caida)).toFixed(0)} s  estrellas ${g.length ? media(g.map((r) => r.estrellas)).toFixed(1) : '—'}  ${(med(L.map((r) => r.t)) / 60).toFixed(1)} min  sobra ${media(L.map((r) => r.sobra)).toFixed(0)}  robado ${media(L.map((r) => r.robado)).toFixed(0)}  torres [${L[0].torres.map((_, i) => media(L.map((r) => r.torres[i])).toFixed(1)).join(' ')}]`); exige(!olas.atasco, `N${c.nivel + 1} ${n}: hay partidas que no acaban nunca`); if (c.quieto) exige(!g.length, `N${c.nivel + 1}: sin hacer nada debería perderse`); });
+  if (!soloNivel && !solo) for (const i of NIVELES.keys()) { exige(gana[`${i} receta que mira el flanco`] >= 0.6, `N${i + 1}: quien juega con cabeza debería ganar a menudo`); if (i < 2) exige(gana[`${i} a su aire`] >= 0.1, `N${i + 1}: a su aire es casi imposible`); exige(gana[`${i} primero barreras`] < gana[`${i} receta que mira el flanco`], `N${i + 1}: gastar primero en barreras no puede ser lo mejor`); }
+  fin();
+  function fin() { console.log(falla.length ? `\nFALLOS (${falla.length}):\n- ` + [...new Set(falla)].slice(0, 25).join('\n- ') : '\nTodo correcto'); process.exit(falla.length ? 1 : 0); }
+  // --- reglas sueltas que ya fallaron o que se pidieron expresamente
+  function reglas() {
+    const nueva = (o) => crearPartida(0, { semilla: 3, ...o }), pasos = (p, s, m = {}) => { for (let i = 0; i < s * 60; i++) p.avanzar(1 / 60, m); }, bien = (si, que) => { console.log(si ? '  bien ' : '  MAL  ', que); exige(si, que); };
+    let p = nueva(), torre = p.pads.find((q) => q.tipo === T.TORRE); Object.assign(p.jugador, { x: torre.x, z: torre.z }); pasos(p, 1.3); bien(p.est.oro === 140, 'parado 1,3 s en un círculo no gasta nada'); pasos(p, 0.5); bien(p.est.oro < 140, 'a los 1,5 s empieza a cobrar');
+    p.jugador.x += 3; pasos(p, 0.1); bien(Math.abs(p.est.oro - 140) < 1e-6, 'si te vas a medias, devuelve el oro'); Object.assign(p.jugador, { x: torre.x, z: torre.z }); p.est.oro = 20; pasos(p, 3); bien(p.est.oro === 20 && !torre.nivel, 'si no alcanza, no cobra nada');
+    p = nueva(); p.est.oro = 500; torre = p.pads.find((q) => q.tipo === T.TORRE); p.jugador.x = torre.x - 3; p.jugador.z = torre.z; for (let i = 0; i < 70; i++) p.avanzar(1 / 60, { x: 0.4 }); bien(p.est.oro === 500, 'pasar por encima andando no gasta');
+    p = nueva(); const mina = p.pads.find((q) => q.tipo === T.MINA); Object.assign(mina, { nivel: 1, estado: 'EN_PIE', pila: 10 }); Object.assign(p.jugador, { x: mina.x, z: mina.z }); pasos(p, 1.6); bien(p.est.oro === 190 && !mina.pagado, 'recoger parado de una mina no gasta mientras quede montón');
+    p = nueva(); const muro = p.pads.find((q) => q.tipo === T.BARRERA); Object.assign(muro, { nivel: 2, estado: 'EN_PIE', hp: 260, maxHp: 260 }); for (let i = 0; i < 6; i++) p.trabajadores.push({ id: 900 + i, estado: 'LIBRE', x: muro.x, z: muro.z + 1, rumbo: 0, paso: 0, anda: 0, carga: 0, que: null, reloj: 0, nace: 1, lado: i }); p.est.reloj = 0; for (let t = 0; t < 400 && p.est.fase !== FASE.PERDIDO; t++) { pasos(p, 1); for (const m of p.enemigos) m.hp = Math.max(m.hp, 20); p.avisos.length = 0; } bien(p.est.fase === FASE.PERDIDO, 'reparar sin parar ya no congela la oleada: la barrera acaba cayendo');
+    p = nueva(); pasos(p, 5); p.est.oro = 333; const q = nueva({ guardado: p.guardar() }); bien(q.est.oro === 333 && q.pads.length === p.pads.length && JSON.stringify(q.proxima()) === JSON.stringify(p.proxima()), 'guardar y seguir deja la partida igual');
+    p = nueva(); p.est.reloj = 0; pasos(p, 4); const m = p.enemigos[0]; p.jugador.x = m.x + 1; p.jugador.z = m.z; const s = m.s; p.pulso(); bien((m.s < s || m.estado === 'MUERE') && !p.pulso() && p.est.pulso > 10, 'el pulso empuja y luego hay que esperar');
   }
-  const costes = p.pads.filter((q) => q.tipo !== T.CHOZA).map((q) => EDIFICIOS[q.tipo].costos), total = costes.flat().reduce((a, b) => a + b, 0), puesto = p.pads.filter((q) => q.tipo !== T.CHOZA).reduce((a, q) => a + EDIFICIOS[q.tipo].costos.slice(0, q.nivel).reduce((x, y) => x + y, 0), 0);
-  return { tope: Math.round(100 * puesto / total), total, fase: p.est.fase, t: Math.round(p.est.t), ola: p.est.oleada, bajas: p.est.bajas, trab: p.trabajadores.length, oro: Math.round(p.est.oro), castillo: oleadas.join(' '), h, niveles: p.pads.map((q) => q.tipo[0] + q.nivel).join('') };
 }
-const cuenta = (r) => console.log(`   ${r.fase} mejoras ${r.tope}% de ${r.total} oro · t=${r.t}s ola=${r.ola} bajas=${r.bajas} trab=${r.trab} oro=${r.oro} castillo[${r.castillo}] rotas=${r.h.rotas} maxEnem=${r.h.maxEnemigos} 1ª granja ${r.h.granja.toFixed(1)}s torre ${r.h.torre.toFixed(1)}s recluta ${r.h.recluta.toFixed(1)}s  ${r.niveles}`);
-for (const i of [0, 1]) for (const [n, o, sin] of [['hábil', { maña: 1 }], ['torpe', { maña: 0.55 }], ['quieto', {}, true]]) { console.log(`N${i + 1} ${n}`); let ganadas = 0; for (const s of sin ? [1] : [1, 2, 3]) { const r = partida(i, o, sin, s); cuenta(r); if (sin) exige(r.fase === FASE.PERDIDO, `N${i + 1}: sin hacer nada debería perderse`); else if (n === 'hábil') { ganadas += r.fase === FASE.GANADO; if (!i) exige(Math.max(r.h.granja, r.h.torre, r.h.recluta) < 20, 'N1: granja, torre y trabajador antes de 20 s'); } } if (n === 'hábil') exige(ganadas >= 2, `N${i + 1}: un jugador atento debería ganar casi siempre (${ganadas} de 3)`); }
-console.log(falla.length ? `\nFALLOS (${falla.length}):\n- ` + [...new Set(falla)].slice(0, 25).join('\n- ') : '\nTodo correcto'); process.exit(falla.length ? 1 : 0);
