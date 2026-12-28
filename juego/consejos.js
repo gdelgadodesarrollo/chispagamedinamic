@@ -20,9 +20,10 @@ export function explica(q, p) {
 }
 /** Los primeros pasos del nivel 1. */
 const PASOS = [[T.GRANJA, 1, 'Párate 1,5 segundos en el círculo para construir una granja: da comida'], [T.CHOZA, 1, 'Recluta un trabajador con comida: recogerá los recursos por ti'], [T.TORRE, 1, 'Levanta una torre junto al camino'], [T.MINA, 1, 'Construye una mina: da oro sin parar y paga todo lo demás'], [T.MINA, 2, 'Haz también la segunda mina: con una sola no llega']];
+const PASOS_VIAJE = [[T.CHOZA, 1, 'Párate 1,5 segundos en el círculo para reclutar a un trabajador: recogerá los recursos por ti'], [T.TORRE, 1, 'Levanta una torre junto al camino'], [T.MINA, 1, 'Construye una mina: da oro sin parar y paga todo lo demás'], [T.MINA, 2, 'Haz también la segunda mina: con una sola no llega']];
 export function guia(p) {
-  if (p.est.indice || p.est.oleada > 1 || p.est.fase === FASE.PERDIDO) return null;
-  for (const [tipo, cuantos, texto] of PASOS) { const L = de(p, tipo); if (L.filter((q) => q.nivel).length < cuantos) return { id: 'guia', pad: L.find((q) => !q.nivel), texto }; } return null;
+  const viaje = p.def.viaje === 1; if ((p.est.indice && !viaje) || p.est.oleada > 1 || p.est.fase === FASE.PERDIDO) return null;
+  for (const [tipo, cuantos, texto] of viaje ? PASOS_VIAJE : PASOS) { if (tipo === T.MINA && p.est.cerradas > 0) continue; if (tipo === T.CHOZA && p.trabajadores.length) continue; const L = de(p, tipo); if (L.filter((q) => q.nivel).length < cuantos) return { id: 'guia', pad: L.find((q) => !q.nivel), texto }; } return null;
 }
 /** Lo que más falta hace ahora, de más a menos urgente: { id, texto, pad? }. */
 export function* consejos(p) {
@@ -36,6 +37,7 @@ export function* consejos(p) {
   }
   const llena = p.pads.find((q) => q.tipo === T.MINA && q.pila >= EDIFICIOS.MINA.tope); if (llena) yield { id: 'llena', texto: p.trabajadores.length < 3 ? 'Una mina está llena y parada: pasa a recoger o contrata a alguien más' : 'Una mina está llena y parada: pasa a recoger', pad: llena };
   if (p.def.reserva && !e.sinFin && hechas.some((q) => q.queda < 15)) yield { id: 'seca', texto: 'Un filón se acaba: mejora esa mina o abre otra', pad: hechas.find((q) => q.queda < 15) };
+  if (espera && !e.oleada && p.def.viaje === 2) yield { id: 'frentes', texto: 'Aquí vienen por dos caminos: mira por dónde llegan más y reparte las torres' };
   const nuevos = espera ? p.proxima().nuevos.filter((t) => ENEMIGOS[t].pista) : []; if (nuevos.length) yield { id: 'nuevo' + nuevos[0], texto: `Vienen ${ENEMIGOS[nuevos[0]].plural}: ${ENEMIGOS[nuevos[0]].pista}` };
   if (p.def.flanco && e.oleada >= p.def.flanco.desde - 2 && e.oleada < p.def.flanco.desde + 1) { const t = torres.filter((q) => !q.nivel || q.nivel < 2).sort((a, b) => a.ex - b.ex)[0]; if (t && t.ex < -2) yield { id: 'flanco', texto: `Desde la oleada ${p.def.flanco.desde} vienen también por la izquierda: protégela`, pad: t }; }
   if (e.oleada >= 2 && hechas.length < 2 && !e.cerradas) yield { id: 'segunda', texto: hechas.length ? 'Con una sola mina el oro no alcanza para las últimas oleadas' : 'Sin minas el oro no alcanza: haz una cuanto antes', pad: minas.find((q) => !q.nivel) };
