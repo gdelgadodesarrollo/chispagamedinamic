@@ -1,5 +1,5 @@
 // Lo propio del móvil: una palanca que nace donde se apoya el dedo, botones que responden aunque otro dedo esté moviendo, y la pantalla completa en horizontal.
-export const TACTIL = matchMedia('(pointer:coarse)').matches || location.search.includes('tactil');
+export const TACTIL = matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints > 1 && !matchMedia('(any-pointer:fine)').matches) || location.search.includes('tactil');
 const RADIO = 58, MUERTA = 0.16, LLENA = 0.7; // px de la palanca; por debajo de MUERTA no se mueve y desde LLENA va a tope
 /** Sin letras de teclado en los textos. */
 export const sinTeclas = (s) => (TACTIL ? s.replace(/ ?\((Q|E)\)/g, '').replace(/Tecla Q: (.)/, (_, c) => 'Botón de habilidad: ' + c) : s);
