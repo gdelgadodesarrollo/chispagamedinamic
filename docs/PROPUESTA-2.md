@@ -29,3 +29,11 @@ Daño actual: 0/24. Con el equivalente a un 15 % más de daño: 0/24. Un 30 % m�
 6. **Registro.** Guardar un resumen de cada partida para ajustar con datos.
 
 Fallo por corregir: la pantalla de derrota culpó a las barreras y habló de «torres fuertes» con las seis torres al máximo. En ese caso debe decir que se llegó al tope de mejoras.
+
+## Estado (27-12-2026): hecho
+Las seis fases y el mensaje de derrota están programados. Medido con jugadores simulados con plan (14 a 20 partidas por caso; son modelos, no personas):
+
+- Normal: nivel 1, entre 50 y 95 % según el plan; nivel 2, entre 55 y 86 %; nivel 3, entre 50 y 80 %. Sin plan, 0 % en los tres.
+- Infinito, continuando la partida de Gustavo desde la oleada 13: los 10 simulados cayeron en la 29 o la 30 (unos 42 minutos). Entrando justo tras ganar el nivel 3, la mayoría cae antes, entre la 11 y la 14.
+
+Pendiente: móvil, ejecutable de Windows y mundos nuevos.
