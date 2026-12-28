@@ -7,6 +7,7 @@ export const ASALTOS = Object.freeze({
 });
 /** Qué trae cada nivel la primera vez. */
 export const ASALTO_DE = Object.freeze({ 4: 'INVASION', 6: 'CACERIA', 8: 'CONQUISTA', 11: 'INVASION', 12: 'CACERIA', 13: 'CONQUISTA', 16: 'CACERIA', 17: 'INVASION', 19: 'CONQUISTA' });
+export const asaltoDe = (n) => (n <= 20 ? ASALTO_DE[n] : n % 5 ? ['INVASION', null, 'CACERIA', 'CONQUISTA'][(n % 5 - 1 + Math.floor(n / 5)) % 4] : null) || null;
 /** A quién se puede perseguir: los que son uno solo y no se desmontan. */
 const PRESAS = ['JEFE', 'COLECCIONISTA', 'ESPEJO', 'DEVORAMUNDOS', 'RELOJERO', 'MERCADER', 'VERDUGO', 'ARANA'];
 export const asaltoPara = (k, jefe) => (k === 'CACERIA' && !PRESAS.includes(jefe) ? 'INVASION' : k || null);

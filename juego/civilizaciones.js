@@ -78,4 +78,7 @@ export const RECETA = Object.freeze({
   1: { raso: 1 }, 2: { raso: 0.55, fuerte: 0.45 }, 3: { raso: 0.5, segunda: 0.5 }, 4: { raso: 0.15, fuerte: 0.45, segunda: 0.2, tercera: 0.2 }, 5: { raso: 0.3, segunda: 0.25, tercera: 0.45 }, 6: { raso: 0.4, fuerte: 0.3, tercera: 0.3 },
 });
 /** El jefe de cada nivel la primera vez: los trece salen antes de repetirse mucho. En los picos (5, 10, 15 y 20) va con toda su fuerza. */
+/** Quién sale la primera vez en cada nivel. Pasado el 20 van rotando, sin repetir seguidos. */
+const RUEDA = ['ESPECTROS', 'PIRATAS', 'TITANES', 'COLMENA', 'ASTRALES', 'DEVORADORES', 'MECANICOS'];
+export const bandoDe = (n) => ESTRENO[n] || RUEDA[(n + 6) % 7], jefeDe = (n) => (n < JEFE_ESTRENO.length ? JEFE_ESTRENO[n] : n % 20 === 0 ? 'ESTELAR' : CIVILIZACIONES[bandoDe(n)].jefes[Math.floor(n / 7) % CIVILIZACIONES[bandoDe(n)].jefes.length]);
 export const JEFE_ESTRENO = Object.freeze([null, null, 'ARANA', 'COLECCIONISTA', 'FORTALEZA', 'JEFE', 'VERDUGO', 'DEVORAMUNDOS', 'GUSANO', 'ESPEJO', 'RELOJERO', 'MERCADER', 'VERDUGO', 'FORTALEZA', 'DEVORAMUNDOS', 'COLMENA', 'COLECCIONISTA', 'GEMELO', 'RELOJERO', 'JEFE', 'ESTELAR']);

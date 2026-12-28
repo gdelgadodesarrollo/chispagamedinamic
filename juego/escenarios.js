@@ -1,9 +1,9 @@
 // El pronóstico: qué cambia en cada partida del viaje antes de gastar nada. Una semilla da siempre el mismo escenario; lo que se enseña es lo que se juega.
 import { otroMapa, TRAZADOS } from './viaje.js';
-import { ASALTOS, ASALTO_DE, asaltoPara } from './asaltos.js';
+import { ASALTOS, asaltoDe, asaltoPara } from './asaltos.js';
 import * as MT from '../motor/comun/mates.js';
 import { ENEMIGOS, TIPO, sortearOleadas } from './niveles.js';
-import { CIVILIZACIONES, ESTRENO, JEFE_ESTRENO, RECETA } from './civilizaciones.js';
+import { CIVILIZACIONES, bandoDe, jefeDe, RECETA } from './civilizaciones.js';
 import { menteValida } from './nemesis.js';
 const de = (def, t) => def.pads.filter((p) => p.tipo === t).length;
 /** Qué lado de la partida favorece cada oferta: nunca se enseñan dos del mismo. */
@@ -52,11 +52,11 @@ export function pronosticar(def, { semilla, evita = null, respuesta = null, modo
   const azar = MT.crearAzar(MT.semillaDe(semilla, def.viaje, 'escenario')), n = def.viaje, uno = (L) => L[Math.floor(azar() * L.length)], posible = (C) => Object.keys(C).filter((k) => (C[k].vale?.(def) ?? true) && n >= (C[k].desde || 0) && def.rutas.length >= (C[k].rutas || 0)), sin = (L, k) => (L.length > 1 ? L.filter((q) => q !== k) : L);
   let oferta; for (let v = 0; v < 40; v++) { const L = n === 1 ? ['CONSTRUCTOR', 'GUARDIA', 'PACTO'] : posible(OFERTAS), a = uno(L), b = uno(L.filter((k) => OFERTAS[k].lado !== OFERTAS[a].lado)); oferta = [a, b]; if (!evita || [...evita.oferta].sort().join() !== [...oferta].sort().join()) break; }
   const amenaza = n === 1 ? 'MAREA' : uno(sin(posible(AMENAZAS), evita?.amenaza)), ambiente = n === 1 ? 'CALMA' : uno(sin(posible(AMBIENTES), evita?.ambiente)), flanco = def.rutas.length > 1 ? Math.floor(azar() * def.rutas.length) : 0, llegada = uno(Object.keys(LLEGADAS));
-  const final = def.pico || modo === MODO.JEFE ? null : uno(sin(posible(FINALES), evita?.final)), manda = modo === MODO.JEFE ? jefe : def.pico ? uno(sin(JEFES_DE[n], evita?.jefe)) : null, sucesos = {}, S = (g) => Object.keys(SUCESOS).filter((k) => SUCESOS[k].grupo === g && def.rutas.length >= (SUCESOS[k].rutas || 0));
+  const final = def.pico || modo === MODO.JEFE ? null : uno(sin(posible(FINALES), evita?.final)), manda = modo === MODO.JEFE ? jefe : def.pico ? uno(sin(JEFES_DE[n] || JEFES_DE[20], evita?.jefe)) : null, sucesos = {}, S = (g) => Object.keys(SUCESOS).filter((k) => SUCESOS[k].grupo === g && def.rutas.length >= (SUCESOS[k].rutas || 0));
   if (n > 1 && !relajado) sucesos[3] = uno(S('TERRENO')); if (n > 2) sucesos[2] = uno(S('PREMIO')); if (n > 6) sucesos[4] = uno(S('CIELO')); if (modo === MODO.RELAMPAGO) for (const k of [3, 4]) delete sucesos[k];
   // La primera vez, cada nivel tiene su civilización y su jefe; después, otra que ya se conozca
   if (modo !== MODO.VERSUS) {
-    const conocidas = Object.keys(CIVILIZACIONES).filter((k) => CIVILIZACIONES[k].desde <= Math.max(3, n)), bando = estreno || n === 1 ? ESTRENO[n] : uno(sin(conocidas, evita?.bando)), suyos = CIVILIZACIONES[bando].jefes, pone = modo === MODO.JEFE ? jefe : n === 1 ? null : estreno ? JEFE_ESTRENO[n] : n === 20 ? 'ESTELAR' : uno(sin(suyos, evita?.jefe)), menor = !!pone && !def.pico && modo !== MODO.JEFE, asalto = modo !== MODO.VIAJE || def.pico || n < 4 ? null : asaltoPara(estreno ? ASALTO_DE[n] : uno([null, null, 'INVASION', 'CACERIA', 'CONQUISTA'].filter((k) => !k || k !== evita?.asalto)), pone);
+    const conocidas = Object.keys(CIVILIZACIONES).filter((k) => CIVILIZACIONES[k].desde <= Math.max(3, n)), bando = estreno || n === 1 ? bandoDe(n) : uno(sin(conocidas, evita?.bando)), suyos = CIVILIZACIONES[bando].jefes, pone = modo === MODO.JEFE ? jefe : n === 1 ? null : estreno ? jefeDe(n) : n % 20 === 0 ? 'ESTELAR' : uno(sin(suyos, evita?.jefe)), menor = !!pone && !def.pico && modo !== MODO.JEFE, asalto = modo !== MODO.VIAJE || def.pico || n < 4 ? null : asaltoPara(estreno ? asaltoDe(n) : uno([null, null, 'INVASION', 'CACERIA', 'CONQUISTA'].filter((k) => !k || k !== evita?.asalto)), pone);
     return { v: 1, modo, oferta, elegida: null, amenaza, ambiente, flanco, llegada, final: pone ? null : 'GIGANTES', jefe: pone, combina: combinar(pone, uno), sucesos, respuesta: respuesta && (RESPUESTAS[respuesta].vale?.(def) ?? true) ? respuesta : null, bando, menor, asalto, trazado: estreno || n === 1 || modo !== MODO.VIAJE || relajado ? 0 : uno(sin(Array.from({ length: TRAZADOS + 1 }, (_, k) => k), evita?.trazado)), mente: { v: 1, n: 0, sabe: {} } };
   }
   return { v: 1, modo, oferta, elegida: null, amenaza, ambiente, flanco, llegada: ['GOTEO', 'GOLPES'].includes(llegada) ? llegada : 'GOTEO', final, jefe: manda, combina: manda === 'ESTELAR' ? [uno(['COLECCIONISTA', 'DEVORAMUNDOS']), uno(['RELOJERO', 'COLMENA'])] : null, sucesos, respuesta: respuesta && (RESPUESTAS[respuesta].vale?.(def) ?? true) ? respuesta : null };

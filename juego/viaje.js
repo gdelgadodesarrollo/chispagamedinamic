@@ -1,4 +1,4 @@
-// El viaje: 20 niveles cortos. El mapa sale de una semilla (siempre el mismo) y cada nivel tiene su propia regla, que obliga a jugar distinto.
+// El viaje: 60 niveles cortos en doce zonas. El mapa sale de una semilla (siempre el mismo) y cada nivel tiene su propia regla, que obliga a jugar distinto.
 import * as MT from '../motor/comun/mates.js';
 import { NIVELES, TIPO, trazar } from './niveles.js';
 import { mapaDe } from './mapa.js';
@@ -18,9 +18,17 @@ const LISTA = [
   ['Bosque de cristal', 'CALMA', 2, 'VELA', 11, 1.0], ['Apagón', 'TORMENTA', 1, 'KERA', 12, 1.19], ['Tierra de gigantes', 'GIGANTES', 1, 'VELA', 13, 0.94], ['Niebla baja', 'NIEBLA', 2, 'NIVAL', 14, 0.68], ['El panal helado', 'REINA', 2, 'NIVAL', 15, 1.12],
   ['Doble nido', 'PLAGA', 3, 'KERA', 16, 0.71], ['Sola ante todos', 'HEROE', 2, 'KERA', 17, 1.08], ['Fuego del cielo', 'LLUVIA', 3, 'TRONO', 18, 0.57], ['Última veta', 'SECO', 2, 'TRONO', 19, 1.12], ['Las puertas del Mictlán', 'REINA', 3, 'TRONO', 20, 0.51],
 ];
-/** Las cuatro zonas, de cinco niveles. */
-export const ZONAS = Object.freeze([['El Valle', '#7be08a'], ['Brasa', '#ff9d5c'], ['Hielo', '#8fd8ff'], ['El Trono', '#c79bff']]);
-export const PICOS = Object.freeze([5, 10, 15, 20]);
+/** Del 21 al 60: ocho zonas de cinco, con su cielo. La regla y los caminos rotan para que dos seguidos no se parezcan; la dureza está medida aparte (CON_BANDO). */
+const LEJOS = [
+  ['Los Llanos', '#ffd36b', null, ['Sabana abierta', 'El paso del jobo', 'Noche de espantos', 'Caño crecido', 'El silbido del llano']], ['El Amazonas', '#3fd17a', 'KERA', ['Selva adentro', 'Río de pirañas', 'La casa del Curupira', 'Lluvia sin fin', 'El dueño del monte']],
+  ['El Caribe', '#4fd8e8', 'AMBAR', ['Cayo perdido', 'Huracán', 'La isla del tesoro', 'Arrecife', 'La ceiba sagrada']], ['Los Andes', '#b9d3ff', 'NIVAL', ['Páramo', 'El salto del cóndor', 'Camino del Inca', 'Nevado bravo', 'El guardián del sol']],
+  ['Atacama', '#ffa86b', 'ESCAMA', ['Salar blanco', 'La mina del Tío', 'Camanchaca', 'Líneas de Nazca', 'La sombra del Alicanto']], ['La Pampa', '#c8e86b', 'VELA', ['Pampa larga', 'Luz mala', 'Tormenta de tierra', 'El Nahuelito', 'La salamanca']],
+  ['Tierra del Fuego', '#7fb0ff', 'NIVAL', ['Viento del fin del mundo', 'El Caleuche', 'Hielo azul', 'Canal estrecho', 'La nave de los muertos']], ['El Mictlán', '#ff7fb0', 'TRONO', ['Primer río', 'Cerros que chocan', 'Viento de obsidiana', 'Nueve casas', 'El señor del Mictlán']],
+], ROTAN = ['PLAGA', 'HEROE', 'LLUVIA', 'ENJAMBRE', 'SECO', 'GIGANTES', 'TORMENTA', 'NIEBLA', 'PRISA'];
+LEJOS.forEach(([, , clima, nombres], z) => nombres.forEach((nombre, k) => { const n = 21 + z * 5 + k; LISTA.push([nombre, k === 4 ? 'REINA' : k === 0 ? 'CALMA' : ROTAN[(z * 3 + k - 1) % ROTAN.length], 1 + (z + k) % 3, clima, n, 0.9]); }));
+/** Las zonas, de cinco niveles. */
+export const ZONAS = Object.freeze([['El Valle', '#7be08a'], ['Brasa', '#ff9d5c'], ['Hielo', '#8fd8ff'], ['El Trono', '#c79bff'], ...LEJOS.map(([nombre, color]) => [nombre, color])]);
+export const PICOS = Object.freeze(Array.from({ length: 12 }, (_, i) => (i + 1) * 5));
 const lejos = (a, b, c, d) => MT.hypot(a - c, b - d);
 /** Un mapa válido para esa semilla, o null: caminos que no se pisan y todos los círculos separados. */
 function mapa(semilla, caminos, cuantos) {
@@ -41,19 +49,20 @@ function mapa(semilla, caminos, cuantos) {
   return tramosDe(mapaDe({ ...sale, ancho: 1.15 })).length <= TRAMOS_MAX ? sale : null;
 }
 /** Las oleadas: cada nivel saca enemigos de lo que ya se conoce a esas alturas, con el toque de su regla. */
-function oleadas(n, regla, caminos, azar) {
-  const total = PICOS.includes(n) ? 6 : 5, sale = []; for (let w = 1; w <= total; w++) {
+function oleadas(nivel, regla, caminos, azar) {
+  const n = Math.min(nivel, 26);
+  const total = PICOS.includes(nivel) ? 6 : 5, sale = []; for (let w = 1; w <= total; w++) {
     const L = [], k = regla === 'ENJAMBRE' ? 1.9 : regla === 'GIGANTES' ? 0.45 : regla === 'REINA' ? 0.8 : 1, sol = Math.round((6 + w * 2.6 + n * 0.25) * k); for (let r = 0; r < caminos; r++) L.push(['SOLDADO', Math.max(2, Math.round(sol / caminos)), (regla === 'ENJAMBRE' ? 0.38 : 0.8) * Math.sqrt(caminos), r * 2, r]);
     if (w > 1 && regla !== 'ENJAMBRE') L.push(['BRUTO', Math.round(w * 0.8 + n * 0.06), 2.6, 4]); if (regla === 'PLAGA') L.push(['LADRON', 1 + (w >> 1) + (caminos > 2 ? 1 : 0), 3, 5]); if (regla === 'GIGANTES') L.push(['GIGANTE', w < 3 ? 1 : w < 5 ? 2 : 3, 8, 3]);
     if (n > 3 && w > 2 && w % 2) L.push(['VOLADOR', 2 + w + (n >> 2), 1, 7]); if (n > 5 && w > 2 && !(w % 2)) L.push(['BLINDADO', 1 + (n >> 3) + (w >> 2), 3, 6]); if (n > 8 && w === total - 1 && regla !== 'PLAGA' && azar() < 0.6) L.push(['LADRON', 2, 4, 8]);
     if (w === total) L.push(regla === 'REINA' ? ['JEFE', 1, 1, 8, Math.floor(azar() * caminos)] : ['GIGANTE', regla === 'GIGANTES' ? 1 : 1 + (n > 12 ? 1 : 0), 7, 9]); sale.push(L);
   } return sale;
 }
-/** La dureza cuando viene una civilización, medida con pilotos (herramientas/calibrar.mjs). La de antes se queda para que las repeticiones viejas salgan igual. */
 /** Cuántos terrenos distintos hay además del de siempre. */
 export const TRAZADOS = 9;
 const OTROS = new Map();
-const CON_BANDO = [1.76, 1.06, 1.24, 0.69, 1.37, 2.04, 1.68, 0.85, 1.79, 0.77, 0.96, 1.2, 0.69, 0.77, 0.96, 0.7, 0.9, 0.9, 1.16, 0.54];
+/** La dureza cuando viene una civilización, medida con pilotos (herramientas/calibrar.mjs). La de antes se queda para que las repeticiones viejas salgan igual. */
+const CON_BANDO = [1.76, 1.06, 1.24, 0.69, 1.37, 2.04, 1.68, 0.85, 1.79, 0.77, 0.96, 1.2, 0.69, 0.77, 0.96, 0.7, 0.9, 0.9, 1.16, 0.54, 0.84, 0.83, 0.55, 1.03, 0.82, 0.8, 0.58, 0.78, 0.55, 0.58, 0.45, 0.79, 0.57, 0.5, 1.17, 0.66, 0.69, 0.58, 1.02, 0.81, 0.59, 0.5, 0.77, 0.39, 0.72, 0.59, 0.72, 0.52, 0.48, 1.1, 0.98, 0.66, 0.51, 1.06, 0.96, 0.53, 0.38, 0.76, 0.47, 0.52];
 export const crearNivel = (n, [nombre, regla, caminos, clima, semilla, dureza, dificil = 1.2, pesadilla = 1.42]) => {
   const cuantos = { torres: regla === 'HEROE' ? 2 : caminos > 1 ? 5 : 4, minas: regla === 'SECO' ? 0 : caminos > 2 ? 3 : 2, granjas: 1, barreras: caminos > 1 ? 2 : 3 }; let m = null; for (let k = 0; k < 60 && !m; k++) m = mapa(semilla * 1000 + k, caminos, cuantos); if (!m) throw new Error('sin mapa para el nivel ' + n); OTROS.set(n, { semilla, caminos, cuantos });
   const olas = oleadas(n, regla, caminos, crearSorteo(semilla * 31)), pico = PICOS.includes(n); return Object.freeze({ id: 100 + n, viaje: n, pico, nombre, regla, lema: REGLAS[regla].texto, clima, grande: regla === 'ENJAMBRE' ? 0.82 : 1.05, cartas: true, fuerza: olas.map((_, i) => 1 + i * 0.34 + i * i * 0.05), dureza: { NORMAL: dureza, DIFICIL: dureza * dificil, PESADILLA: dureza * pesadilla }, civ: CON_BANDO[n - 1] ? { NORMAL: CON_BANDO[n - 1], DIFICIL: CON_BANDO[n - 1] * dificil, PESADILLA: CON_BANDO[n - 1] * pesadilla } : null, topeTrabajadores: 6, oro: regla === 'SECO' ? 640 : 230, comida: 40, tesoros: 3, primera: 20, espera: REGLAS[regla].espera ?? 11, zoom: 16.5, ancho: 1.15, ...m, oleadas: olas });
