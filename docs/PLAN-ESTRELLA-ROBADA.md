@@ -251,3 +251,89 @@ Orden sugerido de commits. Marcar cada casilla al pasar su prueba, con el identi
 - [ ] **06.6** Incorporar Relámpago con objetivos condensados. Medir tiempos por modalidad, intervalos sin decisiones, duración de avisos y carga de pantalla. Ajustar la frecuencia de eventos y pausas, preservando el modo sin fin.
 
 **Salida** · Probar los ocho sucesos del terreno y la apuesta tanto ganada como perdida. Ninguna ruta queda sin resolución ni se pueden duplicar premios o saltar el desenlace.
+
+### F07 · Reina adaptable y siete jefes
+
+**Depende de F06**.
+
+- [ ] **07.1** Registrar por perfil y nivel las primeras compras, el reparto del gasto, las especialidades, el tiempo cerca del refugio y el oro acumulado. Usar una ventana reciente limitada y permitir borrar o desactivar la adaptación.
+- [ ] **07.2** Elegir una respuesta legible según la tendencia anterior. Economía temprana atrae saboteadores, muchas torres traen interferencias, hielo repetido encuentra protección térmica, permanecer en casa arriesga edificios remotos y acumular oro atrae ladrones. Anticipar el cambio y dar una contramedida accesible. Congelar la respuesta en el pronóstico y excluirla de retos oficiales, versus y rescates históricos.
+- [ ] **07.3** Crear reglas comunes de entrada, señal, ataque, oportunidad de respuesta y recuperación para jefes. Conservar a la Reina Devoradora de las partidas antiguas. Distribuir los nuevos encuentros entre los picos y desafíos alternativos, sin exigir siete zonas nuevas.
+- [ ] **07.4** Incorporar al Coleccionista y a la Reina Espejo. Probar robo de una torre con estrella, devolución al terminar y copia con poderes limitados.
+- [ ] **07.5** Incorporar al Devoramundos y al Relojero. Separar los estados físicos reversibles de las compras, decisiones, premios y tiempo competitivo que se conservan.
+- [ ] **07.6** Incorporar al Mercader Oscuro y a la Colmena. Probar pactos rechazados y cierres de nidos, incluso si cae el último enemigo mientras se resuelve una invocación.
+- [ ] **07.7** Incorporar a la Reina Estelar. Combinar poderes anunciados según el historial o, en retos iguales para todos, mediante un guion predefinido. Verificar un desenlace posible con equipo base.
+
+| Jefe | Decisión característica |
+|---|---|
+| Coleccionista | Recuperar la torre robada o exponerse a sus disparos para atacar al jefe |
+| Reina Espejo | Gastar poderes ahora o reservarlos hasta que la copia deje de imitarlos |
+| Devoramundos | Defender el desvío anunciado o salvar la construcción amenazada |
+| Relojero | Aprovechar el regreso de enemigos a posiciones anteriores sin volver a cobrar |
+| Mercader Oscuro | Aceptar una mejora que fortalece al jefe o rechazar el trato |
+| Colmena | Sostener la línea o salir a destruir los nidos que regeneran tropas |
+| Reina Estelar | Preparar una defensa ante la combinación anunciada de poderes conocidos |
+
+**Salida** · Cada encuentro tiene una respuesta jugable, reconocible en móvil y reproducible por semilla. Ningún jefe requiere equipo comprado ni modifica el reglamento oficial según quién juegue.
+
+### F08 · Salón de la Fama local
+
+**Requiere F01**. Puede desarrollarse junto con F03–F07. Integrar categorías nuevas conforme existan los modos.
+
+- [ ] **08.1** Permitir perfiles locales distintos en el mismo dispositivo con alias, avatar, insignias, estadísticas, equipo y progreso separados. «Mis partidas» sigue abriendo el historial del perfil activo. Importar los datos previos en el perfil heredado.
+- [ ] **08.2** Medir tiempo por pasos activos desde el inicio confirmado hasta la resolución. Conservar también duración real, daño acumulado al refugio aunque se cure, gasto efectivo, riesgo cumplido, bajas y oleadas completas. Mostrar el tiempo preciso y la causa de una marca no elegible.
+- [ ] **08.3** Crear puntuación versionada. Para Estratega se propone sumar objetivos únicos cumplidos, bonificación por integridad mínima y apuestas resueltas, y descontar tiempo activo según el escenario. Centralizar pesos y topes, poner suelo en cero y desglosar el cálculo al terminar. Evitar ventajas por alargar oleadas o matar invocaciones infinitas.
+- [ ] **08.4** Construir pantalla desde menú y resultado con récord personal, diferencia frente a la mejor marca, tabla por categoría y acceso a repetir condiciones. Filtrar por perfil, modo, dificultad, nivel, versión, variante y ayudas. Mostrar vacíos y empates.
+- [ ] **08.5** Separar intentos libres, reanudaciones, reintentos, rescates y resultados verificados. Fijar equipo disponible, ritmo, dificultad, reglas de pausa y oferta de cartas en el reto oficial. Un cambio libre se conserva en el historial. Una reconexión confirmada por el servidor no equivale a retroceder una oleada.
+
+| Categoría | Orden y condición |
+|---|---|
+| Velocista | Menos pasos activos entre victorias comparables |
+| Estratega | Más puntos validados y luego menos pasos |
+| Intocable | Cero daño acumulado al refugio durante la victoria, después tiempo |
+| Economista | Menor gasto neto válido al ganar, después tiempo. No descontar premios como si fueran reembolsos |
+| Leyenda | Más oleadas completas en supervivencia, después puntuación |
+| Dúo perfecto | Resultado conjunto en cooperativo, después tiempo de victoria |
+| Conquistador | Victorias de versus durante el periodo, después diferencia de rondas. Separar amistosas |
+| Desafío diario | Mejor intento válido del mismo reto del día, después tiempo |
+| Rescate | Victorias sobre el mismo escenario de derrota, con su propia tabla |
+
+**Salida** · Dos perfiles pueden competir por turnos en el mismo aparato y conservar sus marcas al cerrar. Ante igualdad completa compartir puesto y usar un identificador estable solo para paginar. Una curación no convierte el daño sufrido en partida intacta.
+
+### F09 · Rescata mi derrota y repeticiones locales
+
+**Requiere F01, F04 y F08**.
+
+- [ ] **09.1** Conservar capturas recientes en un búfer con tamaño limitado y las órdenes hasta la derrota. Al perder, ofrecer «Ver final», «Rescatarme» y, cuando haya servicio, «Pedir rescate». Definir un punto de entrada anterior al golpe decisivo.
+- [ ] **09.2** Generalizar el héroe individual a participantes con identificadores y poderes propios. Reproducir la derrota original sin intervención y verificar su desenlace antes de abrir una rama.
+- [ ] **09.3** En la rama, la Chispa original repite sus órdenes y el jugador controla un segundo héroe. Si la intervención impide una compra o elimina un objetivo, omitir la acción inválida y dejar constancia. No forzar el resultado original una vez que cambió el mundo.
+- [ ] **09.4** Guardar por separado derrota, intervención y final alternativo. Permitir ver ambos finales y volver a intervenir. Evitar volver a pagar recompensas de campaña o reemplazar una derrota por una victoria individual.
+- [ ] **09.5** Permitir exportar e importar un desafío local con versión, captura y órdenes validadas, sin credenciales ni datos privados. Rechazar archivos dañados, demasiado grandes o con referencias inválidas. Mostrar incompatibilidad sin perder la partida del receptor.
+
+**Salida** · Se puede perder, ver la derrota exacta, jugar junto al propio fantasma, cambiar el final y consultar los dos desenlaces después de reiniciar.
+
+### F10 · Servicio compartido, amigos y reto diario
+
+**Requiere F01 y F08**. Mantener el juego local disponible durante toda la integración.
+
+- [ ] **10.1** Crear servicio y migraciones del esquema técnico por grupos. Configurar sesiones, aislamiento, permisos, DTO, errores y pruebas de cada contrato. Probar instalación limpia, migración compatible y recuperación de una copia.
+- [ ] **10.2** Vincular por decisión del jugador una identidad en línea y un perfil local. Previsualizar la conciliación de progreso. Conservar historial heredado como local y evitar que una importación cree saldo oficial. Añadir amistades y controles de visibilidad.
+- [ ] **10.3** Crear reto diario con fecha UTC y cuenta atrás visible. Entregar mismo nivel, mapa, semilla, amenazas, alternativas, equipo disponible y cartas compatibles para todos. La oferta se fija antes de decidir. El jugador puede tomar decisiones distintas.
+- [ ] **10.4** Ejecutar intentos oficiales en el servidor. Comprobar secuencia y legalidad de órdenes, terminar la partida una vez y calcular sus resultados. Rechazar puntos, tiempos y victorias autodeclarados. Guardar repetición autorizada y versión del reglamento.
+- [ ] **10.5** Añadir clasificaciones de amigos, del dispositivo, semanales y mundiales, con filtros, paginación y posición propia. Separar el ámbito local de los verificados. Mostrar la mejor marca elegible por perfil o pareja en cada reto. Publicar solo alias, avatar y datos de juego elegidos.
+
+**Salida** · Dos sesiones independientes completan el mismo reto y comparan marcas. Repetir una solicitud no duplica resultados. Una puntuación manipulada o una consulta cruzada de proyectos se rechaza. Sin red sigue disponible la tabla local.
+
+### F11 · Campaña cooperativa para dos
+
+**Requiere F07, F09 y F10**.
+
+- [ ] **11.1** Crear sala privada, código de invitación, selección de nivel, preparación de ambos, señales rápidas y reingreso. Probar dos navegadores en red local y acceso desde PC y móvil. El servicio de salas arranca por separado del servidor estático.
+- [ ] **11.2** Incorporar un segundo personaje complementario. Propuesta inicial, Chispa interrumpe grupos y el compañero despliega un escudo y repara. Ambos pueden construir, combatir y rescatar. Distinguir personajes por silueta, icono y color.
+- [ ] **11.3** Implementar órdenes simultáneas y corrección de estado por el servidor. Dar oro personal y un fondo común con aportes explícitos. Permitir transferir oro y ceder construcciones. Resolver compras concurrentes y el control de un mismo círculo una sola vez.
+- [ ] **11.4** Dar a cada héroe un estado de caída recuperable. El compañero puede reanimarlo al acercarse. Compartir refugio, objetivos, selección de oportunidades y avance de campaña. Acordar las pausas y las cartas sin bloquear la sala si alguien se desconecta.
+- [ ] **11.5** Lanzar la estrella entre héroes con trayectoria visible, daño a quienes atraviesa y efecto combinado según los poderes. Si el receptor cae o sale de la sala, dejar la estrella recuperable en la última posición válida.
+- [ ] **11.6** Probar como punto de partida el doble del presupuesto de amenaza individual, repartido en ataques simultáneos y patrones combinados. Evitar duplicar a la vez cantidad, vida y daño. Medir por nivel si realmente aumenta el desafío y ajustar duración, recursos y jefes para dos.
+- [ ] **11.7** Guardar progreso conjunto y acreditar una vez los resultados de ambos perfiles. Permitir retomar como pareja tras un corte. Ofrecer salida asistida fuera de clasificación si uno abandona. Probar reingreso durante un pase y al final del jefe.
+
+**Salida** · Dos jugadores en aparatos distintos pueden iniciar, completar y retomar la campaña, pasarse la estrella, rescatarse y consultar un resultado común. Verificar por separado red local y conexión remota. La presión doble es una hipótesis para equilibrar.
