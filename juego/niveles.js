@@ -1,5 +1,6 @@
 // Config & LevelDefinitions: todo lo que se ajusta del juego está aquí. Unidades: metros y segundos. El norte es z negativa.
 import * as MT from '../motor/comun/mates.js';
+import { DEFENSAS, UNIDADES } from './civilizaciones.js';
 export const TIPO = Object.freeze({ GRANJA: 'GRANJA', MINA: 'MINA', BARRERA: 'BARRERA', TORRE: 'TORRE', CHOZA: 'CHOZA', CASTILLO: 'CASTILLO' });
 export const MONEDA = Object.freeze({ ORO: 'oro', COMIDA: 'comida' });
 
@@ -21,10 +22,10 @@ export const val = (L, n, crece = 1) => (n <= L.length ? L[n - 1] : L[L.length -
 /** Especialidades: se eligen al pasar del nivel `en` al siguiente y ya no se cambian. `contra`: cuánto daño le hace a cada enemigo. */
 export const RAMAS = Object.freeze({
   TORRE: { en: 2, CANON: { nombre: 'Cañón', texto: 'Golpea a todo el grupo', bueno: 'varanos', malo: 'voladores', dano: 1.25, cada: 1.45, area: 1.7, resto: 0.6, contra: { SOLDADO: 1.25, VOLADOR: 0.35, LADRON: 0.35, BLINDADO: 0.8, GIGANTE: 0.8, JEFE: 0.8 } },
-    HIELO: { nombre: 'Hielo', texto: 'Los frena', bueno: 'mastines y gigantes', malo: 'escudos', dano: 0.9, cada: 1, frio: 1.6, contra: { SOLDADO: 0.9, BRUTO: 1.3, GIGANTE: 1.45, JEFE: 1.45 } },
-    RAYO: { nombre: 'Rayo', texto: 'Salta entre enemigos y rompe escudos', bueno: 'voladores y centinelas', malo: 'mastines y gigantes', dano: 0.95, cada: 0.9, salta: 2, resto: 0.55, escudo: 1.3, contra: { VOLADOR: 1.6, LADRON: 1.6, BLINDADO: 1.2, BRUTO: 0.75, GIGANTE: 0.65, JEFE: 0.8 } },
+    HIELO: { nombre: 'Hielo', texto: 'Los frena', bueno: 'cadejos y gigantes', malo: 'escudos', dano: 0.9, cada: 1, frio: 1.6, contra: { SOLDADO: 0.9, BRUTO: 1.3, GIGANTE: 1.45, JEFE: 1.45 } },
+    RAYO: { nombre: 'Rayo', texto: 'Salta entre enemigos y rompe escudos', bueno: 'voladores y centinelas', malo: 'cadejos y gigantes', dano: 0.95, cada: 0.9, salta: 2, resto: 0.55, escudo: 1.3, contra: { VOLADOR: 1.6, LADRON: 1.6, BLINDADO: 1.2, BRUTO: 0.75, GIGANTE: 0.65, JEFE: 0.8 } },
     VENENO: { nombre: 'Veneno', texto: 'Envenena 4 segundos y atraviesa escudos', bueno: 'gigantes y escudos', malo: 'grupos grandes', dano: 0.45, cada: 1, veneno: 4, atraviesa: true, compra: true, contra: { SOLDADO: 0.8, GIGANTE: 1.3, JEFE: 1.2, BLINDADO: 1.3 } },
-    MORTERO: { nombre: 'Mortero', texto: 'Llega lejísimos y golpea una zona grande', bueno: 'grupos lejanos', malo: 'voladores', dano: 2.4, cada: 2.7, alcance: 1.55, area: 2.5, resto: 0.75, compra: true, contra: { VOLADOR: 0.1, LADRON: 0.1, GIGANTE: 0.8, JEFE: 0.8 } } },
+    MORTERO: { nombre: 'Mortero', texto: 'Llega lejísimos y golpea una zona grande', bueno: 'grupos lejanos', malo: 'voladores', dano: 2.4, cada: 2.7, alcance: 1.55, area: 2.5, resto: 0.75, compra: true, contra: { VOLADOR: 0.1, LADRON: 0.1, GIGANTE: 0.8, JEFE: 0.8 } }, ...DEFENSAS },
   BARRERA: { en: 1, MURO: { nombre: 'Muro', texto: 'Mucha más vida', hp: 1.6 }, FUEGO: { nombre: 'Fuego', texto: 'Quema a los que se paran', quema: [5, 9, 16, 28, 46] }, PEGA: { nombre: 'Pegamento', texto: 'Los frena y reciben mucho más daño', debil: 0.6, frio: 1.2 } },
 });
 /** Quien está parado golpeando una barrera recibe más daño de todo. */
@@ -62,20 +63,21 @@ export const DIFICULTAD = Object.freeze({ NORMAL: { nombre: 'Normal', aprieta: 1
 
 export const ENEMIGOS = Object.freeze({
   SOLDADO: { nombre: 'Varano', plural: 'varanos', hp: 24, vel: 1.75, dano: 5, cada: 1.0, oro: 4, tam: 1, radio: 0.34, alcance: 0.55 },
-  BRUTO: { nombre: 'Mastín', plural: 'mastines', hp: 125, vel: 1.15, dano: 18, cada: 1.5, oro: 16, tam: 1.55, radio: 0.55, alcance: 0.8, empuja: true },
-  VOLADOR: { nombre: 'Cazador', plural: 'cazadores', pista: 'vuelan por encima de las barreras', hp: 34, vel: 1.9, dano: 7, cada: 1.2, oro: 7, tam: 1.25, radio: 0.4, alcance: 0.6, alto: 1.25, vuela: true },
+  BRUTO: { nombre: 'Cadejo', plural: 'cadejos', hp: 125, vel: 1.15, dano: 18, cada: 1.5, oro: 16, tam: 1.55, radio: 0.55, alcance: 0.8, empuja: true },
+  VOLADOR: { nombre: 'Alicanto', plural: 'alicantos', pista: 'vuelan por encima de las barreras', hp: 34, vel: 1.9, dano: 7, cada: 1.2, oro: 7, tam: 1.25, radio: 0.4, alcance: 0.6, alto: 1.25, vuela: true },
   LADRON: { nombre: 'Urraca', plural: 'urracas', pista: 'roban oro de las minas y huyen', hp: 46, vel: 2.5, dano: 0, cada: 1.0, oro: 14, tam: 1.1, radio: 0.4, alcance: 0.6, alto: 1.0, vuela: true, roba: { base: 6, crece: 2, golpes: 6 } },
   BLINDADO: { nombre: 'Centinela', plural: 'centinelas', pista: 'solo Chispa rompe bien su escudo', hp: 90, escudo: 70, vel: 1.05, dano: 16, cada: 1.5, oro: 22, tam: 1.2, radio: 0.5, alcance: 0.7, empuja: true },
-  JEFE: { nombre: 'Reina Devoradora', plural: 'reinas', pista: 'llama refuerzos y apaga las torres cercanas con su rugido', hp: 1500, vel: 0.66, dano: 70, cada: 2.6, oro: 260, tam: 3.3, radio: 1.25, alcance: 1.5, empuja: true, area: 3.4, jefe: { cada: 7, llama: 4, ruge: 7, apaga: 2.6 } },
-  GIGANTE: { nombre: 'Devorador', plural: 'devoradores', hp: 740, vel: 0.72, dano: 60, cada: 2.6, oro: 110, tam: 2.45, radio: 1.0, alcance: 1.3, empuja: true, area: 3.0 },
-  COLECCIONISTA: { nombre: 'El Coleccionista', plural: 'coleccionistas', pista: 'roba torres: ponte al lado y vuelven', hp: 1350, vel: 0.66, dano: 60, cada: 2.6, oro: 260, tam: 3.0, radio: 1.1, alcance: 1.4, empuja: true, area: 3, jefe: { cada: 13 } },
-  ESPEJO: { nombre: 'Reina Espejo', plural: 'reinas espejo', pista: 'cuando brilla copia tus poderes', hp: 1450, vel: 0.68, dano: 60, cada: 2.6, oro: 260, tam: 3.0, radio: 1.1, alcance: 1.4, empuja: true, area: 3, jefe: { cada: 15 } },
-  DEVORAMUNDOS: { nombre: 'Devoramundos', plural: 'devoramundos', pista: 'marca un edificio: ponte al lado para salvarlo', hp: 1550, vel: 0.62, dano: 75, cada: 2.8, oro: 260, tam: 3.2, radio: 1.25, alcance: 1.5, empuja: true, area: 3.4, jefe: { cada: 11 } },
-  RELOJERO: { nombre: 'El Relojero', plural: 'relojeros', pista: 'hace retroceder a los suyos', hp: 1350, vel: 0.7, dano: 60, cada: 2.4, oro: 260, tam: 2.8, radio: 1.1, alcance: 1.4, empuja: true, area: 3, jefe: { cada: 12 } },
-  MERCADER: { nombre: 'Mercader Oscuro', plural: 'mercaderes oscuros', pista: 'ofrece tratos que también lo fortalecen', hp: 1400, vel: 0.66, dano: 60, cada: 2.6, oro: 260, tam: 2.9, radio: 1.1, alcance: 1.4, empuja: true, area: 3, jefe: { cada: 14 } },
-  COLMENA: { nombre: 'La Colmena', plural: 'colmenas', pista: 'sus nidos la curan: sal a romperlos', hp: 1150, vel: 0.6, dano: 60, cada: 2.6, oro: 260, tam: 3.0, radio: 1.2, alcance: 1.4, empuja: true, area: 3, jefe: { cada: 9 } },
-  ESTELAR: { nombre: 'Reina Estelar', plural: 'reinas estelares', pista: 'junta dos poderes', hp: 1650, vel: 0.66, dano: 75, cada: 2.6, oro: 320, tam: 3.3, radio: 1.25, alcance: 1.5, empuja: true, area: 3.4, jefe: { cada: 10 } },
-  NIDO: { nombre: 'Nido', plural: 'nidos', hp: 130, vel: 0, dano: 0, cada: 9, oro: 0, tam: 1.3, radio: 0.6, alcance: 0 },
+  JEFE: { nombre: 'La Llorona', plural: 'lloronas', pista: 'llama a sus hijos y su llanto apaga las torres cercanas', hp: 1500, vel: 0.66, dano: 70, cada: 2.6, oro: 260, tam: 3.3, radio: 1.25, alcance: 1.5, empuja: true, area: 3.4, jefe: { cada: 7, llama: 4, ruge: 7, apaga: 2.6 } },
+  GIGANTE: { nombre: 'Mapinguarí', plural: 'mapinguaríes', hp: 740, vel: 0.72, dano: 60, cada: 2.6, oro: 110, tam: 2.45, radio: 1.0, alcance: 1.3, empuja: true, area: 3.0 },
+  COLECCIONISTA: { nombre: 'El Coco', plural: 'cocos', pista: 'roba torres: ponte al lado y vuelven', hp: 1350, vel: 0.66, dano: 60, cada: 2.6, oro: 260, tam: 3.0, radio: 1.1, alcance: 1.4, empuja: true, area: 3, jefe: { cada: 13 } },
+  ESPEJO: { nombre: 'Tezcatlipoca', plural: 'tezcatlipocas', pista: 'cuando brilla copia tus poderes', hp: 1450, vel: 0.68, dano: 60, cada: 2.6, oro: 260, tam: 3.0, radio: 1.1, alcance: 1.4, empuja: true, area: 3, jefe: { cada: 15 } },
+  DEVORAMUNDOS: { nombre: 'Cipactli', plural: 'cipactlis', pista: 'marca un edificio: ponte al lado para salvarlo', hp: 1550, vel: 0.62, dano: 75, cada: 2.8, oro: 260, tam: 3.2, radio: 1.25, alcance: 1.5, empuja: true, area: 3.4, jefe: { cada: 11 } },
+  RELOJERO: { nombre: 'Itzamná', plural: 'itzamnás', pista: 'hace retroceder a los suyos', hp: 1350, vel: 0.7, dano: 60, cada: 2.4, oro: 260, tam: 2.8, radio: 1.1, alcance: 1.4, empuja: true, area: 3, jefe: { cada: 12 } },
+  MERCADER: { nombre: 'El Familiar', plural: 'familiares', pista: 'ofrece tratos que también lo fortalecen', hp: 1400, vel: 0.66, dano: 60, cada: 2.6, oro: 260, tam: 2.9, radio: 1.1, alcance: 1.4, empuja: true, area: 3, jefe: { cada: 14 } },
+  COLMENA: { nombre: 'Ah Muzen Cab', plural: 'ah muzen cab', pista: 'sus nidos la curan: sal a romperlos', hp: 1150, vel: 0.6, dano: 60, cada: 2.6, oro: 260, tam: 3.0, radio: 1.2, alcance: 1.4, empuja: true, area: 3, jefe: { cada: 9 } },
+  ESTELAR: { nombre: 'Mictlantecuhtli', plural: 'mictlantecuhtlis', pista: 'junta dos poderes', hp: 1650, vel: 0.66, dano: 75, cada: 2.6, oro: 320, tam: 3.3, radio: 1.25, alcance: 1.5, empuja: true, area: 3.4, jefe: { cada: 10 } },
+  NIDO: { nombre: 'Panal', plural: 'panales', hp: 130, vel: 0, dano: 0, cada: 9, oro: 0, tam: 1.3, radio: 0.6, alcance: 0 },
+  ...UNIDADES,
 });
 /** Lo que las torres le quitan a un escudo por cada punto de daño; Chispa y su pulso le quitan `chispa`. */
 export const ESCUDO = Object.freeze({ torre: 0.25, chispa: 1.5 });

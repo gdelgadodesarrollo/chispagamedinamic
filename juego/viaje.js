@@ -9,14 +9,14 @@ export const REGLAS = Object.freeze({
   CALMA: { nombre: 'Tierra tranquila', texto: 'Sin trucos: para coger ritmo' }, PRISA: { nombre: 'Sin respiro', texto: 'Casi no hay pausa entre oleadas', espera: 2 }, PLAGA: { nombre: 'Nido de urracas', texto: 'Vienen a robarte, pero cada enemigo da el doble de oro', botin: 2 },
   LLUVIA: { nombre: 'Lluvia de meteoritos', texto: 'Caen por todas partes: aplastan enemigos y apagan torres', lluvia: 3.2 }, TORMENTA: { nombre: 'Tormenta eléctrica', texto: 'Apaga todas las torres a ratos; Chispa pega el doble', tormenta: [13, 4.5], chispa: 2 }, SECO: { nombre: 'Sin minas', texto: 'Empiezas rico y el resto lo sacas de los enemigos', botin: 2.6 },
   HEROE: { nombre: 'Chispa al frente', texto: 'Solo dos torres; Chispa pega el triple y recarga antes', chispa: 3, recarga: 0.55 }, ENJAMBRE: { nombre: 'Enjambre', texto: 'Muchísimos y pequeños: busca el daño en grupo' }, NIEBLA: { nombre: 'Niebla', texto: 'Las torres ven mucho menos: elige bien dónde', alcance: 0.72 },
-  GIGANTES: { nombre: 'Tierra de gigantes', texto: 'Pocos, enormes y lentos', botin: 1.3 }, REINA: { nombre: 'La Reina', texto: 'Jefa de zona: apaga torres y llama refuerzos' },
+  GIGANTES: { nombre: 'Tierra de gigantes', texto: 'Pocos, enormes y lentos', botin: 1.3 }, REINA: { nombre: 'Jefe de zona', texto: 'Un jefe con toda su fuerza y su tropa detrás' },
 });
 // [nombre, regla, caminos, clima, semilla, dureza, y si hace falta cuánto sube en Difícil y en Pesadilla]. Los picos son 5, 10, 15 y 20; después de cada uno viene un respiro.
 const LISTA = [
-  ['Primer paso', 'CALMA', 1, null, 1, 1.35], ['Dos frentes', 'CALMA', 2, null, 2, 1.27], ['Nido de urracas', 'PLAGA', 1, null, 3, 2.25], ['Sin aliento', 'PRISA', 1, null, 4, 1.04], ['La Reina del Valle', 'REINA', 1, 'AMBAR', 5, 1.21, 1.27, 1.58],
-  ['Cielo roto', 'LLUVIA', 1, 'BRASA', 6, 2.97], ['Chispa al frente', 'HEROE', 1, 'BRASA', 7, 1.8], ['Marea roja', 'ENJAMBRE', 2, 'BRASA', 8, 1.08], ['Bolsillos llenos', 'SECO', 1, 'AMBAR', 9, 1.95], ['La Reina de Brasa', 'REINA', 2, 'BRASA', 10, 0.51],
-  ['Bosque de cristal', 'CALMA', 2, 'VELA', 11, 1.0], ['Apagón', 'TORMENTA', 1, 'KERA', 12, 1.19], ['Tierra de gigantes', 'GIGANTES', 1, 'VELA', 13, 0.94], ['Niebla baja', 'NIEBLA', 2, 'NIVAL', 14, 0.68], ['La Reina Helada', 'REINA', 2, 'NIVAL', 15, 1.12],
-  ['Doble nido', 'PLAGA', 3, 'KERA', 16, 0.71], ['Sola ante todos', 'HEROE', 2, 'KERA', 17, 1.08], ['Fuego del cielo', 'LLUVIA', 3, 'TRONO', 18, 0.57], ['Última veta', 'SECO', 2, 'TRONO', 19, 1.12], ['El Trono', 'REINA', 3, 'TRONO', 20, 0.51],
+  ['Primer paso', 'CALMA', 1, null, 1, 1.35], ['Dos frentes', 'CALMA', 2, null, 2, 1.27], ['Nido de urracas', 'PLAGA', 1, null, 3, 2.25], ['Sin aliento', 'PRISA', 1, null, 4, 1.04], ['El llanto del Valle', 'REINA', 1, 'AMBAR', 5, 1.21, 1.27, 1.58],
+  ['Cielo roto', 'LLUVIA', 1, 'BRASA', 6, 2.97], ['Chispa al frente', 'HEROE', 1, 'BRASA', 7, 1.8], ['Marea roja', 'ENJAMBRE', 2, 'BRASA', 8, 1.08], ['Bolsillos llenos', 'SECO', 1, 'AMBAR', 9, 1.95], ['El tiempo de Brasa', 'REINA', 2, 'BRASA', 10, 0.51],
+  ['Bosque de cristal', 'CALMA', 2, 'VELA', 11, 1.0], ['Apagón', 'TORMENTA', 1, 'KERA', 12, 1.19], ['Tierra de gigantes', 'GIGANTES', 1, 'VELA', 13, 0.94], ['Niebla baja', 'NIEBLA', 2, 'NIVAL', 14, 0.68], ['El panal helado', 'REINA', 2, 'NIVAL', 15, 1.12],
+  ['Doble nido', 'PLAGA', 3, 'KERA', 16, 0.71], ['Sola ante todos', 'HEROE', 2, 'KERA', 17, 1.08], ['Fuego del cielo', 'LLUVIA', 3, 'TRONO', 18, 0.57], ['Última veta', 'SECO', 2, 'TRONO', 19, 1.12], ['Las puertas del Mictlán', 'REINA', 3, 'TRONO', 20, 0.51],
 ];
 /** Las cuatro zonas, de cinco niveles. */
 export const ZONAS = Object.freeze([['El Valle', '#7be08a'], ['Brasa', '#ff9d5c'], ['Hielo', '#8fd8ff'], ['El Trono', '#c79bff']]);

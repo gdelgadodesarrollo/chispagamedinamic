@@ -3,7 +3,7 @@ import { TIPO, EDIFICIOS, CASTILLO, CUADRILLA, FESTIN, ENEMIGOS, ESTILO, RAMAS, 
 import { DE_PAD, FASE } from './nucleo.js';
 import { RECETAS } from './fusiones.js';
 import { CONSEJO_JEFE } from './jefes.js';
-import { OFERTAS } from './escenarios.js';
+import { LLEGADAS, OFERTAS } from './escenarios.js';
 const T = TIPO, min = (e, n, k = 1) => Math.round(e.produce * k * 60 / e.cada[n]), de = (p, t) => p.pads.filter((q) => q.tipo === t), suma = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 export const nombreDe = (q, d) => (q.tipo === T.CHOZA ? d?.accion || 'Reclutar' : q.estado === DE_PAD.ROTO ? 'Reconstruir' : q.fusion ? RECETAS[q.fusion].nombre : q.veta ? 'Veta remota' : q.tipo === T.MINA && q.rica > 1 ? 'Mina doble' : RAMAS[q.tipo]?.[q.rama]?.nombre || EDIFICIOS[q.tipo].nombre);
 /** Qué se gana si se paga ahora ese círculo. */
@@ -38,7 +38,7 @@ export function* consejos(p) {
   const llena = p.pads.find((q) => q.tipo === T.MINA && q.pila >= EDIFICIOS.MINA.tope); if (llena) yield { id: 'llena', texto: p.trabajadores.length < 3 ? 'Una mina está llena y parada: pasa a recoger o contrata a alguien más' : 'Una mina está llena y parada: pasa a recoger', pad: llena };
   if (p.def.reserva && !e.sinFin && hechas.some((q) => q.queda < 15)) yield { id: 'seca', texto: 'Un filón se acaba: mejora esa mina o abre otra', pad: hechas.find((q) => q.queda < 15) };
   if (espera && !e.oleada && p.def.viaje === 2) yield { id: 'frentes', texto: 'Aquí vienen por dos caminos: mira por dónde llegan más y reparte las torres' };
-  const nuevos = espera ? p.proxima().nuevos.filter((t) => ENEMIGOS[t].pista) : []; if (nuevos.length) yield { id: 'nuevo' + nuevos[0], texto: `Vienen ${ENEMIGOS[nuevos[0]].plural}: ${ENEMIGOS[nuevos[0]].pista}` };
+  const nuevos = espera ? p.proxima().nuevos.filter((t) => ENEMIGOS[t].pista) : []; if (nuevos.length) yield { id: 'nuevo' + nuevos[0], texto: `Vienen ${ENEMIGOS[nuevos[0]].plural}: ${ENEMIGOS[nuevos[0]].pista}${ENEMIGOS[nuevos[0]].contra ? `. Contra eso: ${ENEMIGOS[nuevos[0]].contra}` : ''}` };
   if (p.def.flanco && e.oleada >= p.def.flanco.desde - 2 && e.oleada < p.def.flanco.desde + 1) { const t = torres.filter((q) => !q.nivel || q.nivel < 2).sort((a, b) => a.ex - b.ex)[0]; if (t && t.ex < -2) yield { id: 'flanco', texto: `Desde la oleada ${p.def.flanco.desde} vienen también por la izquierda: protégela`, pad: t }; }
   if (e.oleada >= 2 && hechas.length < 2 && !e.cerradas) yield { id: 'segunda', texto: hechas.length ? 'Con una sola mina el oro no alcanza para las últimas oleadas' : 'Sin minas el oro no alcanza: haz una cuanto antes', pad: minas.find((q) => !q.nivel) };
   if (!p.def.reserva && e.oleada >= 3 && suma(hechas.map((q) => q.nivel)) < Math.min(6, e.oleada + 1)) { const q = barata(hechas); if (q) yield { id: 'minas', texto: 'Sube las minas: cada mejora se paga sola en un minuto o dos', pad: q }; }
@@ -54,7 +54,7 @@ export const ladoDe = (L) => { const a = L[0]; return Math.abs(a.x) > Math.abs(a
 /** La próxima oleada: { que: [[tipo, texto, nuevo]], por, estilo }. */
 export function anuncio(p) {
   const q = p.proxima(), orden = Object.keys(ENEMIGOS).filter((t) => q.tipos[t]), caminos = q.caminos.map((n, i) => [n, i]).filter(([n]) => n);
-  return { n: q.n, mutaciones: q.mutaciones.map((k) => MUTACION[k]), estilo: ESTILO[q.estilo]?.nombre || '', que: orden.map((t) => [t, plural(t, q.tipos[t]), q.nuevos.includes(t)]), por: p.rutas.length > 1 ? 'Por ' + caminos.map(([n, i]) => `${ladoDe(p.rutas[i])}${caminos.length > 1 ? ` (${n})` : ''}`).join(' y ') : '' };
+  return { n: q.n, mutaciones: q.mutaciones.map((k) => MUTACION[k]), estilo: ESTILO[q.estilo]?.nombre || (p.bando && LLEGADAS[q.estilo] ? LLEGADAS[q.estilo].nombre : ''), que: orden.map((t) => [t, plural(t, q.tipos[t]), q.nuevos.includes(t)]), por: p.rutas.length > 1 ? 'Por ' + caminos.map(([n, i]) => `${ladoDe(p.rutas[i])}${caminos.length > 1 ? ` (${n})` : ''}`).join(' y ') : '' };
 }
 const PARTES = [['TORRE', 'Torres', '#5b8cff'], ['MINA', 'Minas', '#ffc93c'], ['CASTILLO', 'Refugio', '#b48cff'], ['BARRERA', 'Barreras', '#ff8a4c'], ['REHACER', 'Rehacer', '#c2410f'], ['GRANJA', 'Granjas', '#58d68d']];
 /** El parte de la partida: { ritmo, reparto: [[nombre, %, color]], motivos: [texto] }. */
