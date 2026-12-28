@@ -160,3 +160,18 @@ La pantalla limita a unos 144 FPS; los milisegundos son lo que cuesta dibujar un
 - **Peso**: `index.html` pasa de 12,7 a 15,6 MB por los 29 modelos nuevos.
 - **Por saber**: las cifras son de pilotos, no de personas. El nivel 60 no lo ha jugado nadie entero a mano.
 
+## «Doble o nada» era una trampa (28-12-2026)
+
+Gustavo avisó de que casi siempre perdía al usarlo. Medido con las mismas condiciones, aceptándolo siempre y nunca (`node herramientas/doble.mjs`):
+
+| | Nunca | Siempre, antes | Nunca | Siempre, ahora | Apuesta ganada, antes → ahora |
+|---|---|---|---|---|---|
+| Normal | 76 % | 47 % | 71 % | 70 % (−1,5 ± 3,4) | 51 → 75 % |
+| Pesadilla | 50 % | 21 % | 47 % | 44 % (−2,5 ± 3,4) | 40 → 66 % |
+
+(Antes: 160 y 80 condiciones. Ahora: 200 y 120, por eso cambia la columna «nunca».)
+
+**Por qué:** el botón salía a los dos segundos, con la oleada entera viva; la siguiente caía encima y se perdía el rato de construir. **Ahora** sale cuando ya ha salido toda la oleada, quedan 4 o menos y el refugio tiene al menos el 60 %. Al aceptar se recargan el pulso y la habilidad, el refugio puede perder un 15 % (antes 10), el oro es el doble de verdad (antes ×1,7) y después hay 12 segundos más para construir. Las cartas no cambian: tres si sale bien, dos si no.
+
+En los niveles clásicos el botón ya no sale: allí solo existía la versión vieja. Tampoco sale en invasión, cacería ni conquista.
+
