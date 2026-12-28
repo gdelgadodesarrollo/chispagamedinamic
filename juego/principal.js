@@ -199,7 +199,7 @@ function rotular({ vp }) {
 function cuadro(ahora) {
   requestAnimationFrame(cuadro); const real = antes ? ahora - antes : 16; antes = ahora; if (!partida || cargando || document.hidden || !document.hasFocus() && cuadros > 90 && !window.__prueba || (pausado && estado === ESTADO.PLAYING)) return; if (real < 1500) vigilar(real);
   const dt = Math.min(real / 1000, DT_MAX), jugando = estado === ESTADO.PLAYING && !hayCartas(); t += dt;
-  if (jugando) { const veces = Math.ceil(dt / PASO_MAX), m = mando(); for (let i = 0; i < veces && (partida.est.fase === FASE.ESPERA || partida.est.fase === FASE.OLEADA); i++) partida.avanzar(dt / veces, m); if (acabo > 0) partida.jugador.anda *= 0.9; for (const a of partida.avisos.splice(0)) OIR[a.tipo]?.(a); hud(); if (acabo > 0 && (acabo -= dt) <= 0) { acabo = 0; terminar(partida.est.fase === FASE.GANADO); } }
+  if (estado === ESTADO.PLAYING) { const veces = Math.ceil(dt / PASO_MAX), m = mando(); for (let i = 0; jugando && i < veces && (partida.est.fase === FASE.ESPERA || partida.est.fase === FASE.OLEADA); i++) partida.avanzar(dt / veces, m); if (acabo > 0) partida.jugador.anda *= 0.9; for (const a of partida.avisos.splice(0)) OIR[a.tipo]?.(a); hud(); if (acabo > 0 && (acabo -= dt) <= 0) { acabo = 0; terminar(partida.est.fase === FASE.GANADO); } }
   fx.avanzar(dt); pintar(dt);
 }
 (async () => {
