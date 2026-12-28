@@ -50,12 +50,17 @@ function oleadas(n, regla, caminos, azar) {
   } return sale;
 }
 /** La dureza cuando viene una civilización, medida con pilotos (herramientas/calibrar.mjs). La de antes se queda para que las repeticiones viejas salgan igual. */
+/** Cuántos terrenos distintos hay además del de siempre. */
+export const TRAZADOS = 9;
+const OTROS = new Map();
 const CON_BANDO = [1.76, 1.06, 1.24, 0.69, 1.37, 2.04, 1.68, 0.85, 1.79, 0.77, 0.96, 1.2, 0.69, 0.77, 0.96, 0.7, 0.9, 0.9, 1.16, 0.54];
 export const crearNivel = (n, [nombre, regla, caminos, clima, semilla, dureza, dificil = 1.2, pesadilla = 1.42]) => {
-  const cuantos = { torres: regla === 'HEROE' ? 2 : caminos > 1 ? 5 : 4, minas: regla === 'SECO' ? 0 : caminos > 2 ? 3 : 2, granjas: 1, barreras: caminos > 1 ? 2 : 3 }; let m = null; for (let k = 0; k < 60 && !m; k++) m = mapa(semilla * 1000 + k, caminos, cuantos); if (!m) throw new Error('sin mapa para el nivel ' + n);
+  const cuantos = { torres: regla === 'HEROE' ? 2 : caminos > 1 ? 5 : 4, minas: regla === 'SECO' ? 0 : caminos > 2 ? 3 : 2, granjas: 1, barreras: caminos > 1 ? 2 : 3 }; let m = null; for (let k = 0; k < 60 && !m; k++) m = mapa(semilla * 1000 + k, caminos, cuantos); if (!m) throw new Error('sin mapa para el nivel ' + n); OTROS.set(n, { semilla, caminos, cuantos });
   const olas = oleadas(n, regla, caminos, crearSorteo(semilla * 31)), pico = PICOS.includes(n); return Object.freeze({ id: 100 + n, viaje: n, pico, nombre, regla, lema: REGLAS[regla].texto, clima, grande: regla === 'ENJAMBRE' ? 0.82 : 1.05, cartas: true, fuerza: olas.map((_, i) => 1 + i * 0.34 + i * i * 0.05), dureza: { NORMAL: dureza, DIFICIL: dureza * dificil, PESADILLA: dureza * pesadilla }, civ: CON_BANDO[n - 1] ? { NORMAL: CON_BANDO[n - 1], DIFICIL: CON_BANDO[n - 1] * dificil, PESADILLA: CON_BANDO[n - 1] * pesadilla } : null, topeTrabajadores: 6, oro: regla === 'SECO' ? 640 : 230, comida: 40, tesoros: 3, primera: 20, espera: REGLAS[regla].espera ?? 11, zoom: 16.5, ancho: 1.15, ...m, oleadas: olas });
 };
 export const VIAJE = Object.freeze(LISTA.map((q, i) => crearNivel(i + 1, q)));
+/** Otro terreno para el mismo nivel (1 a TRAZADOS): mismos caminos y mismos sitios para construir, puestos de otra manera. Si no saliera ninguno que pase las comprobaciones, null y se juega el de siempre. */
+export function otroMapa(n, cual) { const q = OTROS.get(n); if (!q || !cual) return null; if (!q[cual]) { let m = null; for (let k = 0; k < 40 && !m; k++) m = mapa(q.semilla * 1000 + cual * 100000 + k, q.caminos, q.cuantos); q[cual] = m || 'NO'; } return q[cual] === 'NO' ? null : q[cual]; }
 /** Todos los niveles, en un orden que no cambia: los tres clásicos y luego el viaje. Las partidas guardadas usan este número. */
 export const TODOS = Object.freeze([...NIVELES, ...VIAJE]), PRIMERO = NIVELES.length;
 /** «Nivel 2» o «Viaje 7». */
