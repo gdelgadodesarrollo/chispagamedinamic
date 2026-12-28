@@ -4,7 +4,7 @@ Nace de lo que dijo Gustavo tras ganar todo en Pesadilla: «me aburrió, demasia
 
 ## Qué hay
 
-- **20 niveles cortos** en cuatro zonas (El Valle, Brasa, Hielo, El Trono), de 5 oleadas (6 en los picos). Se abren de uno en uno.
+- **60 niveles cortos** en doce zonas (El Valle, Brasa, Hielo, El Trono, Los Llanos, El Amazonas, El Caribe, Los Andes, Atacama, La Pampa, Tierra del Fuego, El Mictlán), de 5 oleadas (6 en los picos). Se abren de uno en uno.
 - **Una regla por nivel**, en `REGLAS` de [viaje.js](../juego/viaje.js): sin respiro, nido de urracas, lluvia de meteoritos, tormenta que apaga torres, sin minas, Chispa al frente, enjambre, niebla, gigantes, Reina. Hay además dos niveles tranquilos al empezar y uno tras el pico del 10.
 - **Picos** en 5, 10, 15 y 20, con la Reina. Después de cada uno baja la exigencia.
 - **Una carta entre oleadas**, para que dos partidas al mismo nivel no salgan iguales.
@@ -24,6 +24,16 @@ Cada partida de un nivel es distinta. Antes de empezar se ve el pronóstico (ame
 - **Juntos**: a dos, versus, reto diario y rescates de otra persona. Va aparte: [JUGAR-JUNTOS.md](JUGAR-JUNTOS.md).
 
 Los números actuales están en [EVIDENCIA.md](EVIDENCIA.md). La tabla de abajo es de la versión anterior.
+
+## Némesis: quién te ataca y cómo
+
+- **Siete civilizaciones**, cada una con su tropa, su unidad única, su debilidad y su torre: Los Caimanes del Orinoco, Los Bachacos, Los Filibusteros de La Tortuga, Los Molinos de La Mancha, Los Espantos del Llano, Los Careyes y Las Meigas. Avanzan de edad en las oleadas 3 y 5.
+- **Jefes de leyenda**: La Llorona, El Silbón, El Coco, La Araña de Nazca, El Minhocão, La Carreta sin Bueyes, Cipactli, Itzamná, Tezcatlipoca, Mictlantecuhtli… cada uno se vence de otra manera.
+- **Cuatro torres nuevas**, según quién venga: sísmica (bajo tierra), perforante (corazas), faro (sombras) y arpón (piratas y voladores).
+- **Némesis** prueba once tácticas, puntúa cuál te hace daño y las repite. Se ve en Hogar → «Lo que Némesis sabe de ti»; se borra en Opciones → «Olvidar cómo juego».
+- **Tres modos sin oleadas**: invasión continua, cacería y conquista.
+- **Al repetir un nivel** cambian la civilización, el jefe, el modo y, a veces, el terreno (9 más por nivel).
+- **Reto de hoy**: un nivel tuyo ya abierto con condiciones que salen de la fecha.
 
 ## Dificultad medida
 

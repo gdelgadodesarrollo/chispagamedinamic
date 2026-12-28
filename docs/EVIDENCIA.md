@@ -147,3 +147,16 @@ La pantalla limita a unos 144 FPS; los milisegundos son lo que cuesta dibujar un
 - El servicio en internet y con un PostgreSQL real; solo se ha usado la base local.
 - Personas jugando: todo el equilibrio sale de pilotos automáticos.
 - Fluidez en móviles con dos héroes y con fusiones.
+
+## Némesis · civilizaciones, jefes, modos y 60 niveles (28-12-2026)
+
+- **Pruebas**: las 21 de `herramientas/todo.mjs` pasan. Con el equipo cargado fallaron alguna vez `probar-movil` (Chrome tardó en abrir), `probar-viaje` y `probar-juntos`; repetidas solas pasan enteras.
+- **Repeticiones viejas**: cuatro partidas sin civilización dan la misma huella con el código anterior y con este.
+- **Dureza** (`node herramientas/calibrar.mjs`, pilotos con civilización, jefes y Némesis): niveles 1–20, 68 % en Normal (200 partidas); antes de los modos nuevos, 62 % en Difícil y 50 % en Pesadilla (100 cada una). Niveles 21–60, 59 % en Normal (400 partidas). Sin atascos.
+- **Por civilización** (1–20): Caimanes 64, Filibusteros 63, Bachacos 76, Molinos 68, Espantos 75, Careyes 60, Meigas 73 %.
+- **Por modo** (1–20): normal 67, invasión 61, conquista 70, cacería 83 %.
+- **Némesis**: con memoria de que la artillería no le funciona, deja de usarla (14 veces → 0 en 16 partidas) y sigue con las corazas, que sí le funcionan. Todo queda en el dispositivo.
+- **Fluidez**: 144 fps a 1280 × 720 en los niveles 8, 27, 33 y 42 en este PC. En teléfonos físicos **no** está medido.
+- **Peso**: `index.html` pasa de 12,7 a 15,6 MB por los 29 modelos nuevos.
+- **Por saber**: las cifras son de pilotos, no de personas. El nivel 60 no lo ha jugado nadie entero a mano.
+

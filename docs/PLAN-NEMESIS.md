@@ -17,13 +17,14 @@ Gustavo pidió civilizaciones de América Latina, Europa y el Caribe, lo más cr
 Los jefes llevan nombres de mitos, dioses y leyendas urbanas de Latinoamérica, elegidos por lo que hacen: La Llorona (su llanto apaga torres), El Silbón (te persigue), El Coco (se lleva torres), Tezcatlipoca (copia poderes), Itzamná (devuelve el tiempo), Ah Muzen Cab (panales), Cipactli (come edificios), El Minhocão (gusano), La Araña de Nazca, La Carreta sin Bueyes (por piezas), El Familiar (pactos), Los Señores de Xibalbá (son dos) y Mictlantecuhtli (el final).
 
 ## Fases
-- [ ] **1. Civilizaciones**: siete, con 21 enemigos nuevos, su edad, su llegada y su ficha.
-- [ ] **2. Defensas**: sísmica, perforante, faro y arpón; se ofrecen gratis en los niveles donde hacen falta.
-- [ ] **3. Jefes**: Madre Araña, Gusano de las Fosas, Fortaleza Caminante, Verdugo y Gemelos; jefe en casi todos los niveles.
-- [ ] **4. Némesis**: memoria por perfil en el dispositivo, tácticas que prueba y puntúa, cambios a mitad de partida, frases, general que vuelve con cicatrices, expediente de «lo que sabe de ti» y botón para olvidar.
-- [ ] **5. Modos sin oleadas**: invasión continua, conquista y cacería primero; asedio, evacuación, noche y guerra de territorios después.
-- [ ] **6. Dureza medida**, batería completa, fotos, web.
-- [ ] **7. Más niveles** (21–60) sobre todo lo anterior, y lo pendiente de la auditoría (A5, A6, A7, A10).
+- [x] **1. Civilizaciones**: siete, con 21 enemigos nuevos, su edad, su llegada y su ficha.
+- [x] **2. Defensas**: sísmica, perforante, faro y arpón; se ofrecen gratis en los niveles donde hacen falta.
+- [x] **3. Jefes**: Madre Araña, Gusano de las Fosas, Fortaleza Caminante, Verdugo y Gemelos; jefe en casi todos los niveles.
+- [x] **4. Némesis**: memoria por perfil en el dispositivo, tácticas que prueba y puntúa, cambios a mitad de partida, frases, general que vuelve con cicatrices, expediente de «lo que sabe de ti» y botón para olvidar.
+- [x] **5. Modos sin oleadas**: invasión continua, cacería y conquista.
+- [ ] **5b.** Asedio, evacuación, noche y guerra de territorios: sin hacer.
+- [x] **6. Dureza medida**, batería completa, fotos, web.
+- [x] **7. Más niveles** (21–60) sobre todo lo anterior, y lo pendiente de la auditoría (A5, A6, A7, A10).
 
 - [ ] **8. Seguridad y cuentas** (la última; propuesta de Codex, añadida a petición de Gustavo el 28-12-2026). Detalle abajo.
 
