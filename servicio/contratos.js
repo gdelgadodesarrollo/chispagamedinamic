@@ -6,7 +6,7 @@ import { CATEGORIAS } from '../juego/salon.js';
 import { LIMITES } from './config.js';
 const o = z.strictObject, id = z.uuid(), ent = (a, b) => z.number().int().min(a).max(b), DIF = z.enum(['NORMAL', 'DIFICIL', 'PESADILLA']), AVATAR = z.string().regex(/^[A-Z]{2,20}$/), VISIBLE = z.enum(['TODOS', 'AMIGOS', 'NADIE']);
 const alias = z.string().trim().min(1).max(16).regex(/^[\p{L}\p{N} ._-]+$/u), huella = ent(0, 4294967295), pasos = ent(1, LIMITES.pasos), filas = z.array(z.array(z.union([z.string().max(20), z.number()])).min(4).max(7).refine(filaValida)).max(200000);
-const crea = o({ equipo: o({ q: z.enum(['METEORO', 'TORRETA', 'CONGELA']), talisman: z.string().max(20).nullish(), ramas: z.array(z.string().max(20)).max(10).optional() }).partial(), heroes: z.array(z.enum(['CHISPA', 'IRIA'])).min(1).max(2), amenaza: z.number().min(1).max(2), escenario: z.looseObject({ v: ent(1, 9), modo: z.string().max(20) }).nullable() });
+const crea = o({ equipo: o({ q: z.enum(['METEORO', 'TORRETA', 'CONGELA']), talisman: z.string().max(20).nullish(), ramas: z.array(z.string().max(20)).max(10).optional() }).partial(), heroes: z.array(z.enum(['CHISPA', 'IRIA'])).min(1).max(2), amenaza: z.number().min(1).max(3), escenario: z.looseObject({ v: ent(1, 9), modo: z.string().max(20) }).nullable() });
 const repeticion = o({ v: z.literal(1), reglas: z.string().max(12), indice: ent(0, 99), semilla: ent(0, 4294967295), dificultad: DIF, crea, filas, pasos, huella, fase: z.string().max(12).optional() });
 export const CODIGO = z.string().trim().toUpperCase().regex(/^[A-Z2-9]{6,12}$/);
 export const ENTRA = {

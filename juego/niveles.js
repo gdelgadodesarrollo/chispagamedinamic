@@ -38,6 +38,8 @@ export const CARTAS = Object.freeze({
 });
 export const JUGADOR = Object.freeze({ vel: 5.4, alcance: 4.9, cada: 0.40, iman: 2.3, critico: 0.12, repara: 7 });
 /** La habilidad de Chispa: golpea, empuja y aturde a todo lo que tiene cerca. `veces`: cuántas veces su daño normal. */
+/** El pulso de Iria: en vez de aturdir a muchos, cubre una zona unos segundos, repara las barreras y levanta a quien haya caído. */
+export const AMPARO = Object.freeze({ radio: 5.2, dura: 4.5, para: 0.65, repara: 0.3, vida: 40, dano: 0.45, aturde: 0.35 });
 export const PULSO = Object.freeze({ radio: 4.6, espera: 14, menos: 1, veces: 3, base: 10, aturde: 1.6, empuja: 1.8 });
 /** La segunda habilidad: cae donde más juntos están. Se consigue con la primera mejora del refugio. */
 export const METEORO = Object.freeze({ busca: 13, radio: 2.6, tarda: 0.8, espera: 30, veces: 7, base: 30, aturde: 1 });
