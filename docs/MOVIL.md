@@ -24,7 +24,9 @@ El servidor entrega únicamente `index.html`; cualquier otra ruta da 404. No pub
 ## En la nube
 
 - Página privada en la cuenta de Claude de Gustavo: <https://claude.ai/artifact/MxcXySdiBoXJWtwnN1NQ4s>. Solo la abre su cuenta mientras no la comparta. Para actualizarla se vuelve a subir `index.html`.
-- El código está en el repositorio privado `gdelgadodesarrollo/chispagamedinamic`. Un repositorio privado guarda el código, pero no sirve el juego: GitHub Pages gratis pide un repositorio público.
+- **Dirección pública, sin cuenta:** <https://gdelgadodesarrollo.github.io/chispagamedinamic/>. La sirve GitHub Pages desde la rama `main` del repositorio `gdelgadodesarrollo/chispagamedinamic`, público desde el 28-12-2026. Cada subida a `main` actualiza el juego sola, en uno o dos minutos.
+- Al ser público, cualquiera puede ver el código, los documentos y el historial. No subir claves ni datos de partidas.
+- `node herramientas/probar-web.mjs` entra en la dirección pública como un móvil y empieza el primer nivel.
 - `node herramientas/probar-nube.mjs` lo prueba dentro de un marco encerrado, con y sin permiso para guardar.
 
 ## Fluidez en Android
