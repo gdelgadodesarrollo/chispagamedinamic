@@ -6,6 +6,7 @@ const entero = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, nada = (d) 
 export const ORDENES = Object.freeze({
   MUEVE: (d) => d.length === 2 && d.every((v) => entero(v, -FINURA, FINURA)), PULSO: nada, HABILIDAD: nada, RAMA: (d) => d.length === 2 && entero(d[0], 0, 60) && clave(d[1]), CARTA: (d) => d.length === 1 && entero(d[0], 0, 5), ADELANTA: nada,
   PRISA: (d) => d.length === 1 && RITMOS.includes(d[0] / 10), DIFICULTAD: (d) => d.length === 1 && Object.hasOwn(DIFICULTAD, d[0]), SIN_FIN: nada, APORTA: (d) => d.length === 1 && entero(d[0], 1, 9999), DA: (d) => d.length === 1 && entero(d[0], 1, 9999), SENAL: (d) => d.length === 1 && entero(d[0], 0, 5),
+  ESTRELLA: nada, FUSION: (d) => d.length === 3 && entero(d[0], 0, 60) && entero(d[1], 0, 60) && clave(d[2]), DOBLE: nada, GASTO: (d) => d.length === 1 && entero(d[0], 0, 60), TRATO: (d) => d.length === 1 && entero(d[0], 0, 1),
 });
 /** La palanca, en escalones enteros: así se graba igual que se jugó. */
 export const cuantizar = ({ x = 0, z = 0 }) => { const l = Math.sqrt(x * x + z * z) || 1, k = l > 1 ? 1 / l : 1; return [Math.round(x * k * FINURA) || 0, Math.round(z * k * FINURA) || 0]; };

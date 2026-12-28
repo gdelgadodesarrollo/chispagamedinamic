@@ -1,7 +1,7 @@
 // El guardado en un navegador de verdad: traer lo viejo, repetirlo, documentos dañados, disco lleno y sin permiso. Uso: node herramientas/probar-guardado.mjs
 import fs from 'node:fs'; import { abrir } from './navegador.mjs';
 const v1 = JSON.parse(fs.readFileSync(new URL('ejemplos/v1.json', import.meta.url), 'utf8')), fallos = [], exige = (si, que) => { console.log(si ? '  bien ' : '  MAL  ', que); if (!si) fallos.push(que); };
-const listo = (n) => n.hasta('window.juego&&juego.ver().estado==="TITLE"', 40000), otra = async (n) => { await n.hacer('juego.memoria.almacen.terminar()'); await n.pedir('Page.reload'); await n.dormir(900); await listo(n); };
+const listo = async (n) => { const si = await n.hasta('window.juego&&juego.ver().estado==="TITLE"', 40000); await n.hacer('window.__prueba=true'); return si; }, otra = async (n) => { await n.hacer('juego.memoria.almacen.terminar()'); await n.pedir('Page.reload'); await n.dormir(900); await listo(n); };
 const enDisco = `(async()=>{const b=await new Promise(r=>{const q=indexedDB.open('refugio-estelar');q.onsuccess=()=>r(q.result)});const L=await new Promise(r=>{const q=b.transaction('documentos').objectStore('documentos').getAll();q.onsuccess=()=>r(q.result)});b.close();return L})()`;
 async function normal() {
   const n = await abrir('index.html', { ancho: 1000, alto: 600 }); try {

@@ -66,6 +66,14 @@ export const ENEMIGOS = Object.freeze({
   BLINDADO: { nombre: 'Centinela', plural: 'centinelas', pista: 'solo Chispa rompe bien su escudo', hp: 90, escudo: 70, vel: 1.05, dano: 16, cada: 1.5, oro: 22, tam: 1.2, radio: 0.5, alcance: 0.7, empuja: true },
   JEFE: { nombre: 'Reina Devoradora', plural: 'reinas', pista: 'llama refuerzos y apaga las torres cercanas con su rugido', hp: 1500, vel: 0.66, dano: 70, cada: 2.6, oro: 260, tam: 3.3, radio: 1.25, alcance: 1.5, empuja: true, area: 3.4, jefe: { cada: 7, llama: 4, ruge: 7, apaga: 2.6 } },
   GIGANTE: { nombre: 'Devorador', plural: 'devoradores', hp: 740, vel: 0.72, dano: 60, cada: 2.6, oro: 110, tam: 2.45, radio: 1.0, alcance: 1.3, empuja: true, area: 3.0 },
+  COLECCIONISTA: { nombre: 'El Coleccionista', plural: 'coleccionistas', pista: 'roba torres: ponte al lado y vuelven', hp: 1350, vel: 0.66, dano: 60, cada: 2.6, oro: 260, tam: 3.0, radio: 1.1, alcance: 1.4, empuja: true, area: 3, jefe: { cada: 13 } },
+  ESPEJO: { nombre: 'Reina Espejo', plural: 'reinas espejo', pista: 'cuando brilla copia tus poderes', hp: 1450, vel: 0.68, dano: 60, cada: 2.6, oro: 260, tam: 3.0, radio: 1.1, alcance: 1.4, empuja: true, area: 3, jefe: { cada: 15 } },
+  DEVORAMUNDOS: { nombre: 'Devoramundos', plural: 'devoramundos', pista: 'marca un edificio: ponte al lado para salvarlo', hp: 1550, vel: 0.62, dano: 75, cada: 2.8, oro: 260, tam: 3.2, radio: 1.25, alcance: 1.5, empuja: true, area: 3.4, jefe: { cada: 11 } },
+  RELOJERO: { nombre: 'El Relojero', plural: 'relojeros', pista: 'hace retroceder a los suyos', hp: 1350, vel: 0.7, dano: 60, cada: 2.4, oro: 260, tam: 2.8, radio: 1.1, alcance: 1.4, empuja: true, area: 3, jefe: { cada: 12 } },
+  MERCADER: { nombre: 'Mercader Oscuro', plural: 'mercaderes oscuros', pista: 'ofrece tratos que también lo fortalecen', hp: 1400, vel: 0.66, dano: 60, cada: 2.6, oro: 260, tam: 2.9, radio: 1.1, alcance: 1.4, empuja: true, area: 3, jefe: { cada: 14 } },
+  COLMENA: { nombre: 'La Colmena', plural: 'colmenas', pista: 'sus nidos la curan: sal a romperlos', hp: 1250, vel: 0.6, dano: 60, cada: 2.6, oro: 260, tam: 3.0, radio: 1.2, alcance: 1.4, empuja: true, area: 3, jefe: { cada: 9 } },
+  ESTELAR: { nombre: 'Reina Estelar', plural: 'reinas estelares', pista: 'junta dos poderes', hp: 1650, vel: 0.66, dano: 75, cada: 2.6, oro: 320, tam: 3.3, radio: 1.25, alcance: 1.5, empuja: true, area: 3.4, jefe: { cada: 10 } },
+  NIDO: { nombre: 'Nido', plural: 'nidos', hp: 130, vel: 0, dano: 0, cada: 9, oro: 0, tam: 1.3, radio: 0.6, alcance: 0 },
 });
 /** Lo que las torres le quitan a un escudo por cada punto de daño; Chispa y su pulso le quitan `chispa`. */
 export const ESCUDO = Object.freeze({ torre: 0.25, chispa: 1.5 });
