@@ -1,0 +1,13 @@
+// Lo que un héroe puede pedir en una partida. Cada orden comprueba sus datos: las que llegan por la red o de un archivo pasan por aquí igual que las del teclado.
+import { DIFICULTAD, RITMOS } from './niveles.js';
+/** Cuánto dura un paso de simulación, en segundos. Siempre igual, vaya como vaya la pantalla. */
+export const PASO = 1 / 40, PASOS_S = 40, FINURA = 16;
+const entero = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, nada = (d) => d.length === 0, clave = (v) => typeof v === 'string' && /^[A-Z_]{1,20}$/.test(v);
+export const ORDENES = Object.freeze({
+  MUEVE: (d) => d.length === 2 && d.every((v) => entero(v, -FINURA, FINURA)), PULSO: nada, HABILIDAD: nada, RAMA: (d) => d.length === 2 && entero(d[0], 0, 60) && clave(d[1]), CARTA: (d) => d.length === 1 && entero(d[0], 0, 5), ADELANTA: nada,
+  PRISA: (d) => d.length === 1 && RITMOS.includes(d[0] / 10), DIFICULTAD: (d) => d.length === 1 && Object.hasOwn(DIFICULTAD, d[0]), SIN_FIN: nada, APORTA: (d) => d.length === 1 && entero(d[0], 1, 9999), DA: (d) => d.length === 1 && entero(d[0], 1, 9999), SENAL: (d) => d.length === 1 && entero(d[0], 0, 5),
+});
+/** La palanca, en escalones enteros: así se graba igual que se jugó. */
+export const cuantizar = ({ x = 0, z = 0 }) => { const l = Math.sqrt(x * x + z * z) || 1, k = l > 1 ? 1 / l : 1; return [Math.round(x * k * FINURA) || 0, Math.round(z * k * FINURA) || 0]; };
+/** Una fila del registro ([paso, secuencia, héroe, tipo, ...datos]) ¿está bien formada? */
+export const filaValida = (f) => Array.isArray(f) && entero(f[0], 0, 4e6) && entero(f[1], 0, 4e6) && entero(f[2], 0, 1) && typeof f[3] === 'string' && Object.hasOwn(ORDENES, f[3]) && ORDENES[f[3]](f.slice(4));

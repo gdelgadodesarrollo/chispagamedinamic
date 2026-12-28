@@ -1,4 +1,5 @@
 // El viaje: 20 niveles cortos. El mapa sale de una semilla (siempre el mismo) y cada nivel tiene su propia regla, que obliga a jugar distinto.
+import * as MT from '../motor/comun/mates.js';
 import { NIVELES, TIPO, trazar } from './niveles.js';
 import { mapaDe } from './mapa.js';
 import { aCamino, costa, crearSorteo, tramosDe, TRAMOS_MAX } from '../motor/escena/render/suelo/terreno.js';
@@ -20,22 +21,22 @@ const LISTA = [
 /** Las cuatro zonas, de cinco niveles. */
 export const ZONAS = Object.freeze([['El Valle', '#7be08a'], ['Brasa', '#ff9d5c'], ['Hielo', '#8fd8ff'], ['El Trono', '#c79bff']]);
 export const PICOS = Object.freeze([5, 10, 15, 20]);
-const lejos = (a, b, c, d) => Math.hypot(a - c, b - d);
+const lejos = (a, b, c, d) => MT.hypot(a - c, b - d);
 /** Un mapa válido para esa semilla, o null: caminos que no se pisan y todos los círculos separados. */
 function mapa(semilla, caminos, cuantos) {
-  const azar = crearSorteo(semilla), u = (a, b) => a + (b - a) * azar(), ang = u(-0.7, 0.7), rc = caminos > 2 ? u(0, 3) : u(6, 11), C = [+(Math.sin(ang) * rc).toFixed(1), +(Math.cos(ang) * rc).toFixed(1)], rutas = [], hechas = [];
+  const azar = crearSorteo(semilla), u = (a, b) => a + (b - a) * azar(), ang = u(-0.7, 0.7), rc = caminos > 2 ? u(0, 3) : u(6, 11), C = [+(MT.sin(ang) * rc).toFixed(1), +(MT.cos(ang) * rc).toFixed(1)], rutas = [], hechas = [];
   for (let r = 0; r < caminos; r++) { let va = null; for (let k = 0; k < 260 && !va; k++) {
-    const a = ang + Math.PI + (caminos === 1 ? u(-1, 1) : (r - (caminos - 1) / 2) * (caminos > 2 ? 2.0 : 1.7) + u(-0.45, 0.45)), R = costa(a) - 1.6, ini = [Math.sin(a) * R, Math.cos(a) * R], n = caminos > 2 ? 2 : 3, P = [ini], dx = C[0] - ini[0], dz = C[1] - ini[1], D = Math.hypot(dx, dz); let lado = azar() < 0.5 ? 1 : -1;
-    for (let i = 1; i <= n; i++) { const f = i / (n + 1), w = lado * u(2, caminos > 2 ? 4 : 6.5); lado *= -1; P.push([ini[0] + dx * f - dz / D * w, ini[1] + dz * f + dx / D * w]); } const q = P[P.length - 1], e = Math.hypot(C[0] - q[0], C[1] - q[1]) || 1; P.push([C[0] + (q[0] - C[0]) / e * 2.3, C[1] + (q[1] - C[1]) / e * 2.3]);
+    const a = ang + Math.PI + (caminos === 1 ? u(-1, 1) : (r - (caminos - 1) / 2) * (caminos > 2 ? 2.0 : 1.7) + u(-0.45, 0.45)), R = costa(a) - 1.6, ini = [MT.sin(a) * R, MT.cos(a) * R], n = caminos > 2 ? 2 : 3, P = [ini], dx = C[0] - ini[0], dz = C[1] - ini[1], D = MT.hypot(dx, dz); let lado = azar() < 0.5 ? 1 : -1;
+    for (let i = 1; i <= n; i++) { const f = i / (n + 1), w = lado * u(2, caminos > 2 ? 4 : 6.5); lado *= -1; P.push([ini[0] + dx * f - dz / D * w, ini[1] + dz * f + dx / D * w]); } const q = P[P.length - 1], e = MT.hypot(C[0] - q[0], C[1] - q[1]) || 1; P.push([C[0] + (q[0] - C[0]) / e * 2.3, C[1] + (q[1] - C[1]) / e * 2.3]);
     const L = trazar(P), fin = L[L.length - 1].s; if (fin < 22 || fin > (caminos > 2 ? 32 : 46)) continue;
-    if (L.slice(5).some((p) => costa(Math.atan2(p.x, p.z)) - Math.hypot(p.x, p.z) < 2.2) || L.some((p) => p.s < fin - 3.2 && lejos(p.x, p.z, ...C) < 4.4)) continue;
+    if (L.slice(5).some((p) => costa(MT.atan2(p.x, p.z)) - MT.hypot(p.x, p.z) < 2.2) || L.some((p) => p.s < fin - 3.2 && lejos(p.x, p.z, ...C) < 4.4)) continue;
     if (L.some((p, i) => i % 2 === 0 && L.some((o, k) => k % 2 === 0 && o.s - p.s > 6 && lejos(p.x, p.z, o.x, o.z) < 4)) || hechas.some((H) => L.some((p) => p.s < fin - 2.5 && H.some((o) => lejos(p.x, p.z, o.x, o.z) < 3.6 && o.s < H[H.length - 1].s - 2.5)))) continue; va = P.map((p) => p.map((v) => +v.toFixed(2))); hechas.push(L);
   } if (!va) return null; rutas.push(va); }
   const solo = { caminos: mapaDe({ rutas, pads: [], castillo: C, ancho: 1.15 }).caminos, claros: [], plaza: [99, 99, 0] }, pads = [], todos = hechas.flat(), circulo = (p) => (p.tipo === T.BARRERA ? [p.cx, p.cz] : [p.x, p.z + 1.75]);
-  const cabe = (x, z) => aCamino(solo, x, z) > 0.85 && aCamino(solo, x, z + 1.75) > 0.3 && lejos(x, z + 1.75, ...C) > 3.3 && lejos(x, z, ...C) > 3.6 && costa(Math.atan2(x, z)) - Math.hypot(x, z) > 2.2 && costa(Math.atan2(x, z + 1.75)) - Math.hypot(x, z + 1.75) > 2.1 && pads.every((p) => { const [a, b] = circulo(p); return lejos(a, b, x, z + 1.75) > 2.4 && (p.tipo === T.BARRERA ? lejos(a, b, x, z) > 2.2 : lejos(p.x, p.z, x, z) > 2.5 && lejos(p.x, p.z, x, z + 1.75) > 2 && lejos(a, b, x, z) > 2); });
+  const cabe = (x, z) => aCamino(solo, x, z) > 0.85 && aCamino(solo, x, z + 1.75) > 0.3 && lejos(x, z + 1.75, ...C) > 3.3 && lejos(x, z, ...C) > 3.6 && costa(MT.atan2(x, z)) - MT.hypot(x, z) > 2.2 && costa(MT.atan2(x, z + 1.75)) - MT.hypot(x, z + 1.75) > 2.1 && pads.every((p) => { const [a, b] = circulo(p); return lejos(a, b, x, z + 1.75) > 2.4 && (p.tipo === T.BARRERA ? lejos(a, b, x, z) > 2.2 : lejos(p.x, p.z, x, z) > 2.5 && lejos(p.x, p.z, x, z + 1.75) > 2 && lejos(a, b, x, z) > 2); });
   hechas.forEach((L, ruta) => { for (const en of (caminos > 1 ? [0.74, 0.42] : [0.8, 0.56, 0.32]).slice(0, cuantos.barreras)) { const s = L[L.length - 1].s * en, p = L.reduce((m, q) => (Math.abs(q.s - s) < Math.abs(m.s - s) ? q : m)); pads.push({ tipo: T.BARRERA, ruta, en, cx: p.x, cz: p.z }); } });
   for (let i = 0; i < cuantos.torres; i++) { let mejor = null, nota = 0; for (let k = 0; k < 90; k++) { const p = todos[Math.floor(azar() * todos.length)], x = p.x + u(-3.6, 3.6), z = p.z + u(-3.6, 3.6); if (!cabe(x, z)) continue; const ve = todos.filter((q) => lejos(q.x, q.z, x, z) < 5.6).length, lej = Math.min(9, ...pads.filter((q) => q.tipo === T.TORRE).map((q) => lejos(q.x, q.z, x, z))), v = ve * (0.4 + lej / 9); if (v > nota) { nota = v; mejor = { tipo: T.TORRE, x, z }; } } if (!mejor) return null; pads.push(mejor); }
-  for (const tipo of [T.CASTILLO, T.CHOZA, ...Array(cuantos.minas).fill(T.MINA), ...Array(cuantos.granjas).fill(T.GRANJA)]) { let va = null; for (let k = 0; k < 700 && !va; k++) { const a = u(0, 6.283), r = u(3.6, 5.5 + k / 70), x = C[0] + Math.sin(a) * r, z = C[1] + Math.cos(a) * r; if (cabe(x, z)) va = { tipo, x, z }; } if (!va) return null; pads.push(va); }
+  for (const tipo of [T.CASTILLO, T.CHOZA, ...Array(cuantos.minas).fill(T.MINA), ...Array(cuantos.granjas).fill(T.GRANJA)]) { let va = null; for (let k = 0; k < 700 && !va; k++) { const a = u(0, 6.283), r = u(3.6, 5.5 + k / 70), x = C[0] + MT.sin(a) * r, z = C[1] + MT.cos(a) * r; if (cabe(x, z)) va = { tipo, x, z }; } if (!va) return null; pads.push(va); }
   const limpio = pads.map(({ cx, cz, ...p }) => (p.x == null ? p : { ...p, x: +p.x.toFixed(2), z: +p.z.toFixed(2) })), sale = { castillo: C, rutas, pads: limpio.sort((a, b) => (a.tipo === T.BARRERA) - (b.tipo === T.BARRERA)), inicio: [C[0] - 1.8, C[1] + 3] };
   return tramosDe(mapaDe({ ...sale, ancho: 1.15 })).length <= TRAMOS_MAX ? sale : null;
 }

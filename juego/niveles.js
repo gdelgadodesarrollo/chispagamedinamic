@@ -1,4 +1,5 @@
 // Config & LevelDefinitions: todo lo que se ajusta del juego está aquí. Unidades: metros y segundos. El norte es z negativa.
+import * as MT from '../motor/comun/mates.js';
 export const TIPO = Object.freeze({ GRANJA: 'GRANJA', MINA: 'MINA', BARRERA: 'BARRERA', TORRE: 'TORRE', CHOZA: 'CHOZA', CASTILLO: 'CASTILLO' });
 export const MONEDA = Object.freeze({ ORO: 'oro', COMIDA: 'comida' });
 
@@ -16,7 +17,7 @@ export const CASTILLO = Object.freeze({ hp: [650, 850, 1100, 1450, 1900], danoJu
 /** Por encima del último nivel (solo en el modo sin fin) todo sigue creciendo así, y cada mejora cuesta bastante más que la anterior. */
 export const SIN_TOPE = Object.freeze({ dano: 1.18, hp: 1.22, espinas: 1.2, danoJugador: 1.18, costos: 1.32, vida: 1.09, aprieta: 1.002, respiro: 0.8, espera: 8, jefeCada: 5, jefeMas: 1.05, jefePesa: 1.7 });
 /** Valor del nivel `n` (desde 1) de una lista, también más allá de su final. */
-export const val = (L, n, crece = 1) => (n <= L.length ? L[n - 1] : L[L.length - 1] * crece ** (n - L.length));
+export const val = (L, n, crece = 1) => (n <= L.length ? L[n - 1] : L[L.length - 1] * MT.pot(crece, n - L.length));
 /** Especialidades: se eligen al pasar del nivel `en` al siguiente y ya no se cambian. `contra`: cuánto daño le hace a cada enemigo. */
 export const RAMAS = Object.freeze({
   TORRE: { en: 2, CANON: { nombre: 'Cañón', texto: 'Golpea a todo el grupo', bueno: 'varanos', malo: 'voladores', dano: 1.25, cada: 1.45, area: 1.7, resto: 0.6, contra: { SOLDADO: 1.25, VOLADOR: 0.35, LADRON: 0.35, BLINDADO: 0.8, GIGANTE: 0.8, JEFE: 0.8 } },
@@ -73,8 +74,8 @@ export const ESCUDO = Object.freeze({ torre: 0.25, chispa: 1.5 });
 export function trazar(puntos, paso = 0.5) {
   const P = (i) => puntos[Math.min(puntos.length - 1, Math.max(0, i))], sale = []; let s = 0;
   for (let i = 0; i + 1 < puntos.length; i++) {
-    const [a, b, c, d] = [P(i - 1), P(i), P(i + 1), P(i + 2)], n = Math.max(2, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / paso));
-    for (let k = i ? 1 : 0; k <= n; k++) { const t = k / n, q = [0, 1].map((e) => 0.5 * (2 * b[e] + (c[e] - a[e]) * t + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * t * t + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * t * t * t)); const u = sale[sale.length - 1]; if (u) s += Math.hypot(q[0] - u.x, q[1] - u.z); sale.push({ x: q[0], z: q[1], s }); }
+    const [a, b, c, d] = [P(i - 1), P(i), P(i + 1), P(i + 2)], n = Math.max(2, Math.round(MT.hypot(c[0] - b[0], c[1] - b[1]) / paso));
+    for (let k = i ? 1 : 0; k <= n; k++) { const t = k / n, q = [0, 1].map((e) => 0.5 * (2 * b[e] + (c[e] - a[e]) * t + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * t * t + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * t * t * t)); const u = sale[sale.length - 1]; if (u) s += MT.hypot(q[0] - u.x, q[1] - u.z); sale.push({ x: q[0], z: q[1], s }); }
   }
   return sale;
 }
@@ -138,7 +139,7 @@ export const oleadaSinFin = (n, caminos) => {
 };
 const vidaDe = (L) => L.reduce((a, [tipo, c]) => a + c * (ENEMIGOS[tipo].hp * (ENEMIGOS[tipo].jefe ? SIN_TOPE.jefePesa : 1) + (ENEMIGOS[tipo].escudo || 0) * 0.5), 0);
 /** La vida total de la oleada crece siempre lo mismo, traiga lo que traiga: así no hay saltos ni muros. */
-export const fuerzaSinFin = (def, n) => { const u = def.oleadas.length, base = vidaDe(def.oleadas[u - 1]) * def.fuerza[u - 1]; return base * SIN_TOPE.respiro * SIN_TOPE.vida ** (n - u) * SIN_TOPE.aprieta ** ((n - u) ** 2) * (n % SIN_TOPE.jefeCada ? 1 : SIN_TOPE.jefeMas) / vidaDe(oleadaSinFin(n, def.rutas.length)); };
+export const fuerzaSinFin = (def, n) => { const u = def.oleadas.length, base = vidaDe(def.oleadas[u - 1]) * def.fuerza[u - 1]; return base * SIN_TOPE.respiro * MT.pot(SIN_TOPE.vida, n - u) * MT.pot(SIN_TOPE.aprieta, (n - u) * (n - u)) * (n % SIN_TOPE.jefeCada ? 1 : SIN_TOPE.jefeMas) / vidaDe(oleadaSinFin(n, def.rutas.length)); };
 
 /** Modo sin fin: si una oleada no te hace ni cosquillas, la siguiente aprieta más; si te hace daño de verdad, afloja un poco. */
 export const PRESION = Object.freeze({ sube: 1.07, leve: 1.02, baja: 0.92, max: 40 });

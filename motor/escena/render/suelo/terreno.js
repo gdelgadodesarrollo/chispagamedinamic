@@ -1,5 +1,6 @@
 // El asteroide en números: su borde, los caminos y dónde crece la hierba. Sin WebGL. Cada nivel trae su `mapa`:
 // { caminos: [[x1, z1, x2, z2, ancho], …], claros: [[x, z, r], …], plaza: [x, z, r] }. Adaptado de la isla de Chispagame.
+import * as MT from '../../../comun/mates.js';
 export const NIVEL_MAR = -60;              // aquí no hay mar: queda tan abajo que nada lo toca
 export const MEDIO_MAPA = 24, ORILLA = 20; // el mapa del suelo cubre de -24 a 24
 const ONDAS = Object.freeze([[3, 1.2, 0.8], [5, 0.4, 0.55], [9, 2.0, 0.3], [17, 0.7, 0.16]]);
@@ -8,15 +9,15 @@ export const TRAMOS_MAX = 72;
 
 const rampa = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** A qué distancia del centro se acaba el suelo en ese rumbo (atan2(x, z)). */
-export const costa = (rumbo) => ONDAS.reduce((r, [n, f, k]) => r + Math.sin(rumbo * n + f) * k, ORILLA);
+export const costa = (rumbo) => ONDAS.reduce((r, [n, f, k]) => r + MT.sin(rumbo * n + f) * k, ORILLA);
 export const altura = () => 0;
 /** Los caminos y los claros de un mapa, como tramos. */
 export const tramosDe = (mapa) => [...mapa.caminos, ...(mapa.claros || []).map(([x, z, r]) => [x, z, x + 0.01, z, r])];
 export function aCamino(mapa, x, z) {
-  let d = Math.hypot(x - mapa.plaza[0], z - mapa.plaza[1]) - mapa.plaza[2];
+  let d = MT.hypot(x - mapa.plaza[0], z - mapa.plaza[1]) - mapa.plaza[2];
   for (const [ax, az, bx, bz, ancho] of tramosDe(mapa)) {
     const vx = bx - ax, vz = bz - az, k = Math.min(1, Math.max(0, ((x - ax) * vx + (z - az) * vz) / Math.max(1e-6, vx * vx + vz * vz)));
-    d = Math.min(d, Math.hypot(x - ax - vx * k, z - az - vz * k) - ancho);
+    d = Math.min(d, MT.hypot(x - ax - vx * k, z - az - vz * k) - ancho);
   }
   return d;
 }
@@ -45,8 +46,8 @@ const FALDA = [[1.004, -0.10], [1.0, -0.34], [0.985, -0.75], [0.955, -1.3], [0.9
 export function mallaTerreno(lados = 224) {
   const pos = [0, 0, 0], indices = [], anillos = []; for (let k = 1; k <= 26; k++) anillos.push([k / 26, 0]); anillos.push(...FALDA);
   anillos.forEach(([r, y], n) => { for (let i = 0; i < lados; i++) {
-    const a = (i / lados) * Math.PI * 2, bajo = n >= 26, bulto = bajo ? 1 + 0.035 * Math.sin(a * 13 + y * 2.1) + 0.045 * Math.sin(a * 7 - y * 1.3) * Math.min(1, -y) + 0.02 * Math.sin(a * 31 + y * 5) : 1;
-    const R = costa(a) * r * (bajo ? 1 + (bulto - 1) * Math.min(1, -y * 0.9) : 1); pos.push(Math.sin(a) * R, bajo ? y * (1 + 0.16 * Math.sin(a * 5 + 1.3) + 0.10 * Math.sin(a * 11)) : y, Math.cos(a) * R);
+    const a = (i / lados) * Math.PI * 2, bajo = n >= 26, bulto = bajo ? 1 + 0.035 * MT.sin(a * 13 + y * 2.1) + 0.045 * MT.sin(a * 7 - y * 1.3) * Math.min(1, -y) + 0.02 * MT.sin(a * 31 + y * 5) : 1;
+    const R = costa(a) * r * (bajo ? 1 + (bulto - 1) * Math.min(1, -y * 0.9) : 1); pos.push(MT.sin(a) * R, bajo ? y * (1 + 0.16 * MT.sin(a * 5 + 1.3) + 0.10 * MT.sin(a * 11)) : y, MT.cos(a) * R);
   } });
   for (let i = 0; i < lados; i++) indices.push(0, 1 + i, 1 + (i + 1) % lados);
   for (let k = 0; k + 1 < anillos.length; k++) for (let i = 0; i < lados; i++) { const a = 1 + k * lados + i, b = 1 + k * lados + (i + 1) % lados; indices.push(a, a + lados, b, b, a + lados, b + lados); }
@@ -56,7 +57,7 @@ export function mallaTerreno(lados = 224) {
     for (const p of [a, b, c]) for (let e = 0; e < 3; e++) n[p + e] += q[e];
   }
   const v = new Float32Array(pos.length * 2);
-  for (let i = 0; i < pos.length; i += 3) { const l = Math.hypot(n[i], n[i + 1], n[i + 2]) || 1; v.set([pos[i], pos[i + 1], pos[i + 2], n[i] / l, n[i + 1] / l, n[i + 2] / l], i * 2); }
+  for (let i = 0; i < pos.length; i += 3) { const l = MT.hypot(n[i], n[i + 1], n[i + 2]) || 1; v.set([pos[i], pos[i + 1], pos[i + 2], n[i] / l, n[i + 1] / l, n[i + 2] / l], i * 2); }
   return { v, indices: new Uint16Array(indices) };
 }
 
@@ -69,7 +70,7 @@ export function manchas(x, z) {
 }
 /** Cuánta hierba hay ahí, de 0 a 1: ni en el camino, ni en los claros, ni junto al borde. */
 export function crece(mapa, x, z) {
-  const falta = costa(Math.atan2(x, z)) - Math.hypot(x, z) - (manchas(x * 0.9 + 40, z * 0.9) - 0.5) * 1.3; if (falta < RALA[1]) return 0;
+  const falta = costa(MT.atan2(x, z)) - MT.hypot(x, z) - (manchas(x * 0.9 + 40, z * 0.9) - 0.5) * 1.3; if (falta < RALA[1]) return 0;
   const camino = aCamino(mapa, x, z); if (camino < 0.02) return 0;
   return rampa(0.02, 0.42, camino) * rampa(RALA[1], RALA[0], falta) * (0.55 + 0.45 * rampa(0.25, 0.6, manchas(x * 1.7, z * 1.7)));
 }
