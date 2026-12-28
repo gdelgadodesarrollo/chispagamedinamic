@@ -49,9 +49,11 @@ function oleadas(n, regla, caminos, azar) {
     if (w === total) L.push(regla === 'REINA' ? ['JEFE', 1, 1, 8, Math.floor(azar() * caminos)] : ['GIGANTE', regla === 'GIGANTES' ? 1 : 1 + (n > 12 ? 1 : 0), 7, 9]); sale.push(L);
   } return sale;
 }
+/** La dureza cuando viene una civilización, medida con pilotos (herramientas/calibrar.mjs). La de antes se queda para que las repeticiones viejas salgan igual. */
+const CON_BANDO = [1.65, 0.96, 1.2, 0.77, 1.3, 2.05, 1.7, 0.98, 1.85, 0.74, 1.06, 1.3, 0.88, 0.71, 0.95, 0.77, 1.04, 0.88, 1.18, 0.58];
 export const crearNivel = (n, [nombre, regla, caminos, clima, semilla, dureza, dificil = 1.2, pesadilla = 1.42]) => {
   const cuantos = { torres: regla === 'HEROE' ? 2 : caminos > 1 ? 5 : 4, minas: regla === 'SECO' ? 0 : caminos > 2 ? 3 : 2, granjas: 1, barreras: caminos > 1 ? 2 : 3 }; let m = null; for (let k = 0; k < 60 && !m; k++) m = mapa(semilla * 1000 + k, caminos, cuantos); if (!m) throw new Error('sin mapa para el nivel ' + n);
-  const olas = oleadas(n, regla, caminos, crearSorteo(semilla * 31)), pico = PICOS.includes(n); return Object.freeze({ id: 100 + n, viaje: n, pico, nombre, regla, lema: REGLAS[regla].texto, clima, grande: regla === 'ENJAMBRE' ? 0.82 : 1.05, cartas: true, fuerza: olas.map((_, i) => 1 + i * 0.34 + i * i * 0.05), dureza: { NORMAL: dureza, DIFICIL: dureza * dificil, PESADILLA: dureza * pesadilla }, topeTrabajadores: 6, oro: regla === 'SECO' ? 640 : 230, comida: 40, tesoros: 3, primera: 20, espera: REGLAS[regla].espera ?? 11, zoom: 16.5, ancho: 1.15, ...m, oleadas: olas });
+  const olas = oleadas(n, regla, caminos, crearSorteo(semilla * 31)), pico = PICOS.includes(n); return Object.freeze({ id: 100 + n, viaje: n, pico, nombre, regla, lema: REGLAS[regla].texto, clima, grande: regla === 'ENJAMBRE' ? 0.82 : 1.05, cartas: true, fuerza: olas.map((_, i) => 1 + i * 0.34 + i * i * 0.05), dureza: { NORMAL: dureza, DIFICIL: dureza * dificil, PESADILLA: dureza * pesadilla }, civ: CON_BANDO[n - 1] ? { NORMAL: CON_BANDO[n - 1], DIFICIL: CON_BANDO[n - 1] * dificil, PESADILLA: CON_BANDO[n - 1] * pesadilla } : null, topeTrabajadores: 6, oro: regla === 'SECO' ? 640 : 230, comida: 40, tesoros: 3, primera: 20, espera: REGLAS[regla].espera ?? 11, zoom: 16.5, ancho: 1.15, ...m, oleadas: olas });
 };
 export const VIAJE = Object.freeze(LISTA.map((q, i) => crearNivel(i + 1, q)));
 /** Todos los niveles, en un orden que no cambia: los tres clásicos y luego el viaje. Las partidas guardadas usan este número. */
