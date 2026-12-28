@@ -20,6 +20,8 @@ export async function abrir(pagina, { ancho = 1600, alto = 900, consulta = '', m
     dedos: (tipo, L) => pedir('Input.dispatchTouchEvent', { type: tipo, touchPoints: L.map(([x, y, id = 0]) => ({ x, y, id })) }),
     medida: (width, height) => pedir('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: movil || 1, mobile: !!movil }),
     tecla: (tipo, code, key) => pedir('Input.dispatchKeyEvent', { type: tipo, code, key: key || code }),
+    /** Vacía lo guardado y deja solo lo que se pase, con el formato de la versión anterior. */
+    async sembrar(viejo = {}) { await hacer(`(async()=>{window.juego?.memoria?.almacen.cerrar();await new Promise(r=>{const q=indexedDB.deleteDatabase('refugio-estelar');q.onsuccess=q.onerror=q.onblocked=()=>r()});localStorage.clear();for(const [k,v] of Object.entries(${JSON.stringify(viejo)}))localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v))})()`); await pedir('Page.reload'); await dormir(1200); },
     async cerrar() { ws.close(); p.kill(); await dormir(300); try { fs.rmSync(perfil, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* Chrome aún lo suelta */ } },
   };
 }

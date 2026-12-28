@@ -21,8 +21,8 @@ const girar = (de, a, k) => { let d = (a - de) % (Math.PI * 2); if (d > Math.PI)
 /** Las suertes van por separado: gastar una no cambia lo que saldrá en las otras. */
 const SUERTES = ['combate', 'oleadas', 'cartas', 'botin', 'suceso'];
 /** `guardado`: lo que devolvió guardar() o capturar(). Con el formato antiguo (v1) la partida sigue en la oleada en la que estaba; con el nuevo (v2), en el mismo instante. */
-export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', guardado = null, equipo = {}, version = 2, heroes = ['CHISPA'], amenaza = 1 } = {}) {
-  if (guardado) { ({ indice, semilla, dificultad } = guardado); version = guardado.v; if (version === 2) ({ equipo, heroes, amenaza } = guardado.crea); } const V2 = version === 2, crea = { equipo, heroes, amenaza };
+export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', guardado = null, equipo = {}, version = 2, heroes = ['CHISPA'], amenaza = 1, registro: previo = [] } = {}) {
+  if (guardado) { ({ indice, semilla, dificultad } = guardado); version = guardado.v; if (version === 2) ({ equipo, heroes, amenaza } = guardado.crea); } const V2 = version === 2, crea = { equipo, heroes, amenaza }, inicial = guardado?.inicial || dificultad;
   let dureza = TODOS[indice].dureza[dificultad]; const def = TODOS[indice], regla = REGLAS[def.regla] || {}, unico = MT.crearAzar(semilla + indice * 101 + (guardado ? guardado.est.oleada * 977 : 0)), azar = Object.fromEntries(SUERTES.map((k) => [k, V2 ? MT.crearAzar(MT.semillaDe(semilla, indice, k)) : unico])), plan = sortearOleadas(def, V2 ? azar.oleadas : crearSorteo(semilla * 31 + indice * 17 + 5)), rutas = def.rutas.map((p) => trazar(p));
   const enRuta = (r, s) => { const L = rutas[r]; let a = 0, b = L.length - 1; if (s <= 0) b = 1; else if (s >= L[b].s) a = b - 1; else while (b - a > 1) { const m = (a + b) >> 1; if (L[m].s <= s) a = m; else b = m; } const A = L[a], B = L[a + 1], d = B.s - A.s || 1, k = (s - A.s) / d, tx = (B.x - A.x) / d, tz = (B.z - A.z) / d; return { x: A.x + (B.x - A.x) * k, z: A.z + (B.z - A.z) * k, tx, tz }; };
   const largo = rutas.map((L) => L[L.length - 1].s), avisos = [], avisar = (tipo, datos = {}) => { avisos.push({ tipo, ...datos }); };
@@ -36,7 +36,7 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
     else Object.assign(q, { ex: p.x, ez: p.z, x: p.x, z: p.z + DELANTE });
     return q;
   });
-  const est = { indice, def, fase: FASE.ESPERA, oleada: 0, reloj: def.primera, t: 0, oro: def.oro + (equipo.talisman === 'BOLSA' ? 90 : 0), comida: def.comida, equipo: { q: 'METEORO', ...equipo }, cielo: 6, sinFin: false, bajas: 0, construidos: 0, reclutados: 0, dificultad, cuadrilla: 0, festin: 0, festines: 0, presion: 1, menor: dificultad, herida: 0, mutaciones: [], rayo: 0, botas: 0, peor: 1, reintento: false, ritmo: 0, vino: { MINAS: 0, BAJAS: 0, PREMIOS: 0, TESOROS: 0 }, fue: { GRANJA: 0, MINA: 0, TORRE: 0, BARRERA: 0, CASTILLO: 0, REHACER: 0 }, robado: 0, pulsos: 0, meteoros: 0, pulsoMax: PULSO.espera, meteoroMax: METEORO.espera, cartas: null, mejoras: {}, golpes: def.rutas.map(() => 0), v: version, paso: 0, prisa: 1, gasto: 0 };
+  const est = { indice, def, fase: FASE.ESPERA, oleada: 0, reloj: def.primera, t: 0, oro: def.oro + (equipo.talisman === 'BOLSA' ? 90 : 0), comida: def.comida, equipo: { q: 'METEORO', ...equipo }, cielo: 6, sinFin: false, bajas: 0, construidos: 0, reclutados: 0, dificultad, cuadrilla: 0, festin: 0, festines: 0, presion: 1, menor: dificultad, herida: 0, mutaciones: [], rayo: 0, botas: 0, peor: 1, reintento: false, ritmo: 0, vino: { MINAS: 0, BAJAS: 0, PREMIOS: 0, TESOROS: 0 }, fue: { GRANJA: 0, MINA: 0, TORRE: 0, BARRERA: 0, CASTILLO: 0, REHACER: 0 }, robado: 0, pulsos: 0, meteoros: 0, pulsoMax: PULSO.espera, meteoroMax: METEORO.espera, cartas: null, mejoras: {}, golpes: def.rutas.map(() => 0), v: version, paso: 0, ordenes: 0, prisa: 1, gasto: 0 };
   // la recarga y la elección son de cada héroe; `est` enseña las del primero
   for (const k of ['pulso', 'meteoro', 'eligiendo']) Object.defineProperty(est, k, { get: () => jugador[k], set: (v) => { jugador[k] = v; }, enumerable: false });
   let entradas = []; // lo que dieron las minas en los últimos segundos, para contar el oro por minuto
@@ -305,7 +305,7 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
     for (const [tipo, c, , , ruta = -1] of grupos) { tipos[tipo] = (tipos[tipo] || 0) + c; for (let i = 0; i < c; i++) caminos[ruta < 0 ? i % rutas.length : ruta]++; } return { n, estilo, tipos, caminos, mutaciones: est.sinFin ? mutacionesDe(def, n, dificultad) : [], nuevos: Object.keys(tipos).filter((q) => !vistos.has(q)) };
   }
   /** Todo el estado, a mitad de lo que sea: con esto la partida sigue idéntica en este aparato o en otro. */
-  function capturar(tipo = 'CAPTURA') { const { def: _, ...resto } = est; return JSON.parse(JSON.stringify({ v: 2, tipo, indice, semilla, dificultad, crea, est: resto, castillo, jugadores, mandos, pads, trabajadores, enemigos, tiros, sueltos, tesoros, caidas, torretas, porSalir, entradas, ids, azar: SUERTES.map((k) => azar[k].estado()) })); }
+  function capturar(tipo = 'CAPTURA') { const { def: _, ...resto } = est; return JSON.parse(JSON.stringify({ v: 2, tipo, indice, semilla, dificultad, inicial, crea, est: resto, castillo, jugadores, mandos, pads, trabajadores, enemigos, tiros, sueltos, tesoros, caidas, torretas, porSalir, entradas, ids, azar: SUERTES.map((k) => azar[k].estado()) })); }
   function restaurar(g) {
     g = JSON.parse(JSON.stringify(g)); Object.assign(est, g.est); Object.assign(castillo, g.castillo); g.jugadores.forEach((q, i) => Object.assign(jugadores[i], q)); g.mandos.forEach((q, i) => Object.assign(mandos[i], q)); g.pads.forEach((q, i) => Object.assign(pads[i] ??= {}, q)); pads.length = g.pads.length;
     for (const [L, de] of [[trabajadores, g.trabajadores], [enemigos, g.enemigos], [tiros, g.tiros], [sueltos, g.sueltos], [tesoros, g.tesoros], [caidas, g.caidas], [torretas, g.torretas]]) L.splice(0, L.length, ...de);
@@ -328,7 +328,7 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
     }
   }
   // ------------------------------------------------------------------ órdenes: la única forma de tocar una partida que se pueda repetir
-  const cola = [], registro = []; let secuencia = 0;
+  const cola = [], registro = V2 && previo.length >= est.ordenes ? previo.slice(0, est.ordenes) : [], entero = V2 && registro.length === est.ordenes;
   const HACER = {
     MUEVE: (j, [x, z]) => { mandos[j.n].x = x / 16; mandos[j.n].z = z / 16; }, PULSO: (j) => pulso(j), HABILIDAD: (j) => meteoro(j), RAMA: (j, [id, rama]) => j.eligiendo === id && elegirRama(id, rama), CARTA: (_, [i]) => tomar(i),
     ADELANTA: () => empezarOleada(true), PRISA: (_, [r]) => { est.prisa = r / 10; }, DIFICULTAD: (_, [d]) => yo.cambiarDificultad(d), SIN_FIN: () => est.fase === FASE.GANADO && yo.seguirSinFin(),
@@ -338,13 +338,14 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
   /** Pide algo: [tipo, ...datos]. Se hace al empezar el siguiente paso, en orden de llegada. Devuelve false si no tiene sentido. */
   function ordenar(tipo, datos = [], n = 0) { if (!ORDENES[tipo]?.(datos) || !HACER[tipo] || !jugadores[n]) return false; cola.push([n, tipo, datos]); return true; }
   /** Un paso exacto de simulación. Todo lo que se dibuja, se graba o se comprueba avanza así. */
-  function dar() { for (const [n, tipo, datos] of cola.splice(0)) { registro.push([est.paso, ++secuencia, n, tipo, ...datos]); HACER[tipo](jugadores[n], datos); } est.paso++; avanzar(PASO); }
+  function atender() { for (const [n, tipo, datos] of cola.splice(0)) { registro.push([est.paso, ++est.ordenes, n, tipo, ...datos]); HACER[tipo](jugadores[n], datos); } }
+  function dar() { atender(); est.paso++; avanzar(PASO); }
   function avanzar(dt, mando) {
     if (mando) { mandos[0].x = mando.x || 0; mandos[0].z = mando.z || 0; est.prisa = mando.ritmo || 1; } est.t += dt; for (const j of jugadores) { j.pulso = Math.max(0, j.pulso - dt); j.meteoro = Math.max(0, j.meteoro - dt); } moverCaidas(dt); est.rayo = Math.max(0, est.rayo - dt); est.botas = Math.max(0, est.botas - dt); est.festin = Math.max(0, est.festin - dt);
     while (entradas.length && entradas[0][0] < est.t - VENTANA_S) entradas.shift(); est.ritmo = entradas.reduce((a, q) => a + q[1], 0) * 60 / Math.min(VENTANA_S, Math.max(8, est.t)); jugadores.forEach((j) => moverJugador(j, dt, mandos[j.n])); if (est.fase === FASE.PERDIDO) return; cobrarPads(dt); trabajar(dt); moverTrabajadores(dt); moverTiros(dt); moverEnemigos(dt); moverSueltos(dt); recogerTesoros(dt); llevarOleadas(dt);
   }
   const yo = {
-    ordenar, dar, registro, capturar, restaurar, saldo, jugadores, mandos, plan, huella: () => MT.huella(capturar()),
+    ordenar, atender, dar, registro, inicial, /** ¿Están todas las órdenes desde el principio? Sin eso no se puede repetir. */ entero: () => entero, capturar, restaurar, saldo, jugadores, mandos, plan, huella: () => MT.huella(capturar()),
     def, est, castillo, jugador, pads, trabajadores, enemigos, tiros, sueltos, tesoros, avisos, rutas, largo, caidas, torretas, regla, pide, maxNivel, pulso, meteoro, faltaRama, elegirRama, torreDe, vidaBarrera, tomar, proxima, guardar, fuerzaDe,
     /** De una a tres, según lo entero que siguió el refugio. Volver a una oleada anterior deja como mucho dos. */
     estrellas: () => Math.min(est.reintento ? 2 : 3, est.peor >= 0.8 ? 3 : est.peor >= 0.4 ? 2 : 1),

@@ -10,6 +10,9 @@ import { crearPartida, FASE, DE_ENEMIGO, DE_PAD } from './nucleo.js';
 import { NIVELES, TIPO, MONEDA, EDIFICIOS, ENEMIGOS, DIFICULTAD, PODER, RAMAS, CARTAS, METEORO, RITMOS } from './niveles.js';
 import { PRIMERO, REGLAS, TALLER, TODOS, VIAJE, ZONAS, rotulo } from './viaje.js';
 import { crearMemoria } from './memoria.js';
+import { abrirAlmacen, MODO } from './almacen.js';
+import { cuantizar, PASO } from './ordenes.js';
+import { grabar } from './repeticion.js';
 import { nombreDe, explica, guia, consejo, consejos, anuncio, parte } from './consejos.js';
 import { mapaDe } from './mapa.js';
 import { crearVista, COLOR, DE_PODER } from './vista.js';
@@ -20,7 +23,7 @@ import { instalar, prepararInstalacion, sePuedeInstalar } from './instalar.js';
 import MODELOS from './modelos-usados.js';
 
 const ESTADO = Object.freeze({ CARGA: 'CARGA', TITLE: 'TITLE', PLAYING: 'PLAYING', LEVEL_CLEAR: 'LEVEL_CLEAR', GAME_OVER: 'GAME_OVER', VICTORY: 'VICTORY' });
-const CAMARA = Object.freeze({ inclina: 0.93, campo: 0.72, sigue: 5.5, adelanta: 1.1 }), DT_MAX = 0.05, PASO_MAX = 1 / 40, PIXELES = 3.8e6;
+const CAMARA = Object.freeze({ inclina: 0.93, campo: 0.72, sigue: 5.5, adelanta: 1.1 }), DT_MAX = 0.05, PIXELES = 3.8e6;
 // De más bonito a más ligero. Se baja un escalón en cuanto no se llega a 60 cuadros y se vuelve a subir si sobra tiempo.
 const DE_PC = Object.freeze([{ escala: 1, muestras: 4, densidad: 1, brillo: true, cada: 1 }, { escala: 1, muestras: 2, densidad: 1, brillo: true, cada: 1 }, { escala: 0.86, muestras: 2, densidad: 0.9, brillo: true, cada: 1 }, { escala: 0.75, muestras: 2, densidad: 0.7, brillo: true, cada: 1 }, { escala: 0.62, muestras: 2, densidad: 0.5, brillo: true, cada: 2 }, { escala: 0.5, muestras: 2, densidad: 0.3, brillo: false, cada: 3 }]);
 // En un móvil se recortan antes la hierba y las sombras que la nitidez: suele faltar procesador, y ahí bajar píxeles solo afea.
@@ -28,10 +31,10 @@ const DE_MOVIL = Object.freeze([{ escala: 1, muestras: 2, densidad: 1, brillo: t
 const CALIDAD = ['alta', 'media', 'baja'].find((c) => location.search.includes(c)) || (TACTIL ? 'movil' : 'alta'); // ?alta, ?media o ?baja en la dirección
 const PACIENCIA = TACTIL ? 8 : 1, MITAD_DESDE = 3, CERCA = TACTIL ? 0.9 : 1; // un móvil va a 60 como mucho: se prueba a subir con más calma
 const $ = (id) => document.getElementById(id), lienzo = $('lienzo'), encima = $('encima'), c2 = encima.getContext('2d'), gl = crearContexto(lienzo);
-const modelos = crearModelos({ traer: async (n) => ({ default: MODELOS[n] }) }), nombres = Object.keys(MODELOS).filter((n) => n !== 'paneles'), sonido = crearSonido(), fx = crearEfectos(), memoria = crearMemoria();
+const modelos = crearModelos({ traer: async (n) => ({ default: MODELOS[n] }) }), nombres = Object.keys(MODELOS).filter((n) => n !== 'paneles'), sonido = crearSonido(), fx = crearEfectos(); let memoria = null;
 // `propia`: lo guardado en el navegador es de esta partida. `aviso`: el consejo que se enseña ahora. `anunciada`: lo que se dijo de la oleada que llega.
 let propia = false, puesto = -1, aviso = null, avisoFin = 0, calla = {}, anunciada = null, abreFlanco = false, pestana = 'viaje', elegido = -1;
-let estado = ESTADO.CARGA, pausado = false, partida = null, mundo = null, chispa = null, vista = null, cargando = false, t = 0, antes = 0, acabo = 0, escala = TACTIL ? 0.95 : 1, mitad = false, escalon = TACTIL ? 2 : 0, cuadros = 0, W = 1, H = 1, dpr = 1;
+let estado = ESTADO.CARGA, pausado = false, partida = null, mundo = null, chispa = null, vista = null, cargando = false, t = 0, antes = 0, acabo = 0, resto = 0, escala = TACTIL ? 0.95 : 1, mitad = false, escalon = TACTIL ? 2 : 0, cuadros = 0, W = 1, H = 1, dpr = 1;
 const cam = { x: 0, z: 6, dist: 16, tiembla: 0, golpe: 0, giro: 0 }, teclas = new Set(), medidas = { suma: 0, n: 0, fps: 0, lentos: 0 }; let ultimaCamara = null, dibujado = {};
 
 // ------------------------------------------------------------------ tamaño: si el equipo no llega, baja la resolución, nunca la fluidez
@@ -61,7 +64,8 @@ function dibujarCartas() {
   const e = partida.est, caja = $('c-lista'); caja.textContent = ''; $('c-texto').textContent = `Oleada ${e.oleada} superada. La siguiente será un poco más dura.`;
   caja.style.gridTemplateColumns = `repeat(${e.cartas.length},1fr)`; e.cartas.forEach((k, i) => { const b = document.createElement('button'), n = e.mejoras[k] || 0; b.className = 'carta'; b.innerHTML = `<b>${CARTAS[k].nombre}</b><span>${CARTAS[k].texto.replace(' %', '\u00a0%')}</span><small>${n ? `Ya tienes ${n} · ` : ''}${TACTIL ? '' : `tecla ${i + 1}`}</small>`; b.onclick = () => tomarCarta(i); caja.append(b); }); pantallas();
 }
-function tomarCarta(i) { if (!hayCartas() || pausado || !partida.tomar(i)) return; delete escrito.ola; if (!propia) memoria.olvidar(); propia = true; memoria.punto(partida.guardar()); pantallas(); }
+function tomarCarta(i) { if (!hayCartas() || pausado) return; partida.ordenar('CARTA', [i]); partida.atender(); if (hayCartas()) return; delete escrito.ola; apuntarPunto(); pantallas(); }
+function apuntarPunto() { if (!propia) memoria.olvidar(); propia = true; memoria.punto(partida.guardar(), partida.registro); }
 function dibujarHistorial() {
   const L = memoria.historial().slice(-14).reverse(); $('h-lista').innerHTML = L.length ? `<table><tr><th>Día</th><th>Nivel</th><th>Resultado</th><th>Oleada</th><th>Minutos</th><th>Bajas</th><th>Oro sin gastar</th></tr>${L.map((r) => `<tr><td>${new Date(r.dia).toLocaleDateString('es')}</td><td>${TODOS[r.nivel - 1] ? rotulo(TODOS[r.nivel - 1]) : r.nivel} · ${DIFICULTAD[r.dificultad].nombre}</td><td>${r.gana ? '★'.repeat(r.estrellas) : r.sinFin ? 'Sin fin' : 'Derrota'}</td><td>${r.oleada}</td><td>${r.minutos}</td><td>${r.bajas}</td><td>${r.oro}</td></tr>`).join('')}</table>` : '<p class="sub">Aún no hay partidas acabadas. Se apuntan desde esta versión.</p>'; ver('historial', true);
 }
@@ -88,10 +92,10 @@ function dibujarMenu() {
   for (const caja of document.querySelectorAll('[data-dificultad]')) { caja.textContent = ''; for (const [k, d] of Object.entries(DIFICULTAD)) boton(caja, k === dif ? 'si' : '', d.nombre, () => { memoria.elegir(k); dibujarMenu(); }); }
   for (const caja of document.querySelectorAll('[data-niveles]')) { caja.textContent = ''; NIVELES.forEach((n, i) => boton(caja, 'nivel', `<em>NIVEL ${n.id} · ${n.oleadas.length} oleadas</em><b>${n.nombre}</b><span>${n.lema}</span><i>${estrellasDe(memoria.estrellas(i, dif))}</i>${record && i === NIVELES.length - 1 ? `<span>Récord sin fin: ${record}</span>` : ''}`, () => empezar(i))); }
   const q = memoria.pendiente(), b = $('b-continuar'), jugada = estado === ESTADO.PLAYING ? partida : null, suya = jugada ? jugada.est.dificultad : q?.guardado.dificultad;
-  for (const caja of document.querySelectorAll('[data-partida]')) { caja.textContent = ''; caja.parentNode.style.display = suya ? '' : 'none'; if (suya) for (const [k, d] of Object.entries(DIFICULTAD)) boton(caja, k === suya ? 'si' : '', d.nombre, () => { if (jugada) { jugada.cambiarDificultad(k); delete escrito.ola; if (propia) memoria.cambiar(k); hud(); } else memoria.cambiar(k); dibujarMenu(); }); }
+  for (const caja of document.querySelectorAll('[data-partida]')) { caja.textContent = ''; caja.parentNode.style.display = suya ? '' : 'none'; if (suya) for (const [k, d] of Object.entries(DIFICULTAD)) boton(caja, k === suya ? 'si' : '', d.nombre, () => { if (jugada) { jugada.ordenar('DIFICULTAD', [k]); jugada.atender(); delete escrito.ola; if (propia) memoria.cambiar(k); hud(); } else memoria.cambiar(k); dibujarMenu(); }); }
   ver('b-continuar', !!q); b.style.display = q ? '' : 'none'; if (q) { const g = q.guardado; b.textContent = `${q.perdida ? 'Volver a intentarlo' : 'Continuar'}: ${TODOS[g.indice].nombre}, oleada ${g.est.oleada + 1} (${DIFICULTAD[g.dificultad].nombre})`; b.onclick = () => volverA(g, q.perdida); }
 }
-const verRitmo = () => { $('b-ritmo').textContent = `×${String(memoria.ritmo()).replace('.', ',')}`; }, cambiarRitmo = () => { memoria.ponerRitmo(RITMOS[(RITMOS.indexOf(memoria.ritmo()) + 1) % RITMOS.length]); verRitmo(); };
+const verRitmo = () => { $('b-ritmo').textContent = `×${String(memoria.ritmo()).replace('.', ',')}`; }, cambiarRitmo = () => { if (!memoria) return; memoria.ponerRitmo(RITMOS[(RITMOS.indexOf(memoria.ritmo()) + 1) % RITMOS.length]); verRitmo(); };
 const ramasDe = (q) => Object.entries(RAMAS[q.tipo]).filter(([k, r]) => r.nombre && (!r.compra || partida.est.equipo.ramas?.includes(k))), NOMBRE_Q = { METEORO: 'meteoro', TORRETA: 'torreta', CONGELA: 'ventisca' };
 function hud() {
   const e = partida.est, p = partida; for (const q of ['oro', 'comida']) poner('v-' + q, String(Math.floor(e[q] + 1e-6))); poner('v-ritmo', e.ritmo >= 1 ? `+${Math.round(e.ritmo)}/min` : ''); poner('v-gente', `${p.trabajadores.length}/${e.def.topeTrabajadores}${e.cuadrilla ? ` ★${e.cuadrilla}` : ''}`);
@@ -101,7 +105,7 @@ function hud() {
   if (espera && escrito.ola !== e.oleada) { escrito.ola = e.oleada; const a = anunciada = anuncio(p); $('ola').innerHTML = `<h3>PRÓXIMA OLEADA${a.estilo ? ` · <em>${a.estilo}</em>` : ''}</h3>` + a.mutaciones.map((m) => `<p class="n">${m.nombre}<small>${m.texto}</small></p>`).join('') + a.que.map(([tipo, texto, nuevo]) => `<p class="${nuevo && ENEMIGOS[tipo].pista ? 'n' : ''}">${texto}${nuevo && ENEMIGOS[tipo].pista ? `<small>¡Nuevo! ${ENEMIGOS[tipo].pista}</small>` : ''}</p>`).join('') + (a.por ? `<small>${a.por}</small>` : ''); } ver('ola', espera);
   const r = p.regla, cielo = r.nombre && e.def.regla !== 'CALMA' ? `<span class="regla">${r.nombre}${r.tormenta && !espera ? ` · apagón en ${Math.max(0, Math.ceil(e.cielo))} s` : ''}</span>` : ''; const efectos = cielo + ['RAYO', 'BOTAS', 'FESTIN'].filter((k) => e[k.toLowerCase()] > 0).map((k) => `<span>${PODER[k]?.nombre || 'Festín'} · ${Math.ceil(e[k.toLowerCase()])} s</span>`).join(''); if (escrito.efectos !== efectos) { escrito.efectos = efectos; $('efectos').innerHTML = efectos; }
   for (const [id, tecla, nombre, queda, tope] of [['pulso', 'E', 'pulso', e.pulso, e.pulsoMax], ['meteoro', 'Q', NOMBRE_Q[e.equipo.q], e.meteoro, e.meteoroMax]]) { const carga = Math.ceil(queda * 10); if (escrito[id] === carga) continue; escrito[id] = carga; const b = $('b-' + id); b.style.setProperty('--k', 1 - queda / tope); b.classList.toggle('lista', !carga); $('v-' + id).innerHTML = carga ? String(Math.ceil(queda)) : TACTIL ? `<small>${nombre}</small>` : `${tecla}<small>${nombre}</small>`; } ver('b-meteoro', p.castillo.nivel > 0);
-  const el = e.eligiendo >= 0 ? p.pads[e.eligiendo] : null; ver('ramas', !!el); if (escrito.rama !== (el ? el.id : -1)) { escrito.rama = el ? el.id : -1; const caja = $('ramas'); caja.textContent = ''; document.body.classList.toggle('muchas', !!el && ramasDe(el).length > 3); if (el) ramasDe(el).forEach(([k, r], i) => { const b = document.createElement('button'); b.className = 'rama'; b.innerHTML = `<b>${TACTIL ? '' : `${i + 1} · `}${r.nombre}</b>${r.texto}${r.bueno ? `<u>Fuerte: ${r.bueno}</u><s>Floja: ${r.malo}</s>` : ''}`; alTocar(b, () => p.elegirRama(el.id, k)); caja.append(b); }); }
+  const el = e.eligiendo >= 0 ? p.pads[e.eligiendo] : null; ver('ramas', !!el); if (escrito.rama !== (el ? el.id : -1)) { escrito.rama = el ? el.id : -1; const caja = $('ramas'); caja.textContent = ''; document.body.classList.toggle('muchas', !!el && ramasDe(el).length > 3); if (el) ramasDe(el).forEach(([k, r], i) => { const b = document.createElement('button'); b.className = 'rama'; b.innerHTML = `<b>${TACTIL ? '' : `${i + 1} · `}${r.nombre}</b>${r.texto}${r.bueno ? `<u>Fuerte: ${r.bueno}</u><s>Floja: ${r.malo}</s>` : ''}`; alTocar(b, () => p.ordenar('RAMA', [el.id, k])); caja.append(b); }); }
   elegirAviso(); ver('pista', !!aviso && !el); if (aviso) poner('pista', sinTeclas(aviso.texto)); if (medidas.fps) poner('fps', `${Math.round(medidas.fps)} FPS · calidad ${ESCALONES.length - escalon}/${ESCALONES.length}`);
 }
 /** Primero los pasos iniciales; luego, un consejo cada vez, que se va al cumplirse y tarda en repetirse. */
@@ -111,10 +115,14 @@ function elegirAviso() {
   aviso = consejo(partida, (id) => t >= (calla[id] || 0)); if (aviso) { const roba = aviso.id === 'roban'; avisoFin = t + (roba ? 3 : 8); calla[aviso.id] = t + (roba ? 3 : 55); }
 }
 
+/** Si el navegador no deja guardar, se dice y se ofrece llevarse una copia. */
+function avisarGuardado(modo) { ver('sin-disco', modo !== MODO.DISCO); $('sd-texto').textContent = modo === MODO.LLENO ? 'El navegador se quedó sin sitio: lo que juegues ahora puede perderse.' : 'Este navegador no deja guardar: al cerrar se perderá lo que juegues.'; }
+function bajarCopia() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([memoria.almacen.exportar(memoria.quien())], { type: 'application/json' })); a.download = `refugio-estelar-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+
 // ------------------------------------------------------------------ estados
 async function preparar(i, guardado = null) {
   const def = TODOS[i]; partida = null; fx.limpiar(); if (puesto !== i) { const mapa = mapaDe(def); await mundo.poner(mapa); vista.preparar(def, mapa); puesto = i; }
-  partida = crearPartida(i, { semilla: Math.floor(Math.random() * 1e6), dificultad: memoria.dificultad(), guardado, equipo: memoria.equipo() }); propia = !!guardado; aviso = anunciada = null; calla = {}; abreFlanco = false; acabo = 0; Object.assign(cam, { x: partida.jugador.x, z: partida.jugador.z, dist: def.zoom, tiembla: 0, golpe: 0 }); for (const k of Object.keys(escrito)) delete escrito[k];
+  partida = crearPartida(i, { semilla: Math.floor(Math.random() * 1e6), dificultad: memoria.dificultad(), guardado, equipo: memoria.equipo(), registro: guardado ? memoria.registro() : [] }); resto = 0; propia = !!guardado; aviso = anunciada = null; calla = {}; abreFlanco = false; acabo = 0; Object.assign(cam, { x: partida.jugador.x, z: partida.jugador.z, dist: def.zoom, tiembla: 0, golpe: 0 }); for (const k of Object.keys(escrito)) delete escrito[k];
 }
 async function empezar(i, guardado = null) {
   if (cargando || !mundo) return; aPantallaCompleta(); sonido.despertar(); cargando = true; pausado = false; $('carga-texto').textContent = `${rotulo(TODOS[i])}: ${TODOS[i].nombre}`; pantallas(); await new Promise((r) => setTimeout(r, 30));
@@ -136,21 +144,22 @@ function terminar(gana) {
   const caja = $('f-acciones'); caja.textContent = ''; const boton = (texto, clase, f) => { const b = document.createElement('button'); b.className = clase; b.textContent = texto; b.onclick = f; caja.append(b); };
   if (gana && !ultimo) boton('Siguiente nivel', 'grande', () => empezar(e.indice + 1));
   if (puntos.length) { const a = puntos[puntos.length - 1], b = puntos[puntos.length - 3]; boton(`Desde la oleada ${a.est.oleada + 1}`, 'grande', () => volverA(a, true)); if (b) boton(`Desde la oleada ${b.est.oleada + 1}`, 'grande', () => volverA(b, true)); }
-  if (gana && e.indice < PRIMERO) boton('Modo sin fin', ultimo ? 'grande' : 'otro', () => { partida.seguirSinFin(); estado = ESTADO.PLAYING; acabo = 0; delete escrito.ola; sonido.musica('TALLER', 0.45); dibujarCartas(); });
+  if (gana && e.indice < PRIMERO) boton('Modo sin fin', ultimo ? 'grande' : 'otro', () => { partida.ordenar('SIN_FIN'); partida.atender(); estado = ESTADO.PLAYING; acabo = 0; delete escrito.ola; sonido.musica('TALLER', 0.45); dibujarCartas(); });
   boton(gana ? 'Rejugar' : 'Empezar de nuevo', gana || puntos.length ? 'otro' : 'grande', () => empezar(e.indice)); if (e.def.viaje) boton('Taller', 'otro', async () => { pestana = 'taller'; await aInicio(); }); boton('Inicio', 'otro', aInicio); sonido.musica(gana ? 'VICTORIA' : 'SILENCIO', 0.7); pantallas();
 }
 
 // ------------------------------------------------------------------ entrada
 const palanca = crearPalanca(lienzo, $('palanca')), DIR = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 addEventListener('keydown', (ev) => {
-  sonido.despertar(); if (DIR[ev.code]) { teclas.add(ev.code); ev.preventDefault(); return; } if (ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return; const num = /^(Digit|Numpad)([1-5])$/.exec(ev.code); if (num && estado === ESTADO.PLAYING && !pausado && partida) { const i = num[2] - 1; if (hayCartas()) tomarCarta(i); else if (partida.est.eligiendo >= 0) { const q = partida.pads[partida.est.eligiendo]; if (ramasDe(q)[i]) partida.elegirRama(q.id, ramasDe(q)[i][0]); } return; }
-  if (ev.code === 'KeyP' || ev.code === 'Escape') pausar(); else if (ev.code === 'KeyV') cambiarRitmo(); else if (ev.code === 'KeyM') { sonido.alternar(); dibujarSonido(); } else if (ev.code === 'KeyR' && partida && estado !== ESTADO.TITLE && estado !== ESTADO.CARGA) { if (pausado) pausar(false); empezar(partida.est.indice); } else if (ev.code === 'Space' && estado === ESTADO.PLAYING && !pausado) { partida?.adelantar(); ev.preventDefault(); } else if (ev.code === 'KeyE' && estado === ESTADO.PLAYING && !pausado && !hayCartas()) partida?.pulso(); else if (ev.code === 'KeyQ' && estado === ESTADO.PLAYING && !pausado && !hayCartas()) partida?.meteoro();
+  sonido.despertar(); if (DIR[ev.code]) { teclas.add(ev.code); ev.preventDefault(); return; } if (ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return; const num = /^(Digit|Numpad)([1-5])$/.exec(ev.code); if (num && estado === ESTADO.PLAYING && !pausado && partida) { const i = num[2] - 1; if (hayCartas()) tomarCarta(i); else if (partida.est.eligiendo >= 0) { const q = partida.pads[partida.est.eligiendo]; if (ramasDe(q)[i]) partida.ordenar('RAMA', [q.id, ramasDe(q)[i][0]]); } return; }
+  if (ev.code === 'KeyP' || ev.code === 'Escape') pausar(); else if (ev.code === 'KeyV') cambiarRitmo(); else if (ev.code === 'KeyM') { sonido.alternar(); dibujarSonido(); } else if (ev.code === 'KeyR' && partida && estado !== ESTADO.TITLE && estado !== ESTADO.CARGA) { if (pausado) pausar(false); empezar(partida.est.indice); } else if (ev.code === 'Space' && estado === ESTADO.PLAYING && !pausado) { pedir('ADELANTA'); ev.preventDefault(); } else if (ev.code === 'KeyE' && estado === ESTADO.PLAYING && !pausado && !hayCartas()) pedir('PULSO'); else if (ev.code === 'KeyQ' && estado === ESTADO.PLAYING && !pausado && !hayCartas()) pedir('HABILIDAD');
 });
 addEventListener('keyup', (ev) => teclas.delete(ev.code)); addEventListener('blur', () => { teclas.clear(); palanca.soltar(); pausar(true); }); for (const e of ['pointerdown', 'pointerup']) addEventListener(e, () => sonido.despertar()); // con el dedo, el sonido solo se puede abrir al levantarlo
 document.addEventListener('fullscreenchange', () => { if (TACTIL && !document.fullscreenElement) pausar(true); }); if (TACTIL) { document.body.classList.add('tactil'); addEventListener('contextmenu', (ev) => ev.preventDefault()); } $('b-gira').onclick = aPantallaCompleta;
  document.addEventListener('visibilitychange', () => { if (document.hidden) { teclas.clear(); pausar(true); } });
 prepararInstalacion(() => ver('b-instalar', sePuedeInstalar())); ver('b-instalar', sePuedeInstalar()); $('b-instalar').onclick = async () => { const L = await instalar(); if (!L) return; $('pasos-lista').innerHTML = L.map((s) => `<li>${s}</li>`).join(''); ver('pasos', true); }; $('b-pasos').onclick = () => ver('pasos', false);
-alTocar($('b-pausa'), () => pausar()); $('b-seguir').onclick = () => { aPantallaCompleta(); pausar(false); }; $('b-reiniciar').onclick = () => { pausar(false); empezar(partida.est.indice); }; alTocar($('b-sonido'), () => { sonido.alternar(); dibujarSonido(); }); alTocar($('b-ritmo'), cambiarRitmo); verRitmo(); $('b-inicio').onclick = aInicio; $('b-historial').onclick = dibujarHistorial; $('b-cerrar').onclick = () => ver('historial', false); alTocar($('b-meteoro'), () => partida?.meteoro()); alTocar($('b-pulso'), () => partida?.pulso()); alTocar($('siguiente'), () => partida?.adelantar());
+alTocar($('b-pausa'), () => pausar()); $('b-seguir').onclick = () => { aPantallaCompleta(); pausar(false); }; $('b-reiniciar').onclick = () => { pausar(false); empezar(partida.est.indice); }; alTocar($('b-sonido'), () => { sonido.alternar(); dibujarSonido(); }); alTocar($('b-ritmo'), cambiarRitmo); $('b-inicio').onclick = aInicio; $('b-historial').onclick = dibujarHistorial; $('b-copia').onclick = bajarCopia; $('b-cerrar').onclick = () => ver('historial', false); alTocar($('b-meteoro'), () => pedir('HABILIDAD')); alTocar($('b-pulso'), () => pedir('PULSO')); alTocar($('siguiente'), () => pedir('ADELANTA'));
+const pedir = (tipo, datos) => partida?.ordenar(tipo, datos);
 const mando = () => { if (palanca.activa()) return { x: palanca.x(), z: palanca.z() }; let x = 0, z = 0; for (const k of teclas) { x += DIR[k][0]; z += DIR[k][1]; } return { x: Math.sign(x), z: Math.sign(z), ...(window.__mando || {}) }; };
 
 // ------------------------------------------------------------------ lo que pasa, visto y oído
@@ -187,7 +196,7 @@ const OIR = {
   APAGON: (a) => { sonido.efecto('GRIETA', 0.9); sonido.efecto('AVERIA', 0.6); temblar(0.35); for (const p of partida.pads) if (p.tipo === TIPO.TORRE && p.nivel) fx.luz('halo', p.ex, 1.4, p.ez, [0.6, 0.5, 1], 2.2, 0.4); fx.numero(partida.jugador.x, 2.4, partida.jugador.z, `¡Apagón! ${String(a.dura).replace('.', ',')} s`, { color: '#d9c9ff', tam: 32, sube: 0.7 }); },
   EMPUJON: () => { sonido.efecto('GOLPE', 0.6); temblar(0.3); cam.golpe = 0.4; },
   OLEADA: (a) => { sonido.efecto('CUERNO', 0.9); cartel(a.ultima ? '¡Oleada final!' : `Oleada ${a.n}`, anunciada?.n === a.n ? [...anunciada.mutaciones.map((m) => m.nombre), anunciada.estilo, anunciada.por].filter(Boolean).join(' · ') : ''); sonido.musica('TENSION', a.ultima ? 0.9 : Math.min(0.85, 0.45 + a.n * 0.06)); },
-  FIN_OLEADA: (a) => { sonido.efecto('ACORDE_ASCENDENTE', 0.8); if (abreFlanco) sonido.efecto('ALARMA', 0.6); cartel(`¡Oleada ${a.n} superada!`, abreFlanco ? 'Se abre otro camino: ahora vienen también por la izquierda' : ''); abreFlanco = false; if (partida.est.fase === FASE.ESPERA) { if (!propia) memoria.olvidar(); propia = true; memoria.punto(partida.guardar()); if (hayCartas()) dibujarCartas(); } sonido.musica('TALLER', 0.5); chispa.reir(); }, GANA_NIVEL: () => { sonido.efecto('CORO', 1); cartel('¡Lo lograste!'); chispa.reir(); acabo = 2.6; }, PIERDE: (a) => { sonido.efecto('EXPLOSION', 1); const c = partida.castillo; fx.luz('fuego', c.x, 1.2, c.z, NARANJA, 4, 1.2); fx.estallar(c.x, 1, c.z, [[0.9, 0.9, 0.95], CIAN, NARANJA], 80, { fuerza: 8, sube: 8, tam: 0.3, dura: 1.6 }); temblar(1); acabo = 2.0; },
+  FIN_OLEADA: (a) => { sonido.efecto('ACORDE_ASCENDENTE', 0.8); if (abreFlanco) sonido.efecto('ALARMA', 0.6); cartel(`¡Oleada ${a.n} superada!`, abreFlanco ? 'Se abre otro camino: ahora vienen también por la izquierda' : ''); abreFlanco = false; if (partida.est.fase === FASE.ESPERA) { apuntarPunto(); if (hayCartas()) dibujarCartas(); } sonido.musica('TALLER', 0.5); chispa.reir(); }, GANA_NIVEL: () => { sonido.efecto('CORO', 1); cartel('¡Lo lograste!'); chispa.reir(); acabo = 2.6; }, PIERDE: (a) => { sonido.efecto('EXPLOSION', 1); const c = partida.castillo; fx.luz('fuego', c.x, 1.2, c.z, NARANJA, 4, 1.2); fx.estallar(c.x, 1, c.z, [[0.9, 0.9, 0.95], CIAN, NARANJA], 80, { fuerza: 8, sube: 8, tam: 0.3, dura: 1.6 }); temblar(1); acabo = 2.0; },
 };
 
 // ------------------------------------------------------------------ cuadro
@@ -237,16 +246,29 @@ function rotular({ vp }) {
     c.save(); c.translate(x, y); c.fillStyle = color; c.strokeStyle = '#1b1238'; c.lineWidth = 4; c.rotate(ang); c.beginPath(); c.moveTo(r * 1.65, 0); c.arc(0, 0, r, 0.62, Math.PI * 2 - 0.62); c.closePath(); c.stroke(); c.fill(); c.rotate(-ang); if (marca) letrero(c, marca, 0, 1, 24 * u, '#fff'); c.restore();
   }
 }
+const enJuego = () => partida.est.fase === FASE.ESPERA || partida.est.fase === FASE.OLEADA;
+/** La simulación va a pasos iguales, vaya como vaya la pantalla; el ritmo cambia cuántos se dan, no lo que duran. */
+function simular(dt) {
+  const ritmo = memoria.ritmo(); if (Math.round(partida.est.prisa * 10) !== Math.round(ritmo * 10)) pedir('PRISA', [Math.round(ritmo * 10)]);
+  for (resto += dt * ritmo; resto >= PASO; resto -= PASO) { if (hayCartas() || !enJuego()) { resto = 0; break; } const q = cuantizar(mando()), m = partida.mandos[0]; if (Math.round(m.x * 16) !== q[0] || Math.round(m.z * 16) !== q[1]) pedir('MUEVE', q); recordar(); partida.dar(); }
+}
+const ANTES = Symbol('dónde estaba'), moviles = function* () { for (const L of [partida.jugadores, partida.trabajadores, partida.enemigos, partida.tiros, partida.sueltos]) yield* L; };
+const recordar = () => { for (const q of moviles()) { const a = q[ANTES] ||= {}; a.x = q.x; a.y = q.y; a.z = q.z; } };
+/** Pinta entre el paso anterior y el último, para que a 60, 90 o 120 cuadros se vea igual de suave. Devuelve cómo deshacerlo. */
+function entreMedias(k) {
+  const L = []; for (const q of moviles()) { const a = q[ANTES]; if (!a || Math.abs(q.x - a.x) + Math.abs(q.z - a.z) > 2) continue; L.push([q, q.x, q.y, q.z]); q.x = a.x + (q.x - a.x) * k; q.z = a.z + (q.z - a.z) * k; if (q.y != null) q.y = a.y + (q.y - a.y) * k; }
+  return () => { for (const [q, x, y, z] of L) { q.x = x; q.z = z; if (y != null) q.y = y; } };
+}
 function cuadro(ahora) {
   requestAnimationFrame(cuadro); if (mitad && ahora - antes < 30) return; const real = antes ? ahora - antes : 16; antes = ahora; if (!partida || cargando || document.hidden || !document.hasFocus() && cuadros > 90 && !window.__prueba || (pausado && estado === ESTADO.PLAYING)) return; if (real < 1500) vigilar(real);
   const dt = Math.min(real / 1000, DT_MAX), jugando = estado === ESTADO.PLAYING && !hayCartas(); t += dt;
-  if (estado === ESTADO.PLAYING) { const ritmo = memoria.ritmo(), veces = Math.ceil(dt * ritmo / PASO_MAX), m = { ...mando(), ritmo }; for (let i = 0; jugando && i < veces && (partida.est.fase === FASE.ESPERA || partida.est.fase === FASE.OLEADA); i++) partida.avanzar(dt * ritmo / veces, m); if (acabo > 0) partida.jugador.anda *= 0.9; for (const a of partida.avisos.splice(0)) OIR[a.tipo]?.(a); hud(); if (acabo > 0 && (acabo -= dt) <= 0) { acabo = 0; terminar(partida.est.fase === FASE.GANADO); } }
-  fx.avanzar(dt); pintar(dt);
+  if (estado === ESTADO.PLAYING) { if (jugando && enJuego()) simular(dt); if (acabo > 0) partida.jugador.anda *= 0.9; for (const a of partida.avisos.splice(0)) OIR[a.tipo]?.(a); hud(); if (acabo > 0 && (acabo -= dt) <= 0) { acabo = 0; terminar(partida.est.fase === FASE.GANADO); } }
+  fx.avanzar(dt); const k = resto / PASO, devolver = estado === ESTADO.PLAYING && jugando && enJuego() ? entreMedias(k) : null; pintar(dt); devolver?.();
 }
 (async () => {
-  medir(); dibujarSonido(); const barra = $('barra').firstElementChild;
+  medir(); dibujarSonido(); const barra = $('barra').firstElementChild; const almacen = await abrirAlmacen({ alFallar: avisarGuardado }); memoria = crearMemoria(almacen); avisarGuardado(almacen.modo()); verRitmo();
   try { mundo = await crearMundo(gl, modelos, nombres, { calidad: CALIDAD, otras: [FUENTES_CHISPA], alAvanzar: (k) => { barra.style.transform = `scaleX(${k})`; } }); chispa = crearChispa(gl); vista = crearVista(modelos); medir(); await preparar(memoria.siguiente()); } catch (e) { $('carga-texto').textContent = 'No se pudo arrancar: ' + e.message.slice(0, 300); throw e; }
   lienzo.addEventListener('webglcontextlost', (e) => { e.preventDefault(); location.reload(); }); estado = ESTADO.TITLE; pantallas(); requestAnimationFrame(cuadro);
 })();
 // Para las pruebas automáticas y para curiosear desde la consola.
-window.juego = { get mundo() { return mundo; }, empezar, pausar, pintar, ver: () => ({ estado, pausado, fps: medidas.fps, escala, escalon, mitad, dibujado, lienzo: [lienzo.width, lienzo.height], est: partida && { ...partida.est, def: undefined }, jugador: partida?.jugador, trabajadores: partida?.trabajadores.length, enemigos: partida?.enemigos.length }), get partida() { return partida; }, get camara() { return ultimaCamara; } };
+window.juego = { get memoria() { return memoria; }, grabar: () => grabar(partida), get mundo() { return mundo; }, empezar, pausar, pintar, ver: () => ({ estado, pausado, fps: medidas.fps, escala, escalon, mitad, dibujado, lienzo: [lienzo.width, lienzo.height], est: partida && { ...partida.est, def: undefined }, jugador: partida?.jugador, trabajadores: partida?.trabajadores.length, enemigos: partida?.enemigos.length }), get partida() { return partida; }, get camara() { return ultimaCamara; } };

@@ -177,10 +177,10 @@ Orden sugerido de commits. Marcar cada casilla al pasar su prueba, con el identi
 
 **Depende de F00**. Conservar la ruta de simulación v1 para guardados anteriores.
 
-- [ ] **01.1** Definir la partida por versión, nivel estable, semilla, dificultad, equipo, modo y ritmo. Crear generadores independientes y serializables. Probar que cambiar una partícula o abrir un menú no altera las cartas.
-- [ ] **01.2** Sustituir el tiempo variable de la nueva simulación por pasos fijos. Convertir mover, pagar, pulso, habilidad, rama, carta, adelanto y cambio de ritmo en órdenes con secuencia. Revisar el tiempo de construcción que hoy depende del ritmo.
-- [ ] **01.3** Introducir captura completa v2, lector v1, repositorio local y migración recuperable descritos arriba. Restaurar el equipo y la definición de nivel originales. Probar cierre durante guardado, cuota llena, documento corrupto y segunda migración.
-- [ ] **01.4** Grabar y reproducir órdenes. Comparar posición, recursos, enemigos, estado de azar y desenlace a 30, 60 y 120 Hz de presentación y en simulación sin gráficos. Cubrir el caso de la semilla 21, un pago parcial y un proyectil en vuelo.
+- [x] **01.1** Definir la partida por versión, nivel estable, semilla, dificultad, equipo, modo y ritmo. Crear generadores independientes y serializables. Probar que cambiar una partícula o abrir un menú no altera las cartas.
+- [x] **01.2** Sustituir el tiempo variable de la nueva simulación por pasos fijos. Convertir mover, pagar, pulso, habilidad, rama, carta, adelanto y cambio de ritmo en órdenes con secuencia. Revisar el tiempo de construcción que hoy depende del ritmo.
+- [x] **01.3** Introducir captura completa v2, lector v1, repositorio local y migración recuperable descritos arriba. Restaurar el equipo y la definición de nivel originales. Probar cierre durante guardado, cuota llena, documento corrupto y segunda migración.
+- [x] **01.4** Grabar y reproducir órdenes. Comparar posición, recursos, enemigos, estado de azar y desenlace a 30, 60 y 120 Hz de presentación y en simulación sin gráficos. Cubrir el caso de la semilla 21, un pago parcial y un proyectil en vuelo.
 
 **Salida** · Misma secuencia de estados relevantes con y sin pausa, cierre y reanudación. El usuario conserva progreso y controles. Las medidas de fluidez se evalúan aparte.
 
@@ -450,5 +450,6 @@ Actualizar este bloque en el mismo commit de cada tarea. Para evitar perder trab
 | 2026-12-28 | Documento inicial. Implementación pendiente | Base `3d535f0`. Análisis de grupos en 100 semillas por nivel y divergencia de restauración v1 con semilla 21. Durante la redacción aparecieron cambios ajenos en `juego/pagina.html`, `index.html` y `herramientas/probar-nube.mjs`. | Revisar el árbol actual y comenzar 00.1. No sobrescribir trabajo concurrente. |
 | 2026-12-28 | Documento completo. F00–F15 pendientes | En `da5d7be` ya figuran los cambios del marco web y un análisis competitivo complementario. Se recogieron sus alternativas al inicio de esta guía. | Comenzar por 00.1. Primera entrega jugable al completar F02. |
 | 2026-12-28 | F00 cerrada | [EVIDENCIA.md](EVIDENCIA.md), etiqueta `version-1`, `aperturas.mjs`, `ejemplos/v1.json` | 01.1 |
+| 2026-12-28 | F01 cerrada | [EVIDENCIA.md](EVIDENCIA.md), `probar-nucleo.mjs`, `probar-guardado.mjs` | 02.1 |
 
 **Formato para nuevas entradas** · Fecha, tarea, revisión de referencia, archivos de evidencia, pruebas ejecutadas y resultado, decisión de equilibrio, trabajo pendiente y siguiente tarea exacta. Mantener las casillas pendientes hasta haber verificado la entrega correspondiente.
