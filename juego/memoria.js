@@ -1,4 +1,5 @@
 // SaveSystem: perfiles, estrellas, récords, historial y la partida en curso. Lo de antes (localStorage) se trae una vez y no se toca.
+import { ORDEN_DIFICULTAD } from './niveles.js';
 import { CRISTALES, premio, PRIMERO, TALLER, TODOS } from './viaje.js';
 import { CATALOGO, FARO, precioDe } from './tesoro.js';
 import { APARATO, HEREDADO, nuevoId } from './almacen.js';
@@ -61,7 +62,7 @@ export function crearMemoria(almacen) {
     /** Un punto al que volver, al acabar cada oleada. Aguanta un corte de luz: se sigue desde ahí. */
     punto(p, registro = []) { partida = { v: p.v, perdida: false, puntos: [...(partida?.puntos || []).filter((q) => q.est.oleada < p.est.oleada), p].slice(-PUNTOS_MAX), registro }; apuntarPartida(); },
     /** Pasa la partida guardada a otra dificultad. */
-    cambiar(d) { if (!partida) return; for (const q of partida.puntos) { q.est.menor ??= q.dificultad; if (['NORMAL', 'DIFICIL', 'PESADILLA'].indexOf(d) < ['NORMAL', 'DIFICIL', 'PESADILLA'].indexOf(q.est.menor)) q.est.menor = d; q.dificultad = q.est.dificultad = d; } apuntarPartida(); },
+    cambiar(d) { if (!partida) return; for (const q of partida.puntos) { q.est.menor ??= q.dificultad; if (ORDEN_DIFICULTAD.indexOf(d) < ORDEN_DIFICULTAD.indexOf(q.est.menor)) q.est.menor = d; q.dificultad = q.est.dificultad = d; } apuntarPartida(); },
     olvidar() { partida = null; apuntarPartida(); }, perder() { if (partida) { partida.perdida = true; apuntarPartida(); } },
     /** La partida a medias, si hay: { guardado, perdida }. */
     pendiente: () => partida && { guardado: partida.puntos[partida.puntos.length - 1], perdida: partida.perdida }, puntos: () => partida?.puntos || [], registro: () => partida?.registro || [],

@@ -1,5 +1,5 @@
 // El hogar de Chispa: monumentos, museo, mascotas y trajes. Todo sale de lo que ya se ha jugado y nada de esto cambia una partida.
-import { ENEMIGOS } from './niveles.js';
+import { ENEMIGOS, ORDEN_DIFICULTAD } from './niveles.js';
 import { PRIMERO, TODOS, ZONAS } from './viaje.js';
 import { CONSEJO_JEFE } from './jefes.js';
 import { FARO, precioDe, TRAJES_TIENDA } from './tesoro.js';
@@ -15,7 +15,7 @@ export const TRAJES = Object.freeze({
 });
 /** Lo que se sabe del recorrido de un perfil. */
 export function recorrido(memoria) {
-  const L = memoria.historial(), H = memoria.hogar(), D = ['NORMAL', 'DIFICIL', 'PESADILLA'], ganados = [], monumentos = []; let estrellas = 0; TODOS.forEach((d, i) => { const n = D.map((k) => memoria.estrellas(i, k)); estrellas += n.reduce((a, b) => a + b, 0); if (i >= PRIMERO && memoria.ganado(i)) ganados.push(i); if (d.pico && memoria.ganado(i)) monumentos.push({ icono: '👑', nombre: d.nombre, texto: `Pico de ${ZONAS[(d.viaje - 1) / 5 | 0][0]}` }); if (n[2] >= 1) monumentos.push({ icono: '🔥', nombre: d.nombre, texto: 'Ganado en Pesadilla' }); if (D.every((_, q) => n[q] === 3)) monumentos.push({ icono: '💎', nombre: d.nombre, texto: 'Tres estrellas en las tres dificultades' }); });
+  const L = memoria.historial(), H = memoria.hogar(), D = ORDEN_DIFICULTAD, ganados = [], monumentos = []; let estrellas = 0; TODOS.forEach((d, i) => { const n = D.map((k) => memoria.estrellas(i, k)); estrellas += n.reduce((a, b) => a + b, 0); if (i >= PRIMERO && memoria.ganado(i)) ganados.push(i); if (d.pico && memoria.ganado(i)) monumentos.push({ icono: '👑', nombre: d.nombre, texto: `Pico de ${ZONAS[(d.viaje - 1) / 5 | 0][0]}` }); if (n[2] >= 1) monumentos.push({ icono: '🔥', nombre: d.nombre, texto: 'Ganado en Pesadilla' }); if (n[3] >= 1) monumentos.push({ icono: '👹', nombre: d.nombre, texto: 'Ganado en Infierno' }); /* Las tres de siempre: Infierno tiene su propio monumento. */ if (n.slice(0, 3).every((e) => e === 3)) monumentos.push({ icono: '💎', nombre: d.nombre, texto: 'Tres estrellas en Normal, Difícil y Pesadilla' }); });
   const jefes = Object.keys(ENEMIGOS).filter((t) => ENEMIGOS[t].jefe && H.vistos[t]?.caidos), rescates = L.filter((r) => r.rescate && r.gana).length, sinFin = Math.max(0, ...D.map((k) => memoria.record(k))); if (rescates) monumentos.push({ icono: '🛟', nombre: 'Segunda oportunidad', texto: `${rescates} ${rescates === 1 ? 'derrota rescatada' : 'derrotas rescatadas'}` }); if (H.limite) monumentos.push({ icono: '💗', nombre: 'Por los pelos', texto: `${H.limite} ${H.limite === 1 ? 'victoria' : 'victorias'} con el refugio por debajo del 15 %` }); if (sinFin >= 10) monumentos.push({ icono: '♾️', nombre: 'Sin fin', texto: `${sinFin} oleadas aguantadas` });
   return { ganados: ganados.length, estrellas, jefes: jefes.length, rescates, sinFin, trono: memoria.ganado(PRIMERO + 19), monumentos, vistos: H.vistos, compras: new Set(Object.keys(TRAJES_TIENDA).filter((k) => memoria.tiene(k))), pisos: memoria.pisos(), nivel: Math.min(6, Math.floor(ganados.length / 4) + 1) };
 }

@@ -245,3 +245,24 @@ Pedido: «1,5 segundos penaliza mucho» y «algunos trabajadores siguen quedánd
 ## Ranking por internet (28-12-2026)
 
 Usuario sin correo ni contraseña, con código privado para entrar en otro aparato. Las victorias se encolan y se envían al haber conexión; el servicio vuelve a jugar cada una antes de puntuarla. Rechazos probados: puntos inflados, partida recortada, copia de la de otra persona, nombre reservado. Pruebas: `probar-ranking.mjs` (servicio) y `probar-ranking-juego.mjs` (en Chrome, sin conexión y al volver). Encendido en Render y Neon el mismo día: [RANKING-EN-LINEA.md](RANKING-EN-LINEA.md).
+
+## Dureza después de la espera corta, e Infierno (28-12-2026)
+
+Pedido: con 0,6 s, Pesadilla se pasaba fácilmente; y una dificultad nueva que casi nadie gane. Piloto, viaje completo (`calibrar.mjs 0 <partidas por nivel> <DIFICULTAD>`):
+
+| Victorias del piloto | Con 1,5 s | Con 0,6 s | Ahora |
+|---|---|---|---|
+| Normal | 73 % (720) | 80 % (720) | 77 % (480, antes de suavizar los niveles de jefe) |
+| Difícil | sin medir | sin medir | 56 % (480) |
+| Pesadilla | 47 % (480) | 57 % (480) | 38 % (480) |
+| Infierno | no existía | no existía | 15 % (600) |
+
+- **Base**: más vida para la tropa (Normal +7 %, Difícil +13 %, Pesadilla +22 %, Infierno +50 % y un ajuste propio por nivel).
+- **Racha**: cada oleada que acaba sin que toquen el refugio hace la siguiente más dura (Difícil +5 % hasta +30 %, Pesadilla +10 % hasta +70 %, Infierno +12 % hasta +120 %). Si lo tocan, baja a la mitad. Se ve en el panel. Crítica recibida: puede compensar dejarse pegar.
+- **Niveles de jefe** (múltiplos de 5): la subida va a la mitad. Con ella entera, el nivel 5 en Pesadilla pasó del 20 % al 0 % (60 partidas cada vez).
+- **Infierno**: además, la IA enemiga cambia hasta el 70 % de una oleada para responder a tu defensa (50 % en Pesadilla). En los doce niveles de jefe el piloto gana entre el 4 % y el 18 % (50 partidas por nivel), y todos los demás tienen alguna victoria medida: difícil, pero posible sin pagar ni usar el Taller. El piloto no juega como una persona.
+- Cuelga de `crea.afinado = 2`: partidas guardadas, repeticiones y retos anteriores no cambian. Constantes en `APRIETO` (`juego/niveles.js`) e `INFIERNO` (`juego/viaje.js`). El servicio lo admite desde la migración 007.
+
+## Disfraces de jefe (28-12-2026)
+
+`node herramientas/construir.mjs familia` hace una versión particular con jefes, estandartes, frases y color de marea propios, leídos de la carpeta `familia/` (fuera del repositorio). Solo cambia el aspecto y los textos: las reglas y las repeticiones son las mismas. La versión pública lleva la lista vacía.

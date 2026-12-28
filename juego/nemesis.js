@@ -3,7 +3,7 @@
 import * as MT from '../motor/comun/mates.js';
 import { ENEMIGOS, TIPO } from './niveles.js';
 import { CIVILIZACIONES } from './civilizaciones.js';
-export const NEMESIS = Object.freeze({ parte: { NORMAL: 0.3, DIFICIL: 0.4, PESADILLA: 0.5 }, final: 0.6, situacion: 0.9, memoria: 1.1, curiosa: 0.35, azar: 0.15, repite: 0.6, recuerda: 6, estudia: 40, sabeMax: 14, tandaS: 9 });
+export const NEMESIS = Object.freeze({ parte: { NORMAL: 0.3, DIFICIL: 0.4, PESADILLA: 0.5, INFIERNO: 0.7 }, final: 0.6, situacion: 0.9, memoria: 1.1, curiosa: 0.35, azar: 0.15, repite: 0.6, recuerda: 6, estudia: 40, sabeMax: 14, tandaS: 9 });
 /** `mira`: de 0 a 1, cuánto pide la situación esa táctica. `manda`: la unidad que trae, o cómo recoloca a la tropa. */
 export const TACTICAS = Object.freeze({
   FLANCO: { nombre: 'Flanqueo', icono: '↪️', rutas: 2, haz: 'Refuerza el camino más flojo', dice: 'Por ahí no me esperabas', mira: (o) => 1 - o.floja, manda: 'FLANCO' },

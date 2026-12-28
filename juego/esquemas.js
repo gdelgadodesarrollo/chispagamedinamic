@@ -10,7 +10,7 @@ export function valida(e, v, en = 'raíz') {
   return '';
 }
 const num = { type: 'number' }, ent = (minimum = 0, maximum = 1e9) => ({ type: 'integer', minimum, maximum }), txt = (maxLength = 60) => ({ type: 'string', maxLength }), si = { type: 'boolean' }, obj = (properties, required = Object.keys(properties), extra = false) => ({ type: 'object', properties, required, additionalProperties: extra });
-const DIF = { type: 'string', enum: ['NORMAL', 'DIFICIL', 'PESADILLA'] };
+const DIF = { type: 'string', enum: ['NORMAL', 'DIFICIL', 'PESADILLA', 'INFIERNO'] };
 /** Un punto o una captura. El interior lo entiende el núcleo; aquí se comprueba lo que haría daño si falta. */
 export const PUNTO = { type: 'object', required: ['v', 'indice', 'semilla', 'dificultad', 'est', 'castillo', 'pads', 'trabajadores', 'tesoros', 'ids'], properties: { v: ent(1, 2), indice: ent(0, 99), semilla: ent(0, 4294967295), dificultad: DIF, ids: ent(), est: { type: 'object', required: ['oleada', 'oro', 'comida', 't'], properties: { oleada: ent(0, 9999), oro: num, comida: num, t: num } }, castillo: { type: 'object', required: ['hp', 'maxHp', 'nivel'] }, pads: { type: 'array', maxItems: 80, items: { type: 'object', required: ['id', 'tipo', 'nivel'] } }, trabajadores: { type: 'array', maxItems: 60 }, tesoros: { type: 'array', maxItems: 60 }, enemigos: { type: 'array', maxItems: 900 } } };
 const FILA = { type: 'array', minItems: 4, maxItems: 7 }, FILAS = { type: 'array', maxItems: 200000, items: FILA };

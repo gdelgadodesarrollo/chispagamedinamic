@@ -60,12 +60,18 @@ export const RITMOS = Object.freeze([1.2, 1.5, 1]);
 /** Vender o mover una torre, solo entre oleadas: qué parte de lo pagado vuelve, qué parte cuesta cambiarla de sitio y a qué distancia hay que estar. */
 export const MUDANZA = Object.freeze({ vuelve: 0.6, cuesta: 0.15, cerca: 2.6, alejate: -1000 });
 /** Los ajustes de ritmo con los que nacen las partidas nuevas. Se guarda en cada una: las grabadas antes, que no lo llevan, se siguen repitiendo con los suyos. */
-export const AFINADO = 1;
+export const AFINADO = 2;
+/** Desde AFINADO 2. `base`: cuánta vida de más lleva la tropa, para compensar que se construye antes. `racha`: cuánto crece cada vez que una oleada acaba sin tocar el refugio; si lo tocan, afloja a la mitad. */
+export const APRIETO = Object.freeze({ NORMAL: { base: 1.07, racha: 0, tope: 1 }, DIFICIL: { base: 1.13, racha: 0.05, tope: 1.3 }, PESADILLA: { base: 1.22, racha: 0.1, tope: 1.7 }, INFIERNO: { base: 1.5, racha: 0.12, tope: 2.2 } });
 export const PAGO = Object.freeze({ espera: 1.5, /** Con AFINADO. */ agil: 0.6, minimo: 45, segundos: 0.8 });
 /** Golpear mucho rato lo mismo enfurece: así ninguna reparación aguanta para siempre. */
 export const FURIA = Object.freeze({ tras: 10, crece: 0.15 });
 /** `aprieta` y `doble`, para el modo sin fin: cuánto más sube cada oleada y cuándo llegan las mutaciones de dos en dos. */
-export const DIFICULTAD = Object.freeze({ NORMAL: { nombre: 'Normal', aprieta: 1, doble: 20 }, DIFICIL: { nombre: 'Difícil', aprieta: 1.025, doble: 14 }, PESADILLA: { nombre: 'Pesadilla', aprieta: 1.05, doble: 8 } });
+export const DIFICULTAD = Object.freeze({ NORMAL: { nombre: 'Normal', aprieta: 1, doble: 20 }, DIFICIL: { nombre: 'Difícil', aprieta: 1.025, doble: 14 }, PESADILLA: { nombre: 'Pesadilla', aprieta: 1.05, doble: 8 }, INFIERNO: { nombre: 'Infierno', aprieta: 1.08, doble: 4, nota: 'Casi nadie sale vivo. El enemigo estudia tu defensa y responde a ella: sin un plan no se gana.' } });
+/** De la más suave a la más dura. */
+export const ORDEN_DIFICULTAD = Object.freeze(Object.keys(DIFICULTAD));
+/** La dureza de un nivel. Infierno parte de la de Pesadilla: lo que la separa está en APRIETO y en lo que hace la IA. */
+export const durezaDe = (D, dificultad) => D[dificultad] ?? D.PESADILLA;
 
 export const ENEMIGOS = Object.freeze({
   SOLDADO: { nombre: 'Varano', plural: 'varanos', hp: 24, vel: 1.75, dano: 5, cada: 1.0, oro: 4, tam: 1, radio: 0.34, alcance: 0.55 },

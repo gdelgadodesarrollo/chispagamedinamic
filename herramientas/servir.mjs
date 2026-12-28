@@ -1,6 +1,6 @@
-// Sirve el juego a los aparatos de la misma wifi, para jugarlo en el móvil. Solo entrega index.html y lo necesario para instalarlo, nada más de la carpeta. Uso: node herramientas/servir.mjs [puerto]
+// Sirve el juego a los aparatos de la misma wifi, para jugarlo en el móvil. Solo entrega index.html y lo necesario para instalarlo, nada más de la carpeta. Uso: node herramientas/servir.mjs [puerto] [página]
 import fs from 'node:fs'; import http from 'node:http'; import os from 'node:os'; import { fileURLToPath } from 'node:url'; import { gzipSync } from 'node:zlib';
-const PUERTO = Number(process.argv[2] || 8750), pagina = fileURLToPath(new URL('../index.html', import.meta.url)); let hecho = null;
+const PUERTO = Number(process.argv[2] || 8750), pagina = fileURLToPath(new URL('../' + (process.argv[3] || 'index.html'), import.meta.url)); let hecho = null;
 const PIEZAS = { '/manifest.webmanifest': 'application/manifest+json', '/sw.js': 'text/javascript', '/iconos/icono-180.png': 'image/png', '/iconos/icono-192.png': 'image/png', '/iconos/icono-512.png': 'image/png', '/iconos/mascara-512.png': 'image/png' };
 const dame = () => { const { mtimeMs } = fs.statSync(pagina); if (hecho?.mtimeMs !== mtimeMs) hecho = { mtimeMs, datos: gzipSync(fs.readFileSync(pagina), { level: 6 }) }; return hecho.datos; };
 const s = http.createServer((q, r) => {
