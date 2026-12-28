@@ -33,6 +33,7 @@ export const UNIDADES = Object.freeze({
   // Los Caimanes (devoradores, con los varanos de siempre)
   TIZON: { nombre: 'Iguana candela', plural: 'iguanas candela', peso: 125, como: 'BLINDADO', pista: 'escupe fuego de lejos a tus barreras y torres', contra: 'sal a por él, o hielo', hp: 78, vel: 1.4, dano: 11, cada: 1.2, oro: 16, tam: 1.25, radio: 0.45, alcance: 0.7, dispara: { alcance: 5.4, cada: 3.4, apaga: 1.8, muro: 30 } },
   // Piezas de los jefes
+  ESTANDARTE: { nombre: 'Estandarte', plural: 'estandartes', como: 'BRUTO', hp: 150, vel: 0, dano: 0, cada: 9, oro: 0, tam: 1.3, radio: 0.6, alcance: 0, pieza: true },
   HUEVO: { nombre: 'Huevo', plural: 'huevos', como: 'BRUTO', hp: 95, vel: 0, dano: 0, cada: 9, oro: 0, tam: 1.2, radio: 0.55, alcance: 0, pieza: true },
   ANILLO: { nombre: 'Anillo del Minhocão', plural: 'anillos', como: 'BRUTO', hp: 135, vel: 0.7, dano: 0, cada: 9, oro: 8, tam: 2.1, radio: 0.8, alcance: 0, pieza: true },
   CANONAZO: { nombre: 'Trabuco de la carreta', plural: 'trabucos', como: 'BLINDADO', hp: 170, vel: 0, dano: 0, cada: 9, oro: 14, tam: 1.2, radio: 0.6, alcance: 0, alto: 1.1, pieza: true },
@@ -40,7 +41,7 @@ export const UNIDADES = Object.freeze({
   // Jefes nuevos
   ARANA: { nombre: 'La Araña de Nazca', plural: 'arañas de Nazca', pista: 'esconde huevos y teje tus torres', hp: 1250, vel: 0.68, dano: 60, cada: 2.4, oro: 260, tam: 2.9, radio: 1.15, alcance: 1.4, empuja: true, area: 3, jefe: { cada: 10 } },
   GUSANO: { nombre: 'El Minhocão', plural: 'minhocões', pista: 'rompe sus anillos: sin ellos no tiene coraza', hp: 697, vel: 0.72, dano: 65, cada: 2.5, oro: 260, tam: 2.6, radio: 1.1, alcance: 1.4, empuja: true, area: 3, jefe: { cada: 13 }, anillos: 5 },
-  FORTALEZA: { nombre: 'La Carreta sin Bueyes', plural: 'carretas sin bueyes', pista: 'se desmonta por piezas: primero el farol', hp: 900, vel: 0.56, dano: 75, cada: 2.8, oro: 280, tam: 3.4, radio: 1.35, alcance: 1.5, empuja: true, area: 3.2, jefe: { cada: 6 } },
+  FORTALEZA: { nombre: 'La Carreta sin Bueyes', plural: 'carretas sin bueyes', pista: 'se desmonta por piezas: primero el farol', hp: 765, vel: 0.56, dano: 75, cada: 2.8, oro: 280, tam: 3.4, radio: 1.35, alcance: 1.5, empuja: true, area: 3.2, jefe: { cada: 6 } },
   VERDUGO: { nombre: 'El Silbón', plural: 'silbones', pista: 'va a por Chispa: cuando silbe, sal del círculo y se queda clavado', hp: 1250, vel: 0.74, dano: 60, cada: 2.3, oro: 260, tam: 3.0, radio: 0.8, alcance: 1.2, empuja: true, area: 2.6, jefe: { cada: 6.5 } },
   GEMELO: { nombre: 'Los Señores de Xibalbá', plural: 'señores de Xibalbá', pista: 'si cae uno solo, el otro lo levanta', hp: 800, vel: 0.74, dano: 45, cada: 2.2, oro: 140, tam: 2.4, radio: 0.95, alcance: 1.3, alto: 0.6, empuja: true, area: 2.4, jefe: { cada: 9 } },
   GEMELA: { nombre: 'Los Señores de Xibalbá', plural: 'señores de Xibalbá', hp: 800, vel: 0.74, dano: 45, cada: 2.2, oro: 140, tam: 2.4, radio: 0.95, alcance: 1.3, alto: 0.6, empuja: true, area: 2.4, jefe: { cada: 9 }, pieza: true },
