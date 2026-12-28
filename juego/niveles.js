@@ -52,7 +52,8 @@ export const RITMOS = Object.freeze([1.2, 1.5, 1]);
 export const PAGO = Object.freeze({ espera: 1.5, minimo: 45, segundos: 0.8 });
 /** Golpear mucho rato lo mismo enfurece: así ninguna reparación aguanta para siempre. */
 export const FURIA = Object.freeze({ tras: 10, crece: 0.15 });
-export const DIFICULTAD = Object.freeze({ NORMAL: { nombre: 'Normal' }, DIFICIL: { nombre: 'Difícil' }, PESADILLA: { nombre: 'Pesadilla' } });
+/** `aprieta` y `doble`, para el modo sin fin: cuánto más sube cada oleada y cuándo llegan las mutaciones de dos en dos. */
+export const DIFICULTAD = Object.freeze({ NORMAL: { nombre: 'Normal', aprieta: 1, doble: 20 }, DIFICIL: { nombre: 'Difícil', aprieta: 1.025, doble: 14 }, PESADILLA: { nombre: 'Pesadilla', aprieta: 1.05, doble: 8 } });
 
 export const ENEMIGOS = Object.freeze({
   SOLDADO: { nombre: 'Varano', plural: 'varanos', hp: 24, vel: 1.75, dano: 5, cada: 1.0, oro: 4, tam: 1, radio: 0.34, alcance: 0.55 },
@@ -141,7 +142,7 @@ export const fuerzaSinFin = (def, n) => { const u = def.oleadas.length, base = v
 export const PRESION = Object.freeze({ sube: 1.07, leve: 1.02, baja: 0.92, max: 40 });
 /** Mutaciones del modo sin fin: cada oleada trae una distinta, y dos a la vez más adelante. Obligan a jugar, no solo a mirar. */
 export const MUTACION = Object.freeze({ VELOCES: { nombre: 'Veloces', texto: 'corren un 25 % más', vel: 1.25 }, BLINDADOS: { nombre: 'Blindados', texto: 'todos llevan escudo: rayo, pulso y meteoro', escudo: 0.18 }, FURIOSOS: { nombre: 'Furiosos', texto: 'destrozan las barreras', muro: 1.8 }, CURANDEROS: { nombre: 'Curanderos', texto: 'se curan si no los rematas rápido', cura: 0.012 } });
-export const mutacionesDe = (def, n) => { const k = n - def.oleadas.length, L = Object.keys(MUTACION); return k < 3 ? [] : k < 20 ? [L[k % 4]] : [L[k % 4], L[(k + 1 + (k >> 2) % 3) % 4]]; };
+export const mutacionesDe = (def, n, dificultad = 'NORMAL') => { const k = n - def.oleadas.length, L = Object.keys(MUTACION); return k < 3 ? [] : k < DIFICULTAD[dificultad].doble ? [L[k % 4]] : [L[k % 4], L[(k + 1 + (k >> 2) % 3) % 4]]; };
 export const ESTILO = Object.freeze({ ENJAMBRE: { nombre: 'Enjambre', SOLDADO: 1.4, BRUTO: 0.55 }, ACORAZADA: { nombre: 'Acorazada', SOLDADO: 0.65, BRUTO: 1.5 } });
 /** Las oleadas de una partida: el mismo nivel con otra mezcla cada vez. Devuelve [{ estilo, grupos: [[tipo, n, cada, desde, ruta]] }]. */
 export function sortearOleadas(def, azar) {

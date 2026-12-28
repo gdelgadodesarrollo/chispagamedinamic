@@ -15,6 +15,8 @@ export function crearMemoria() {
     sinFin(d, olas) { const mejora = olas > (progreso.record[d] || 0); if (mejora) { progreso.record[d] = olas; escribir(PROGRESO, progreso); } return mejora; },
     /** Un punto al que volver, al acabar cada oleada. Aguanta un corte de luz: se sigue desde ahí. */
     punto(p) { partida = { v: 1, perdida: false, puntos: [...(partida?.puntos || []).filter((q) => q.est.oleada < p.est.oleada), p].slice(-PUNTOS_MAX) }; escribir(PARTIDA, partida); },
+    /** Pasa la partida guardada a otra dificultad. */
+    cambiar(d) { if (!partida) return; for (const q of partida.puntos) { q.est.menor ??= q.dificultad; if (['NORMAL', 'DIFICIL', 'PESADILLA'].indexOf(d) < ['NORMAL', 'DIFICIL', 'PESADILLA'].indexOf(q.est.menor)) q.est.menor = d; q.dificultad = q.est.dificultad = d; } escribir(PARTIDA, partida); },
     olvidar() { partida = null; escribir(PARTIDA, null); }, perder() { if (partida) { partida.perdida = true; escribir(PARTIDA, partida); } },
     /** La partida a medias, si hay: { guardado, perdida }. */
     pendiente: () => partida && { guardado: partida.puntos[partida.puntos.length - 1], perdida: partida.perdida }, puntos: () => partida?.puntos || [],
