@@ -17,6 +17,8 @@ const LISTA = [
   ['Bosque de cristal', 'CALMA', 2, 'VELA', 11, 1.08], ['Apagón', 'TORMENTA', 1, 'KERA', 12, 1.16], ['Tierra de gigantes', 'GIGANTES', 1, 'ESCAMA', 13, 0.94], ['Niebla baja', 'NIEBLA', 2, 'NIVAL', 14, 0.63], ['La Reina Helada', 'REINA', 2, 'NIVAL', 15, 1.12],
   ['Doble nido', 'PLAGA', 3, 'ESCAMA', 16, 0.78], ['Sola ante todos', 'HEROE', 2, 'KERA', 17, 1.08], ['Fuego del cielo', 'LLUVIA', 3, 'TRONO', 18, 0.63], ['Última veta', 'SECO', 2, 'TRONO', 19, 1.12], ['El Trono', 'REINA', 3, 'TRONO', 20, 0.51],
 ];
+/** Las cuatro zonas, de cinco niveles. */
+export const ZONAS = Object.freeze([['El Valle', '#7be08a'], ['Brasa', '#ff9d5c'], ['Hielo', '#8fd8ff'], ['El Trono', '#c79bff']]);
 export const PICOS = Object.freeze([5, 10, 15, 20]);
 const lejos = (a, b, c, d) => Math.hypot(a - c, b - d);
 /** Un mapa válido para esa semilla, o null: caminos que no se pisan y todos los círculos separados. */
@@ -53,10 +55,12 @@ export const crearNivel = (n, [nombre, regla, caminos, clima, semilla, dureza]) 
 export const VIAJE = Object.freeze(LISTA.map((q, i) => crearNivel(i + 1, q)));
 /** Todos los niveles, en un orden que no cambia: los tres clásicos y luego el viaje. Las partidas guardadas usan este número. */
 export const TODOS = Object.freeze([...NIVELES, ...VIAJE]), PRIMERO = NIVELES.length;
+/** «Nivel 2» o «Viaje 7». */
+export const rotulo = (def) => (def.viaje ? `Viaje ${def.viaje}` : `Nivel ${def.id}`);
 /** Lo que se compra con cristales. Son opciones nuevas, no números más altos: el viaje se puede ganar sin comprar nada. */
 export const TALLER = Object.freeze({
   TORRETA: { tipo: 'q', nombre: 'Torreta de bolsillo', texto: 'Tecla Q: planta una torreta donde estés, 14 segundos', precio: 60 }, CONGELA: { tipo: 'q', nombre: 'Ventisca', texto: 'Tecla Q: congela a todos los que tengas cerca', precio: 110 },
   VENENO: { tipo: 'rama', nombre: 'Torres de veneno', texto: 'Nueva especialidad: envenena y atraviesa los escudos', precio: 80 }, MORTERO: { tipo: 'rama', nombre: 'Morteros', texto: 'Nueva especialidad: llega lejísimos y pega fuerte, pero lento', precio: 130 },
   BOLSA: { tipo: 'talisman', nombre: 'Bolsa llena', texto: 'Talismán: empiezas con 90 de oro más', precio: 50 }, ALAS: { tipo: 'talisman', nombre: 'Botas aladas', texto: 'Talismán: Chispa corre un 15 % más', precio: 70 }, BARAJA: { tipo: 'talisman', nombre: 'Baraja trucada', texto: 'Talismán: eliges entre 4 cartas en vez de 3', precio: 100 },
 });
-export const CRISTALES = Object.freeze({ gana: 20, pico: 20, estrella: 8, repite: 5, oleada: 1 });
+export const CRISTALES = Object.freeze({ gana: 20, pico: 20, estrella: 8, repite: 5, oleada: 2, tope: 40 });
