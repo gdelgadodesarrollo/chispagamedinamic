@@ -12,10 +12,10 @@ export const REGLAS = Object.freeze({
 });
 // [nombre, regla, caminos, clima, semilla, dureza]. Los picos son 5, 10, 15 y 20; después de cada uno viene un respiro.
 const LISTA = [
-  ['Primer paso', 'CALMA', 1, null, 1, 1.5], ['Dos frentes', 'CALMA', 2, null, 2, 1.21], ['Nido de urracas', 'PLAGA', 1, null, 3, 2.48], ['Sin aliento', 'PRISA', 1, null, 4, 0.97], ['La Reina del Valle', 'REINA', 1, 'AMBAR', 5, 1.21],
-  ['Cielo roto', 'LLUVIA', 1, 'BRASA', 6, 2.97], ['Chispa al frente', 'HEROE', 1, 'BRASA', 7, 2.15], ['Marea roja', 'ENJAMBRE', 2, 'BRASA', 8, 1.08], ['Bolsillos llenos', 'SECO', 1, 'AMBAR', 9, 2.23], ['La Reina de Brasa', 'REINA', 2, 'BRASA', 10, 0.51],
-  ['Bosque de cristal', 'CALMA', 2, 'VELA', 11, 1.08], ['Apagón', 'TORMENTA', 1, 'KERA', 12, 1.16], ['Tierra de gigantes', 'GIGANTES', 1, 'ESCAMA', 13, 0.94], ['Niebla baja', 'NIEBLA', 2, 'NIVAL', 14, 0.63], ['La Reina Helada', 'REINA', 2, 'NIVAL', 15, 1.12],
-  ['Doble nido', 'PLAGA', 3, 'ESCAMA', 16, 0.78], ['Sola ante todos', 'HEROE', 2, 'KERA', 17, 1.08], ['Fuego del cielo', 'LLUVIA', 3, 'TRONO', 18, 0.63], ['Última veta', 'SECO', 2, 'TRONO', 19, 1.12], ['El Trono', 'REINA', 3, 'TRONO', 20, 0.51],
+  ['Primer paso', 'CALMA', 1, null, 1, 1.5], ['Dos frentes', 'CALMA', 2, null, 2, 1.21], ['Nido de urracas', 'PLAGA', 1, null, 3, 2.25], ['Sin aliento', 'PRISA', 1, null, 4, 0.97], ['La Reina del Valle', 'REINA', 1, 'AMBAR', 5, 1.21],
+  ['Cielo roto', 'LLUVIA', 1, 'BRASA', 6, 2.97], ['Chispa al frente', 'HEROE', 1, 'BRASA', 7, 1.8], ['Marea roja', 'ENJAMBRE', 2, 'BRASA', 8, 1.08], ['Bolsillos llenos', 'SECO', 1, 'AMBAR', 9, 1.95], ['La Reina de Brasa', 'REINA', 2, 'BRASA', 10, 0.51],
+  ['Bosque de cristal', 'CALMA', 2, 'VELA', 11, 1.0], ['Apagón', 'TORMENTA', 1, 'KERA', 12, 1.19], ['Tierra de gigantes', 'GIGANTES', 1, 'VELA', 13, 0.94], ['Niebla baja', 'NIEBLA', 2, 'NIVAL', 14, 0.68], ['La Reina Helada', 'REINA', 2, 'NIVAL', 15, 1.12],
+  ['Doble nido', 'PLAGA', 3, 'KERA', 16, 0.71], ['Sola ante todos', 'HEROE', 2, 'KERA', 17, 1.08], ['Fuego del cielo', 'LLUVIA', 3, 'TRONO', 18, 0.57], ['Última veta', 'SECO', 2, 'TRONO', 19, 1.12], ['El Trono', 'REINA', 3, 'TRONO', 20, 0.51],
 ];
 /** Las cuatro zonas, de cinco niveles. */
 export const ZONAS = Object.freeze([['El Valle', '#7be08a'], ['Brasa', '#ff9d5c'], ['Hielo', '#8fd8ff'], ['El Trono', '#c79bff']]);

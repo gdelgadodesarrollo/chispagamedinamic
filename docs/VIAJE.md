@@ -1,0 +1,38 @@
+# El viaje: crecimiento del juego
+
+Nace de lo que dijo Gustavo tras ganar todo en Pesadilla: «me aburrió, demasiado repetitivo». Sus partidas acababan siempre igual: todas las torres al máximo y 45 minutos del mismo bucle.
+
+## Qué hay
+
+- **20 niveles cortos** en cuatro zonas (El Valle, Brasa, Hielo, El Trono), de 5 oleadas (6 en los picos). Se abren de uno en uno.
+- **Una regla por nivel**, en `REGLAS` de [viaje.js](../juego/viaje.js): sin respiro, nido de urracas, lluvia de meteoritos, tormenta que apaga torres, sin minas, Chispa al frente, enjambre, niebla, gigantes, Reina. Hay además dos niveles tranquilos al empezar y uno tras el pico del 10.
+- **Picos** en 5, 10, 15 y 20, con la Reina. Después de cada uno baja la exigencia.
+- **Una carta entre oleadas**, para que dos partidas al mismo nivel no salgan iguales.
+- **Cristales**: 20 por ganar un nivel por primera vez (40 en los picos), 8 por cada estrella nueva en cada dificultad, 5 por repetir y 2 por oleada al perder. Quien ya jugaba empieza con los de sus estrellas y su récord.
+- **Taller**: dos habilidades para la Q (torreta, ventisca), dos torres (veneno, mortero) y tres talismanes (se lleva uno). Sirve también en los clásicos y en el modo sin fin.
+
+Los tres niveles de antes y el modo sin fin siguen en «Clásicos».
+
+## Dificultad medida
+
+Jugadores simulados, sin nada del taller. Normal con 30 partidas por nivel; Difícil y Pesadilla con 14, así que son orientativas.
+
+| | Normal | Difícil | Pesadilla |
+|---|---|---|---|
+| Niveles corrientes | 47–93 % | 14–71 % | 0–43 % |
+| Picos | 27–47 % | 7–36 % | 0–7 % |
+| Duración media | 3,1–5,2 min | 3,3–5,2 min | 2,3–4,4 min |
+
+En Pesadilla los simulados no ganaron ninguna de las 14 en ocho niveles (5, 8, 9, 11, 15, 16, 19 y 20). **No está demostrado que todos se puedan ganar en Pesadilla.** Gustavo juega mucho mejor que ellos: ganó los tres clásicos en Pesadilla.
+
+El nivel 12 se retocó un poco después de esta medida (1,24 → 1,19), y los morteros, el veneno, las habilidades y los talismanes no se han medido con jugadores simulados.
+
+## Cómo tocarlo
+
+- `node herramientas/viaje.mjs 30` mide los 20 niveles; `... 14 ajustar` busca durezas; `... 14 "" PESADILLA` mide otra dificultad.
+- `node herramientas/probar-viaje.mjs fotos` lo prueba en Chrome y fotografía los mapas.
+- Los mapas salen de una semilla: cambiar el generador los cambia todos, y con ellos las partidas guardadas a medias.
+
+## Lo siguiente
+
+Reto diario, más niveles, trajes de Chispa, móvil y .exe.
