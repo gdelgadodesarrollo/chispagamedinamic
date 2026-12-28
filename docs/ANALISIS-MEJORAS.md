@@ -126,3 +126,11 @@ Estos cambios lo harían más fácil sin querer: más trabajadores, más reparac
 - El resultado depende algo de la precisión de la simulación: en las mismas 40 partidas, «primero las barreras» pasó de ganar 1 a ganar 6, y «a su aire», de 13 a 14.
 - Adelantar la mina en las flechas del principio apenas cambió el resultado (171 de 420 frente a 151): no es concluyente.
 - Las mejoras no están probadas. Lo siguiente que hace falta es que las juegue una persona.
+
+## Estado (27-12-2026)
+
+Hecho: espera de 1,5 s con devolución, flanco del nivel 1, tres enemigos nuevos, pulso, poderes, cuadrilla, barreras con pinchos, dificultades, nivel 3, próxima oleada, consejos, causa de la derrota, estrellas, reintento desde oleadas anteriores y guardado automático.
+
+Pendiente: versión para móvil (palanca táctil y tamaños de pantalla).
+
+Corrección: que Chispa se vea a través de las torres altas no es un fallo; el motor desvanece a propósito lo que la tapa.

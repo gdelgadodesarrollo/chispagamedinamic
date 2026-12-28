@@ -16,7 +16,7 @@ export function explica(q, p) {
   }
 }
 /** Los primeros pasos del nivel 1. */
-const PASOS = [[T.GRANJA, 1, 'Párate 1,5 segundos en el círculo para construir una granja: da comida'], [T.CHOZA, 1, 'Recluta un trabajador con comida: recogerá los recursos por ti'], [T.TORRE, 1, 'Levanta una torre junto al camino'], [T.MINA, 1, 'Construye una mina: el oro sale casi todo de ahí'], [T.MINA, 2, 'Haz también la segunda mina: con una sola no llega']];
+const PASOS = [[T.GRANJA, 1, 'Párate 1,5 segundos en el círculo para construir una granja: da comida'], [T.CHOZA, 1, 'Recluta un trabajador con comida: recogerá los recursos por ti'], [T.TORRE, 1, 'Levanta una torre junto al camino'], [T.MINA, 1, 'Construye una mina: da oro sin parar y paga todo lo demás'], [T.MINA, 2, 'Haz también la segunda mina: con una sola no llega']];
 export function guia(p) {
   if (p.est.indice || p.est.oleada > 1 || p.est.fase === FASE.PERDIDO) return null;
   for (const [tipo, cuantos, texto] of PASOS) { const L = de(p, tipo); if (L.filter((q) => q.nivel).length < cuantos) return { id: 'guia', pad: L.find((q) => !q.nivel), texto }; } return null;
@@ -29,7 +29,7 @@ export function* consejos(p) {
   if (p.def.reserva && hechas.some((q) => q.queda < 15)) yield { id: 'seca', texto: 'Un filón se acaba: mejora esa mina o abre otra', pad: hechas.find((q) => q.queda < 15) };
   const nuevos = espera ? p.proxima().nuevos.filter((t) => ENEMIGOS[t].pista) : []; if (nuevos.length) yield { id: 'nuevo' + nuevos[0], texto: `Vienen ${ENEMIGOS[nuevos[0]].plural}: ${ENEMIGOS[nuevos[0]].pista}` };
   if (p.def.flanco && e.oleada >= p.def.flanco.desde - 2 && e.oleada < p.def.flanco.desde + 1) { const t = torres.filter((q) => !q.nivel || q.nivel < 2).sort((a, b) => a.ex - b.ex)[0]; if (t && t.ex < -2) yield { id: 'flanco', texto: `Desde la oleada ${p.def.flanco.desde} vienen también por la izquierda: protégela`, pad: t }; }
-  if (e.oleada >= 2 && hechas.length < 2) yield { id: 'segunda', texto: 'Con una sola mina el oro no alcanza para las últimas oleadas', pad: minas.find((q) => !q.nivel) };
+  if (e.oleada >= 2 && hechas.length < 2) yield { id: 'segunda', texto: hechas.length ? 'Con una sola mina el oro no alcanza para las últimas oleadas' : 'Sin minas el oro no alcanza: haz una cuanto antes', pad: minas.find((q) => !q.nivel) };
   if (!p.def.reserva && e.oleada >= 3 && suma(hechas.map((q) => q.nivel)) < Math.min(6, e.oleada + 1)) { const q = barata(hechas); if (q) yield { id: 'minas', texto: 'Sube las minas: cada mejora se paga sola en un minuto o dos', pad: q }; }
   if (e.oleada >= 5 && !p.castillo.nivel && e.oro >= 80) yield { id: 'refugio', texto: 'Mejorar el refugio también sube el daño de Chispa', pad: de(p, T.CASTILLO)[0] };
   if (e.oleada >= 2 && e.oro > 160 + e.oleada * 40) { const q = barata(torres); if (q) yield { id: 'parado', texto: 'Tienes oro parado: una torre mejor vale más que dos flojas', pad: q }; }
@@ -49,7 +49,7 @@ const PARTES = [['TORRE', 'Torres', '#5b8cff'], ['MINA', 'Minas', '#ffc93c'], ['
 export function parte(p) {
   const e = p.est, gasto = suma(e.fue), reparto = PARTES.map(([k, n, c]) => [n, gasto ? Math.round(100 * e.fue[k] / gasto) : 0, c]).filter((q) => q[1] > 0), ritmo = Math.round(suma(e.vino) * 60 / Math.max(30, e.t)), nv = (t) => de(p, t).map((q) => q.nivel), motivos = [], pc = (...k) => (gasto ? 100 * k.reduce((a, q) => a + e.fue[q], 0) / gasto : 0);
   if (!gasto) return { ritmo, reparto, motivos: ['No llegaste a construir nada. Párate 1,5 segundos en un círculo y empezará la obra.'] };
-  const minas = nv(T.MINA).filter(Boolean); if (minas.length < 2) motivos.push(`Tenías ${minas.length ? 'una sola mina' : 'cero minas'}. Las minas dan más de la mitad del oro: haz las dos pronto.`); else if (!p.def.reserva && suma(minas) < Math.min(7, e.oleada + 1)) motivos.push(`Tus minas sumaban solo ${suma(minas)} niveles. Súbelas a la vez que las torres.`);
+  const minas = nv(T.MINA).filter(Boolean); if (minas.length < 2) motivos.push(`Tenías ${minas.length ? 'una sola mina' : 'cero minas'}. Son las que pagan todo lo demás: haz las dos pronto.`); else if (!p.def.reserva && suma(minas) < Math.min(7, e.oleada + 1)) motivos.push(`Tus minas sumaban solo ${suma(minas)} niveles. Súbelas a la vez que las torres.`);
   const freno = pc('BARRERA', 'REHACER'); if (freno > 25) motivos.push(`El ${Math.round(freno)} % del oro se fue en barreras. Frenan, pero sin torres fuertes detrás no bastan.`); if (pc('GRANJA') > 22) motivos.push(`El ${Math.round(pc('GRANJA'))} % del oro se fue en granjas. Con una basta al principio.`);
   if (p.rutas.length > 1) { const tot = suma(e.golpes), i = e.golpes.indexOf(Math.max(...e.golpes)); if (tot && e.golpes[i] / tot > 0.65) motivos.push(`La mayor parte del daño entró por ${ladoDe(p.rutas[i])}. Refuerza ese lado.`); }
   if (e.oleada >= 5 && Math.max(...nv(T.TORRE)) < 4) motivos.push('Ninguna torre pasó de nivel 3. Una torre de nivel 5 pega más que nueve de nivel 1.'); if (e.robado > 80) motivos.push(`Las urracas se llevaron ${Math.round(e.robado)} de oro. Si las derribas, lo sueltan.`);
