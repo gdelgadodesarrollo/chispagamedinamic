@@ -7,7 +7,7 @@ import { crearPincel } from '../motor/escena/render/espacio/fuegos.js';
 import { crearMundo } from './mundo.js';
 import { crearChispa, FUENTES_CHISPA } from './chispa.js';
 import { crearPartida, FASE, DE_ENEMIGO, DE_PAD } from './nucleo.js';
-import { NIVELES, TIPO, MONEDA, EDIFICIOS, ENEMIGOS, DIFICULTAD, PODER, RAMAS, CARTAS, METEORO } from './niveles.js';
+import { NIVELES, TIPO, MONEDA, EDIFICIOS, ENEMIGOS, DIFICULTAD, PODER, RAMAS, CARTAS, METEORO, RITMOS } from './niveles.js';
 import { crearMemoria } from './memoria.js';
 import { nombreDe, explica, guia, consejo, consejos, anuncio, parte } from './consejos.js';
 import { mapaDe } from './mapa.js';
@@ -61,6 +61,7 @@ function dibujarMenu() {
   for (const caja of document.querySelectorAll('[data-niveles]')) { caja.textContent = ''; NIVELES.forEach((n, i) => boton(caja, 'nivel', `<em>NIVEL ${n.id} · ${n.oleadas.length} oleadas</em><b>${n.nombre}</b><span>${n.lema}</span><i>${estrellasDe(memoria.estrellas(i, dif))}</i>${record && i === NIVELES.length - 1 ? `<span>Récord sin fin: ${record}</span>` : ''}`, () => empezar(i))); }
   const q = memoria.pendiente(), b = $('b-continuar'); ver('b-continuar', !!q); b.style.display = q ? '' : 'none'; if (q) { const g = q.guardado; b.textContent = `${q.perdida ? 'Volver a intentarlo' : 'Continuar'}: ${NIVELES[g.indice].nombre}, oleada ${g.est.oleada + 1} (${DIFICULTAD[g.dificultad].nombre})`; b.onclick = () => volverA(g, q.perdida); }
 }
+const verRitmo = () => { $('b-ritmo').textContent = `×${String(memoria.ritmo()).replace('.', ',')}`; }, cambiarRitmo = () => { memoria.ponerRitmo(RITMOS[(RITMOS.indexOf(memoria.ritmo()) + 1) % RITMOS.length]); verRitmo(); };
 const ramasDe = (q) => Object.entries(RAMAS[q.tipo]).filter(([, r]) => r.nombre);
 function hud() {
   const e = partida.est, p = partida; for (const q of ['oro', 'comida']) poner('v-' + q, String(Math.floor(e[q] + 1e-6))); poner('v-ritmo', e.ritmo >= 1 ? `+${Math.round(e.ritmo)}/min` : ''); poner('v-gente', `${p.trabajadores.length}/${e.def.topeTrabajadores}${e.cuadrilla ? ` ★${e.cuadrilla}` : ''}`);
@@ -112,10 +113,10 @@ function terminar(gana) {
 const DIR = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 addEventListener('keydown', (ev) => {
   sonido.despertar(); if (DIR[ev.code]) { teclas.add(ev.code); ev.preventDefault(); return; } if (ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return; const num = /^(Digit|Numpad)([123])$/.exec(ev.code); if (num && estado === ESTADO.PLAYING && !pausado && partida) { const i = num[2] - 1; if (hayCartas()) tomarCarta(i); else if (partida.est.eligiendo >= 0) { const q = partida.pads[partida.est.eligiendo]; partida.elegirRama(q.id, ramasDe(q)[i][0]); } return; }
-  if (ev.code === 'KeyP' || ev.code === 'Escape') pausar(); else if (ev.code === 'KeyM') { sonido.alternar(); dibujarSonido(); } else if (ev.code === 'KeyR' && partida && estado !== ESTADO.TITLE && estado !== ESTADO.CARGA) { if (pausado) pausar(false); empezar(partida.est.indice); } else if (ev.code === 'Space' && estado === ESTADO.PLAYING && !pausado) { partida?.adelantar(); ev.preventDefault(); } else if (ev.code === 'KeyE' && estado === ESTADO.PLAYING && !pausado && !hayCartas()) partida?.pulso(); else if (ev.code === 'KeyQ' && estado === ESTADO.PLAYING && !pausado && !hayCartas()) partida?.meteoro();
+  if (ev.code === 'KeyP' || ev.code === 'Escape') pausar(); else if (ev.code === 'KeyV') cambiarRitmo(); else if (ev.code === 'KeyM') { sonido.alternar(); dibujarSonido(); } else if (ev.code === 'KeyR' && partida && estado !== ESTADO.TITLE && estado !== ESTADO.CARGA) { if (pausado) pausar(false); empezar(partida.est.indice); } else if (ev.code === 'Space' && estado === ESTADO.PLAYING && !pausado) { partida?.adelantar(); ev.preventDefault(); } else if (ev.code === 'KeyE' && estado === ESTADO.PLAYING && !pausado && !hayCartas()) partida?.pulso(); else if (ev.code === 'KeyQ' && estado === ESTADO.PLAYING && !pausado && !hayCartas()) partida?.meteoro();
 });
 addEventListener('keyup', (ev) => teclas.delete(ev.code)); addEventListener('blur', () => { teclas.clear(); pausar(true); }); addEventListener('pointerdown', () => sonido.despertar()); document.addEventListener('visibilitychange', () => { if (document.hidden) { teclas.clear(); pausar(true); } });
-$('b-pausa').onclick = () => { pausar(); $('b-pausa').blur(); }; $('b-seguir').onclick = () => pausar(false); $('b-reiniciar').onclick = () => { pausar(false); empezar(partida.est.indice); }; $('b-sonido').onclick = () => { sonido.alternar(); dibujarSonido(); $('b-sonido').blur(); }; $('b-inicio').onclick = aInicio; $('b-historial').onclick = dibujarHistorial; $('b-cerrar').onclick = () => ver('historial', false); $('b-meteoro').onclick = () => { partida?.meteoro(); $('b-meteoro').blur(); }; $('b-pulso').onclick = () => { partida?.pulso(); $('b-pulso').blur(); }; $('siguiente').onclick = () => { partida?.adelantar(); $('siguiente').blur(); };
+$('b-pausa').onclick = () => { pausar(); $('b-pausa').blur(); }; $('b-seguir').onclick = () => pausar(false); $('b-reiniciar').onclick = () => { pausar(false); empezar(partida.est.indice); }; $('b-sonido').onclick = () => { sonido.alternar(); dibujarSonido(); $('b-sonido').blur(); }; $('b-ritmo').onclick = () => { cambiarRitmo(); $('b-ritmo').blur(); }; verRitmo(); $('b-inicio').onclick = aInicio; $('b-historial').onclick = dibujarHistorial; $('b-cerrar').onclick = () => ver('historial', false); $('b-meteoro').onclick = () => { partida?.meteoro(); $('b-meteoro').blur(); }; $('b-pulso').onclick = () => { partida?.pulso(); $('b-pulso').blur(); }; $('siguiente').onclick = () => { partida?.adelantar(); $('siguiente').blur(); };
 const mando = () => { let x = 0, z = 0; for (const k of teclas) { x += DIR[k][0]; z += DIR[k][1]; } return { x: Math.sign(x), z: Math.sign(z), ...(window.__mando || {}) }; };
 
 // ------------------------------------------------------------------ lo que pasa, visto y oído
@@ -199,7 +200,7 @@ function rotular({ vp }) {
 function cuadro(ahora) {
   requestAnimationFrame(cuadro); const real = antes ? ahora - antes : 16; antes = ahora; if (!partida || cargando || document.hidden || !document.hasFocus() && cuadros > 90 && !window.__prueba || (pausado && estado === ESTADO.PLAYING)) return; if (real < 1500) vigilar(real);
   const dt = Math.min(real / 1000, DT_MAX), jugando = estado === ESTADO.PLAYING && !hayCartas(); t += dt;
-  if (estado === ESTADO.PLAYING) { const veces = Math.ceil(dt / PASO_MAX), m = mando(); for (let i = 0; jugando && i < veces && (partida.est.fase === FASE.ESPERA || partida.est.fase === FASE.OLEADA); i++) partida.avanzar(dt / veces, m); if (acabo > 0) partida.jugador.anda *= 0.9; for (const a of partida.avisos.splice(0)) OIR[a.tipo]?.(a); hud(); if (acabo > 0 && (acabo -= dt) <= 0) { acabo = 0; terminar(partida.est.fase === FASE.GANADO); } }
+  if (estado === ESTADO.PLAYING) { const ritmo = memoria.ritmo(), veces = Math.ceil(dt * ritmo / PASO_MAX), m = { ...mando(), ritmo }; for (let i = 0; jugando && i < veces && (partida.est.fase === FASE.ESPERA || partida.est.fase === FASE.OLEADA); i++) partida.avanzar(dt * ritmo / veces, m); if (acabo > 0) partida.jugador.anda *= 0.9; for (const a of partida.avisos.splice(0)) OIR[a.tipo]?.(a); hud(); if (acabo > 0 && (acabo -= dt) <= 0) { acabo = 0; terminar(partida.est.fase === FASE.GANADO); } }
   fx.avanzar(dt); pintar(dt);
 }
 (async () => {

@@ -2,10 +2,11 @@
 const PROGRESO = 'refugio-progreso', PARTIDA = 'refugio-partida', HISTORIAL = 'refugio-historial', PUNTOS_MAX = 5, HISTORIAL_MAX = 80;
 const leer = (k) => { try { return JSON.parse(localStorage.getItem(k)) || null; } catch { return null; } }, escribir = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin sitio o sin permiso */ } };
 export function crearMemoria() {
-  const progreso = { estrellas: {}, record: {}, dificultad: 'NORMAL', ...leer(PROGRESO) }; let partida = leer(PARTIDA); if (partida?.v !== 1 || !partida.puntos?.length) partida = null;
+  const progreso = { estrellas: {}, record: {}, dificultad: 'NORMAL', ritmo: 1.2, ...leer(PROGRESO) }; let partida = leer(PARTIDA); if (partida?.v !== 1 || !partida.puntos?.length) partida = null;
   const clave = (nivel, dificultad) => `${nivel}-${dificultad}`;
   return {
     dificultad: () => progreso.dificultad, elegir(d) { progreso.dificultad = d; escribir(PROGRESO, progreso); },
+    ritmo: () => progreso.ritmo, ponerRitmo(r) { progreso.ritmo = r; escribir(PROGRESO, progreso); },
     estrellas: (nivel, d) => progreso.estrellas[clave(nivel, d)] || 0, record: (d) => progreso.record[d] || 0,
     /** Apunta una victoria. Devuelve true si mejora lo que había. */
     ganar(nivel, d, n) { const k = clave(nivel, d), mejora = n > (progreso.estrellas[k] || 0); if (mejora) { progreso.estrellas[k] = n; escribir(PROGRESO, progreso); } return mejora; },

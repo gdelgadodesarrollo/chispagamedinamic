@@ -110,13 +110,14 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
     if (cerca && !ENEMIGOS[cerca.tipo].vuela && d < 0.55 && j.aturdido <= -0.8 + dt) { const a = Math.atan2(j.x - cerca.x, j.z - cerca.z); j.vx = Math.sin(a) * 9; j.vz = Math.cos(a) * 9; j.aturdido = 0.28; avisar('EMPUJON', { x: j.x, z: j.z }); } else if (j.aturdido <= 0) j.aturdido = Math.max(-0.8, j.aturdido - dt);
     for (const p of pads) if (p.pila > 0 && EDIFICIOS[p.tipo].da && Math.hypot(p.ex - j.x, p.ez + 0.9 - j.z) < JUGADOR.iman) { p.recoge = (p.recoge || 0) - dt; if (p.recoge <= 0) { p.recoge = 0.09; p.pila--; ganar(EDIFICIOS[p.tipo].da, EDIFICIOS[p.tipo].produce * p.rica * (p.tipo === TIPO.MINA ? 1 + mas('ORO') : 1), p.ex, p.ez + 0.9, 'JUGADOR'); } }
   }
+  let mandoRitmo = 1;
   function cobrarPads(dt) {
     est.eligiendo = -1; let mejor = null, d = PAD_R; if (est.fase === FASE.ESPERA || est.fase === FASE.OLEADA) for (const p of pads) { const q = lejos(p, jugador); if (q < d) { d = q; mejor = p; } }
     for (const p of pads) {
       p.nace += dt; p.sacude = Math.max(0, p.sacude - dt * 4); p.pagando = false;
       if (p !== mejor) { p.encima = 0; p.ayudan = 0; if (p.pagado > 0) { est[EDIFICIOS[p.tipo].moneda] += p.pagado; avisar('DEVUELVE', { pad: p.id, que: EDIFICIOS[p.tipo].moneda, x: p.x, z: p.z }); p.pagado = 0; } p.avisoFalta = false; continue; }
       const q = pide(p); if (!q) continue; if (faltaRama(p)) { est.eligiendo = p.id; p.encima = 0; continue; }
-      if (p.encima < PAGO.espera) { if (jugador.quieto > 0 && !(p.pila > 0 && EDIFICIOS[p.tipo].da)) p.encima += dt; continue; } // andando o recogiendo no cuenta
+      if (p.encima < PAGO.espera) { if (jugador.quieto > 0 && !(p.pila > 0 && EDIFICIOS[p.tipo].da)) p.encima += dt / (mandoRitmo || 1); continue; } // andando o recogiendo no cuenta
       if (est[q.moneda] + p.pagado < q.costo - 1e-6) { if (!p.avisoFalta) { p.avisoFalta = true; avisar('FALTA', { pad: p.id, que: q.moneda }); } continue; }
       p.ayudan = trabajadores.filter((w) => lejos(w, p) < TRABAJADOR.cerca).length; const ritmo = Math.max(PAGO.minimo, q.costo / PAGO.segundos) * (1 + TRABAJADOR.ayuda * p.ayudan), pone = Math.min(ritmo * dt, q.costo - p.pagado);
       p.avisoFalta = false; est[q.moneda] -= pone; p.pagado += pone; p.pagando = true; p.goteo = (p.goteo || 0) + pone; const salto = Math.max(3, q.costo / 14); if (p.goteo >= salto) { p.goteo = 0; avisar('PAGA', { pad: p.id, que: q.moneda, hecho: p.pagado / q.costo }); }
@@ -141,6 +142,14 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
   }
 
   // ------------------------------------------------------------------ trabajadores
+  /** Hacia dónde andar para llegar a `ir` rodeando lo que haya en medio: se apunta al borde del primer estorbo y se mantiene el lado elegido. */
+  function rodear(w, ir) {
+    const d = lejos(w, ir), ux = (ir.x - w.x) / d, uz = (ir.z - w.z) / d, recto = Math.atan2(ux, uz); let peor = null, cerca = d;
+    const mira = (x, z, R, id) => { if (Math.hypot(ir.x - x, ir.z - z) < R) return; const dx = x - w.x, dz = z - w.z, k = dx * ux + dz * uz, lado = dx * uz - dz * ux; if (k > 0 && k < cerca + R && Math.abs(lado) < R && k - R < d) { cerca = k; peor = { dx, dz, R, id, lado }; } };
+    mira(castillo.x, castillo.z, EDIFICIOS.CASTILLO.radio + 0.35, -1); for (const p of pads) if (p.nivel && EDIFICIOS[p.tipo].radio && p.tipo !== TIPO.CASTILLO) mira(p.ex, p.ez, EDIFICIOS[p.tipo].radio + 0.35, p.id);
+    if (!peor) { w.rodea = null; return recto; } if (w.rodea?.id !== peor.id) w.rodea = { id: peor.id, lado: peor.lado > 0 ? -1 : 1 };
+    const c = Math.hypot(peor.dx, peor.dz), abre = c <= peor.R ? Math.PI / 2 : Math.asin(peor.R / c); return Math.atan2(peor.dx, peor.dz) + w.rodea.lado * abre;
+  }
   function moverTrabajadores(dt) {
     const W = DE_TRABAJADOR, rotas = pads.filter((p) => p.tipo === TIPO.BARRERA && p.estado !== DE_PAD.ROTO && p.nivel && p.hp < p.maxHp * 0.92).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp), obra = pads.find((p) => p.pagando), brio = 1 + CUADRILLA.cada * est.cuadrilla + mas('CUADRILLA'), compra = pide(pads.find((p) => p.tipo === TIPO.CHOZA));
     const reparan = trabajadores.filter((w) => w.estado === W.REPARA).length, topeReparan = Math.max(1, Math.floor(trabajadores.length / 2));
@@ -154,21 +163,21 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
         if (rotas.length && reparan < topeReparan && !w.carga) w.estado = W.REPARA;
         else { // el montón que más compensa: lleno, cerca y con pocos ya de camino
           let mejor = null, nota = 0; const falta = !compra ? 0 : est.comida >= compra.costo ? 0.3 : compra.accion === 'Reclutar' ? 1.3 : 0.7;
-          for (const p of pads) if (p.pila > 0 && (!w.que || w.que === EDIFICIOS[p.tipo].da)) { const van = trabajadores.filter((o) => o !== w && o.estado === W.A_RECOGER && o.meta === p.id).length, n = (Math.min(p.pila - van * 3, 4) * (EDIFICIOS[p.tipo].da === MONEDA.COMIDA ? falta : p.rica)) / (4 + lejos(w, p)); if (n > nota) { nota = n; mejor = p; } }
+          for (const p of pads) if (p.pila > 0 && (!w.que || w.que === EDIFICIOS[p.tipo].da)) { const van = trabajadores.filter((o) => o !== w && o.estado === W.A_RECOGER && o.meta === p.id).length, queda = p.pila - van * TRABAJADOR.carga, n = queda <= 0 ? 0 : (Math.min(queda, 4) * (w.meta === p.id ? 1.25 : 1) * (EDIFICIOS[p.tipo].da === MONEDA.COMIDA ? falta : p.rica)) / (4 + lejos(w, p)); if (n > nota) { nota = n; mejor = p; } }
           if (mejor) { w.estado = W.A_RECOGER; w.meta = mejor.id; } else if (w.carga) w.estado = W.A_ENTREGAR;
         }
       }
       if (w.estado === W.A_RECOGER) {
-        const p = pads[w.meta]; ir = { x: p.ex + Math.sin(w.lado) * 0.5, z: p.ez + 1.15 }; if (!p.pila) { w.estado = w.carga ? W.A_ENTREGAR : W.LIBRE; } else if (lejos(w, ir) < 0.5) { w.reloj -= dt; if (w.reloj <= 0) { w.reloj = TRABAJADOR.tarda / brio; p.pila--; w.carga++; w.rica = p.rica; w.que = EDIFICIOS[p.tipo].da; avisar('CARGA', { x: w.x, z: w.z }); } }
+        const p = pads[w.meta]; ir = { x: p.ex + Math.sin(w.lado) * 0.6, z: p.ez + 1.45 }; if (!p.pila && (p.seca || p.ladrones || p.estado === DE_PAD.VACIO || (lejos(w, ir) < 0.6 && (w.aguarda = (w.aguarda || 0) + dt) > 2.5))) { w.aguarda = 0; w.estado = w.carga ? W.A_ENTREGAR : W.LIBRE; } else if (p.pila && lejos(w, ir) < 0.5) { w.aguarda = 0; w.reloj -= dt; if (w.reloj <= 0) { w.reloj = TRABAJADOR.tarda / brio; p.pila--; w.carga++; w.rica = p.rica; w.que = EDIFICIOS[p.tipo].da; avisar('CARGA', { x: w.x, z: w.z }); } }
       } else if (w.estado === W.A_ENTREGAR) {
         ir = castillo; cerca = EDIFICIOS.CASTILLO.radio + 0.75; if (lejos(w, castillo) < cerca + 0.15) { const e = w.que === MONEDA.ORO ? EDIFICIOS.MINA : EDIFICIOS.GRANJA; ganar(w.que, e.produce * w.carga * (w.rica || 1) * (w.que === MONEDA.ORO ? 1 + mas('ORO') : 1), w.x, w.z, 'TRABAJADOR'); w.carga = 0; w.que = null; w.estado = W.LIBRE; }
       } else if (w.estado === W.AYUDA) { const p = pads[w.meta]; ir = { x: p.x + Math.sin(w.lado) * 1.5, z: p.z + Math.cos(w.lado) * 1.5 }; }
       else if (w.estado === W.REPARA && rotas.length) { const p = rotas[0], atras = { x: p.x - Math.sin(p.giro + Math.sin(w.lado) * 0.7) * 1.0, z: p.z - Math.cos(p.giro + Math.sin(w.lado) * 0.7) * 1.0 }; ir = atras; if (lejos(w, atras) < 0.6) { p.hp = Math.min(p.maxHp, p.hp + TRABAJADOR.repara * dt); w.reloj -= dt; w.mira = Math.atan2(p.x - w.x, p.z - w.z); if (w.reloj <= 0) { w.reloj = 0.55; avisar('REPARA', { x: p.x, z: p.z, pad: p.id }); } } }
       else ir = { x: castillo.x + Math.sin(w.lado) * 3.4, z: castillo.z - 0.6 + Math.cos(w.lado) * 3.2 };
-      let v = 0; if (ir) { const d = lejos(w, ir); if (d > cerca) { v = Math.min(TRABAJADOR.vel * brio, d * 5); const a = Math.atan2(ir.x - w.x, ir.z - w.z); w.x += Math.sin(a) * v * dt; w.z += Math.cos(a) * v * dt; w.rumbo = girar(w.rumbo, a, 1 - Math.exp(-10 * dt)); topar(w, 0.25, true); } else if (w.mira != null && w.estado === W.REPARA) w.rumbo = girar(w.rumbo, w.mira, 0.2); }
+      let v = 0; if (ir) { const d = lejos(w, ir); if (d > cerca) { v = Math.min(TRABAJADOR.vel * brio, d * 5); const a = rodear(w, ir), x = w.x, z = w.z; w.x += Math.sin(a) * v * dt; w.z += Math.cos(a) * v * dt; w.rumbo = girar(w.rumbo, a, 1 - Math.exp(-10 * dt)); if (w.pasa > 0) w.pasa -= dt; else topar(w, 0.2, false); w.trabado = Math.hypot(w.x - x, w.z - z) < v * dt * 0.35 ? (w.trabado || 0) + dt : 0; if (w.trabado > 0.6) { w.trabado = 0; if (w.rodea) w.rodea.lado *= -1; if ((w.vueltas = (w.vueltas || 0) + 1) > 1) { w.vueltas = 0; w.pasa = 0.9; } } } else if (w.mira != null && w.estado === W.REPARA) w.rumbo = girar(w.rumbo, w.mira, 0.2); }
       w.anda += (v / TRABAJADOR.vel - w.anda) * Math.min(1, dt * 10); w.paso += v * dt * 3.6;
     }
-    for (let i = 0; i < trabajadores.length; i++) for (let k = i + 1; k < trabajadores.length; k++) { const a = trabajadores[i], b = trabajadores[k], d = lejos(a, b); if (d < 0.5 && d > 1e-3) { const e = (0.5 - d) * 0.25, x = (a.x - b.x) / d * e, z = (a.z - b.z) / d * e; a.x += x; a.z += z; b.x -= x; b.z -= z; } }
+    for (let i = 0; i < trabajadores.length; i++) for (let k = i + 1; k < trabajadores.length; k++) { const a = trabajadores[i], b = trabajadores[k], d = lejos(a, b); if (d < 0.4 && d > 1e-3) { const e = (0.4 - d) * 0.12, x = (a.x - b.x) / d * e, z = (a.z - b.z) / d * e; a.x += x; a.z += z; b.x -= x; b.z -= z; } }
   }
 
   // ------------------------------------------------------------------ enemigos
@@ -286,6 +295,6 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
     estrellas: () => Math.min(est.reintento ? 2 : 3, est.peor >= 0.8 ? 3 : est.peor >= 0.4 ? 2 : 1),
     quedan: () => porSalir.length + enemigos.filter((e) => e.estado !== DE_ENEMIGO.MUERE).length, totalOleadas: total, adelantar: () => empezarOleada(true),
     seguirSinFin() { est.sinFin = true; est.fase = FASE.ESPERA; est.reloj = def.espera; sacarCartas(); },
-    avanzar(dt, mando = {}) { est.t += dt; est.pulso = Math.max(0, est.pulso - dt); est.meteoro = Math.max(0, est.meteoro - dt); moverCaidas(dt); est.rayo = Math.max(0, est.rayo - dt); est.botas = Math.max(0, est.botas - dt); while (entradas.length && entradas[0][0] < est.t - VENTANA_S) entradas.shift(); est.ritmo = entradas.reduce((a, q) => a + q[1], 0) * 60 / Math.min(VENTANA_S, Math.max(8, est.t)); moverJugador(dt, mando); if (est.fase === FASE.PERDIDO) return; cobrarPads(dt); trabajar(dt); moverTrabajadores(dt); moverTiros(dt); moverEnemigos(dt); moverSueltos(dt); recogerTesoros(dt); llevarOleadas(dt); },
+    avanzar(dt, mando = {}) { mandoRitmo = mando.ritmo || 1; est.t += dt; est.pulso = Math.max(0, est.pulso - dt); est.meteoro = Math.max(0, est.meteoro - dt); moverCaidas(dt); est.rayo = Math.max(0, est.rayo - dt); est.botas = Math.max(0, est.botas - dt); while (entradas.length && entradas[0][0] < est.t - VENTANA_S) entradas.shift(); est.ritmo = entradas.reduce((a, q) => a + q[1], 0) * 60 / Math.min(VENTANA_S, Math.max(8, est.t)); moverJugador(dt, mando); if (est.fase === FASE.PERDIDO) return; cobrarPads(dt); trabajar(dt); moverTrabajadores(dt); moverTiros(dt); moverEnemigos(dt); moverSueltos(dt); recogerTesoros(dt); llevarOleadas(dt); },
   };
 }
