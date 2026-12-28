@@ -5,17 +5,39 @@ export const MONEDA = Object.freeze({ ORO: 'oro', COMIDA: 'comida' });
 export const EDIFICIOS = Object.freeze({
   // produce: cuánto lleva cada bulto; cada: segundos por bulto en cada nivel; tope: bultos que caben fuera
   GRANJA: { nombre: 'Granja', moneda: 'oro', costos: [30, 60, 110, 180, 280], da: 'comida', produce: 2, cada: [2.4, 1.5, 1.0, 0.75, 0.55], tope: 10, radio: 1.0 },
-  MINA: { nombre: 'Mina', moneda: 'oro', costos: [40, 75, 130, 210, 320], da: 'oro', produce: 5, cada: [2.4, 1.5, 0.95, 0.7, 0.5], tope: 10, radio: 1.0 },
+  MINA: { nombre: 'Mina', moneda: 'oro', costos: [40, 80, 150, 260, 420], da: 'oro', produce: 5, cada: [2.4, 1.5, 0.95, 0.7, 0.5], tope: 10, radio: 1.0 },
   // espinas: daño que devuelve la barrera a quien la golpea
   BARRERA: { nombre: 'Barrera', moneda: 'oro', costos: [25, 50, 90, 150, 240], hp: [130, 260, 460, 780, 1250], espinas: [2, 4, 7, 12, 18], rehacer: 1 / 3, radio: 0 },
-  TORRE: { nombre: 'Torre', moneda: 'oro', costos: [50, 90, 150, 260, 420], dano: [8, 13, 20, 30, 44], cada: [0.95, 0.72, 0.72, 0.62, 0.56], alcance: [5.4, 5.9, 6.4, 6.8, 7.2], radio: 0.7, frio: [0, 0, 0.45, 0.45, 0.45] },
+  TORRE: { nombre: 'Torre', moneda: 'oro', costos: [50, 90, 170, 340, 620], dano: [8, 13, 20, 30, 44], cada: [0.95, 0.72, 0.72, 0.62, 0.56], alcance: [5.4, 5.9, 6.4, 6.8, 7.2], radio: 0.7 },
   CHOZA: { nombre: 'Reclutar', moneda: 'comida', costoBase: 10, costoMas: 6, radio: 1.0 },
-  CASTILLO: { nombre: 'Refugio', moneda: 'oro', costos: [80, 160, 300, 500], radio: 1.9 },
+  CASTILLO: { nombre: 'Refugio', moneda: 'oro', costos: [80, 180, 360, 650], radio: 1.9 },
 });
 export const CASTILLO = Object.freeze({ hp: [650, 850, 1100, 1450, 1900], danoJugador: [7, 11, 16, 24, 34], reposa: 0.5 });
+/** Por encima del último nivel (solo en el modo sin fin) todo sigue creciendo así, y cada mejora cuesta bastante más que la anterior. */
+export const SIN_TOPE = Object.freeze({ dano: 1.18, hp: 1.22, espinas: 1.2, danoJugador: 1.18, costos: 1.32, vida: 1.09, aprieta: 1.002, respiro: 0.8, espera: 8, jefeCada: 5, jefeMas: 1.05, jefePesa: 1.7 });
+/** Valor del nivel `n` (desde 1) de una lista, también más allá de su final. */
+export const val = (L, n, crece = 1) => (n <= L.length ? L[n - 1] : L[L.length - 1] * crece ** (n - L.length));
+/** Especialidades: se eligen al pasar del nivel `en` al siguiente y ya no se cambian. `contra`: cuánto daño le hace a cada enemigo. */
+export const RAMAS = Object.freeze({
+  TORRE: { en: 2, CANON: { nombre: 'Cañón', texto: 'Golpea a todo el grupo', bueno: 'varanos', malo: 'voladores', dano: 1.25, cada: 1.45, area: 1.7, resto: 0.6, contra: { SOLDADO: 1.25, VOLADOR: 0.35, LADRON: 0.35, BLINDADO: 0.8, GIGANTE: 0.8, JEFE: 0.8 } },
+    HIELO: { nombre: 'Hielo', texto: 'Los frena', bueno: 'mastines y gigantes', malo: 'escudos', dano: 0.9, cada: 1, frio: 1.6, contra: { SOLDADO: 0.9, BRUTO: 1.3, GIGANTE: 1.45, JEFE: 1.45 } },
+    RAYO: { nombre: 'Rayo', texto: 'Salta entre enemigos y rompe escudos', bueno: 'voladores y centinelas', malo: 'mastines y gigantes', dano: 0.95, cada: 0.9, salta: 2, resto: 0.55, escudo: 1.3, contra: { VOLADOR: 1.6, LADRON: 1.6, BLINDADO: 1.2, BRUTO: 0.75, GIGANTE: 0.65, JEFE: 0.8 } } },
+  BARRERA: { en: 1, MURO: { nombre: 'Muro', texto: 'Mucha más vida', hp: 1.6 }, FUEGO: { nombre: 'Fuego', texto: 'Quema a los que se paran', quema: [5, 9, 16, 28, 46] }, PEGA: { nombre: 'Pegamento', texto: 'Los frena y reciben mucho más daño', debil: 0.6, frio: 1.2 } },
+});
+/** Quien está parado golpeando una barrera recibe más daño de todo. */
+export const DEBIL = 0.3;
+/** Las cartas del modo sin fin: una de tres tras cada oleada. Se suman; `max` es cuántas veces se puede coger. */
+export const CARTAS = Object.freeze({
+  FILO: { nombre: 'Munición pesada', texto: 'Las torres hacen un 15 % más de daño', suma: 0.15 }, CADENCIA: { nombre: 'Engrase', texto: 'Las torres disparan un 12 % más rápido', suma: 0.12, max: 6 }, ALCANCE: { nombre: 'Miras largas', texto: 'Las torres alcanzan un 10 % más', suma: 0.10, max: 3 },
+  METRALLA: { nombre: 'Metralla', texto: 'La explosión del cañón es un 25 % más grande', suma: 0.25, max: 3, rama: 'CANON' }, ESCARCHA: { nombre: 'Escarcha', texto: 'Los congelados reciben un 15 % más de daño', suma: 0.15, max: 4, rama: 'HIELO' }, CADENA: { nombre: 'Cadena', texto: 'El rayo salta a un enemigo más', suma: 1, max: 3, rama: 'RAYO' },
+  RECARGA: { nombre: 'Corazón rápido', texto: 'El pulso y el meteoro recargan un 15 % antes', suma: 0.15, max: 4 }, PULSO: { nombre: 'Pulso enorme', texto: 'El pulso pega un 50 % más y llega más lejos', suma: 0.5, max: 4 }, METEORO: { nombre: 'Lluvia de meteoros', texto: 'El meteoro pega un 40 % más', suma: 0.4, max: 4 }, CHISPA: { nombre: 'Chispa furiosa', texto: 'Chispa hace un 25 % más de daño', suma: 0.25 },
+  ORO: { nombre: 'Veta rica', texto: 'Las minas dan un 20 % más de oro', suma: 0.2, max: 4 }, MURO: { nombre: 'Hormigón', texto: 'Las barreras aguantan un 35 % más', suma: 0.35, max: 5 }, REFUGIO: { nombre: 'Blindaje', texto: 'El refugio gana un 20 % de vida y se repara entero', suma: 0.2 }, CUADRILLA: { nombre: 'Café fuerte', texto: 'Los trabajadores van un 25 % más rápido', suma: 0.25, max: 3 },
+});
 export const JUGADOR = Object.freeze({ vel: 5.4, alcance: 4.9, cada: 0.40, iman: 2.3, critico: 0.12, repara: 7 });
 /** La habilidad de Chispa: golpea, empuja y aturde a todo lo que tiene cerca. `veces`: cuántas veces su daño normal. */
-export const PULSO = Object.freeze({ radio: 4.6, espera: 14, veces: 3, base: 10, aturde: 1.6, empuja: 1.8 });
+export const PULSO = Object.freeze({ radio: 4.6, espera: 14, menos: 1, veces: 3, base: 10, aturde: 1.6, empuja: 1.8 });
+/** La segunda habilidad: cae donde más juntos están. Se consigue con la primera mejora del refugio. */
+export const METEORO = Object.freeze({ busca: 10, radio: 2.6, tarda: 0.8, espera: 30, veces: 7, base: 30, aturde: 1 });
 export const TRABAJADOR = Object.freeze({ vel: 3.1, carga: 3, ayuda: 0.35, cerca: 2.6, repara: 6, tarda: 0.45 });
 /** Con la cuadrilla completa, la comida la entrena: cada mejora la hace un poco más rápida. */
 export const CUADRILLA = Object.freeze({ costos: [40, 70, 110, 160, 220], cada: 0.12 });
@@ -34,6 +56,7 @@ export const ENEMIGOS = Object.freeze({
   VOLADOR: { nombre: 'Cazador', plural: 'cazadores', pista: 'vuelan por encima de las barreras', hp: 34, vel: 1.9, dano: 7, cada: 1.2, oro: 7, tam: 1.25, radio: 0.4, alcance: 0.6, alto: 1.25, vuela: true },
   LADRON: { nombre: 'Urraca', plural: 'urracas', pista: 'roban oro de las minas y huyen', hp: 46, vel: 2.5, dano: 0, cada: 1.0, oro: 14, tam: 1.1, radio: 0.4, alcance: 0.6, alto: 1.0, vuela: true, roba: { base: 6, crece: 2, golpes: 6 } },
   BLINDADO: { nombre: 'Centinela', plural: 'centinelas', pista: 'solo Chispa rompe bien su escudo', hp: 90, escudo: 70, vel: 1.05, dano: 16, cada: 1.5, oro: 22, tam: 1.2, radio: 0.5, alcance: 0.7, empuja: true },
+  JEFE: { nombre: 'Reina Devoradora', plural: 'reinas', pista: 'llama refuerzos y apaga las torres cercanas con su rugido', hp: 1500, vel: 0.66, dano: 70, cada: 2.6, oro: 260, tam: 3.3, radio: 1.25, alcance: 1.5, empuja: true, area: 3.4, jefe: { cada: 7, llama: 4, ruge: 7, apaga: 2.6 } },
   GIGANTE: { nombre: 'Devorador', plural: 'devoradores', hp: 740, vel: 0.72, dano: 60, cada: 2.6, oro: 110, tam: 2.45, radio: 1.0, alcance: 1.3, empuja: true, area: 3.0 },
 });
 /** Lo que las torres le quitan a un escudo por cada punto de daño; Chispa y su pulso le quitan `chispa`. */
@@ -53,7 +76,7 @@ const T = TIPO;
 // Cada grupo de una oleada: [tipo, cuántos, segundos entre uno y otro, cuándo empiezan, por qué camino (-1: repartidos)]
 export const NIVELES = Object.freeze([
   {
-    id: 1, nombre: 'Paso del Valle', lema: 'Un camino… y un flanco que se abre a mitad de partida', clima: null, grande: 1, fuerza: [1, 1.1, 1.25, 1.5, 1.85, 2.4, 3.2, 4.3], dureza: { NORMAL: 1, DIFICIL: 1.75, PESADILLA: 2.05 }, topeTrabajadores: 6, oro: 140, comida: 16, tesoros: 3, primera: 28, espera: 20, zoom: 15.5,
+    id: 1, nombre: 'Paso del Valle', lema: 'Un camino… y un flanco que se abre a mitad de partida', clima: null, grande: 1, fuerza: [1, 1.1, 1.25, 1.5, 1.85, 2.4, 3.2, 4.3], dureza: { NORMAL: 1.85, DIFICIL: 2.15, PESADILLA: 2.45 }, topeTrabajadores: 6, oro: 140, comida: 16, tesoros: 3, primera: 28, espera: 20, zoom: 15.5,
     castillo: [0, 11.2], inicio: [-1.6, 8.0], flanco: { ruta: 1, desde: 5, parte: [0.25, 0.5] },
     rutas: [[[11, -17.6], [4.5, -13], [-7, -10.6], [-9.2, -5], [-1, -2.2], [7.6, 0.2], [6.6, 4.4], [0.6, 5.4], [0, 9.0]], [[-19, 2.6], [-14.6, 5.2], [-10.4, 5.0], [-6.2, 5.7], [-2.4, 6.0], [-0.3, 7.4], [0, 9.0]]], ancho: 1.15,
     pads: [
@@ -68,7 +91,7 @@ export const NIVELES = Object.freeze([
     ],
   },
   {
-    id: 2, nombre: 'Doble Muralla', lema: 'Dos caminos a la vez, y cada partida cambian de lado', clima: 'VELA', grande: 1.1, fuerza: [1, 1.1, 1.3, 1.6, 2.0, 2.5, 3.1, 3.7, 4.2, 4.7], dureza: { NORMAL: 1, DIFICIL: 1.32, PESADILLA: 1.42 }, topeTrabajadores: 9, oro: 280, comida: 30, tesoros: 4, primera: 34, espera: 22, zoom: 17,
+    id: 2, nombre: 'Doble Muralla', lema: 'Dos caminos a la vez, y cada partida cambian de lado', clima: 'VELA', grande: 1.1, fuerza: [1, 1.1, 1.3, 1.6, 2.0, 2.5, 3.1, 3.7, 4.2, 4.7], dureza: { NORMAL: 1.58, DIFICIL: 1.68, PESADILLA: 1.76 }, topeTrabajadores: 9, oro: 280, comida: 30, tesoros: 4, primera: 34, espera: 22, zoom: 17,
     castillo: [0, 11.8], inicio: [-1.6, 8.4], gira: true,
     rutas: [[[-12.4, -15], [-14.4, -10.4], [-7.6, -8.4], [-6.8, -4.6], [-13.2, -2.8], [-12.6, 2.2], [-6.5, 2.0], [-2, 4.8], [0, 9.6]], [[12.4, -15], [7, -11.8], [13.4, -8.8], [13.2, -4], [6.6, -2.4], [8, 1.7], [4.4, 4.1], [0.8, 5.6], [0, 9.6]]], ancho: 1.15,
     pads: [
@@ -85,7 +108,7 @@ export const NIVELES = Object.freeze([
   },
   {
     // La regla propia: las vetas se agotan. Cada mejora abre filón nuevo, pero al final hay que mudarse a otra mina.
-    id: 3, nombre: 'Cantera Helada', lema: 'El refugio en el centro, tres frentes y minas que se agotan', clima: 'NIVAL', grande: 1.1, reserva: [60, 80, 110, 150, 210], fuerza: [1, 1.1, 1.25, 1.5, 1.85, 2.25, 2.7, 3.2, 3.7, 4.2], dureza: { NORMAL: 1, DIFICIL: 1.12, PESADILLA: 1.22 }, topeTrabajadores: 9, oro: 320, comida: 30, tesoros: 4, primera: 42, espera: 22, zoom: 17,
+    id: 3, nombre: 'Cantera Helada', lema: 'El refugio en el centro, tres frentes y minas que se agotan', clima: 'NIVAL', grande: 1.1, reserva: [60, 80, 110, 150, 210], fuerza: [1, 1.1, 1.25, 1.5, 1.85, 2.25, 2.7, 3.2, 3.7, 4.2], dureza: { NORMAL: 0.93, DIFICIL: 1.04, PESADILLA: 1.16 }, topeTrabajadores: 9, oro: 320, comida: 30, tesoros: 4, primera: 42, espera: 22, zoom: 17,
     castillo: [0, 1.6], inicio: [-1.8, 4.6], gira: true,
     rutas: [[[3.5, -18.8], [7.4, -14.2], [1.0, -11.6], [-5.0, -9.8], [-3.4, -6.0], [0, -3.8], [0, -0.7]], [[-18.8, -4.6], [-14.0, -6.4], [-11.4, -1.6], [-14.0, 3.0], [-9.6, 5.0], [-5.6, 2.4], [-2.3, 1.6]], [[13.0, 14.6], [8.4, 12.8], [12.6, 8.4], [12.4, 3.8], [7.0, 4.8], [5.2, 1.8], [2.3, 1.6]]], ancho: 1.15,
     pads: [
@@ -97,13 +120,18 @@ export const NIVELES = Object.freeze([
     oleadas: [
       [['SOLDADO', 8, 1.2, 0, 0]], [['SOLDADO', 7, 1.1, 0, 0], ['SOLDADO', 6, 1.1, 5, 1]], [['SOLDADO', 9, 0.9, 0, 1], ['SOLDADO', 8, 0.9, 4, 2], ['BRUTO', 2, 4, 5], ['LADRON', 1, 1, 6]], [['SOLDADO', 8, 0.9, 0, 0], ['SOLDADO', 8, 0.9, 2, 1], ['SOLDADO', 8, 0.9, 4, 2], ['BRUTO', 4, 3, 5], ['VOLADOR', 6, 1, 8]],
       [['SOLDADO', 14, 0.75, 0, 0], ['SOLDADO', 14, 0.75, 3, 2], ['BRUTO', 4, 3, 5], ['GIGANTE', 1, 1, 12, 1]], [['SOLDADO', 11, 0.8, 0, 0], ['SOLDADO', 11, 0.8, 1, 1], ['SOLDADO', 11, 0.8, 2, 2], ['BRUTO', 6, 2.4, 4], ['BLINDADO', 4, 3, 6], ['LADRON', 2, 4, 6]], [['SOLDADO', 18, 0.65, 0, 1], ['SOLDADO', 18, 0.65, 1, 2], ['BRUTO', 9, 2.0, 3], ['VOLADOR', 12, 0.8, 9]],
-      [['SOLDADO', 13, 0.8, 0, 0], ['SOLDADO', 13, 0.8, 1, 1], ['SOLDADO', 13, 0.8, 2, 2], ['BRUTO', 9, 2.2, 4], ['LADRON', 3, 4, 8], ['GIGANTE', 2, 8, 9, 0]], [['SOLDADO', 15, 0.7, 0, 0], ['SOLDADO', 15, 0.7, 1, 1], ['SOLDADO', 15, 0.7, 2, 2], ['BRUTO', 12, 1.7, 3], ['BLINDADO', 6, 2.4, 6], ['VOLADOR', 10, 1.0, 10]], [['SOLDADO', 16, 0.7, 0, 0], ['SOLDADO', 16, 0.7, 1, 1], ['SOLDADO', 16, 0.7, 2, 2], ['BRUTO', 12, 1.9, 4], ['BLINDADO', 6, 2.6, 9], ['LADRON', 3, 5, 10], ['GIGANTE', 3, 7, 8]],
+      [['SOLDADO', 13, 0.8, 0, 0], ['SOLDADO', 13, 0.8, 1, 1], ['SOLDADO', 13, 0.8, 2, 2], ['BRUTO', 9, 2.2, 4], ['LADRON', 3, 4, 8], ['GIGANTE', 2, 8, 9, 0]], [['SOLDADO', 15, 0.7, 0, 0], ['SOLDADO', 15, 0.7, 1, 1], ['SOLDADO', 15, 0.7, 2, 2], ['BRUTO', 12, 1.7, 3], ['BLINDADO', 6, 2.4, 6], ['VOLADOR', 10, 1.0, 10]], [['SOLDADO', 16, 0.7, 0, 0], ['SOLDADO', 16, 0.7, 1, 1], ['SOLDADO', 16, 0.7, 2, 2], ['BRUTO', 12, 1.9, 4], ['BLINDADO', 6, 2.6, 9], ['LADRON', 3, 5, 10], ['GIGANTE', 1, 7, 8], ['JEFE', 1, 1, 14, 0]],
     ],
   },
 ]);
-/** Oleadas del modo sin fin: cada una, más larga y más dura que la anterior. */
-export const oleadaSinFin = (n, caminos) => { const k = n - 9, sale = []; for (let r = 0; r < caminos; r++) sale.push(['SOLDADO', Math.round((44 + 6 * k) / caminos), 0.6 * caminos / 2, r, r]); sale.push(['BRUTO', 8 + 2 * k, 1.9, 3], ['GIGANTE', 1 + Math.floor(k / 2) + (k % 2), 7, 8]); sale.push([['VOLADOR', 8 + 2 * k, 0.8, 9], ['BLINDADO', 4 + k, 2.4, 6], ['LADRON', 2 + (k >> 1), 4, 7]][n % 3]); return sale; };
-export const fuerzaSinFin = (def, n) => def.fuerza[def.fuerza.length - 1] + 0.9 * (n - def.fuerza.length);
+/** Oleadas del modo sin fin. Cada una trae mezcla distinta, y cada cinco manda la reina. */
+export const oleadaSinFin = (n, caminos) => {
+  const k = Math.max(1, n - 9), jefe = n % SIN_TOPE.jefeCada === 0, sale = []; for (let r = 0; r < caminos; r++) sale.push(['SOLDADO', Math.round((42 + 2 * k) / caminos), 0.6 * caminos / 2, r, r]); sale.push(['BRUTO', 9 + (k >> 1), 1.9, 3], ...(jefe ? [['JEFE', 1, 1, 9]] : [['GIGANTE', 1 + (n % 2), 7, 8]]));
+  sale.push([['VOLADOR', 9 + k, 0.8, 9], ['BLINDADO', 5 + (k >> 1), 2.4, 6], ['LADRON', 3 + (k >> 2), 4, 7]][n % 3]); return sale;
+};
+const vidaDe = (L) => L.reduce((a, [tipo, c]) => a + c * (ENEMIGOS[tipo].hp * (ENEMIGOS[tipo].jefe ? SIN_TOPE.jefePesa : 1) + (ENEMIGOS[tipo].escudo || 0) * 0.5), 0);
+/** La vida total de la oleada crece siempre lo mismo, traiga lo que traiga: así no hay saltos ni muros. */
+export const fuerzaSinFin = (def, n) => { const u = def.oleadas.length, base = vidaDe(def.oleadas[u - 1]) * def.fuerza[u - 1]; return base * SIN_TOPE.respiro * SIN_TOPE.vida ** (n - u) * SIN_TOPE.aprieta ** ((n - u) ** 2) * (n % SIN_TOPE.jefeCada ? 1 : SIN_TOPE.jefeMas) / vidaDe(oleadaSinFin(n, def.rutas.length)); };
 
 export const ESTILO = Object.freeze({ ENJAMBRE: { nombre: 'Enjambre', SOLDADO: 1.4, BRUTO: 0.55 }, ACORAZADA: { nombre: 'Acorazada', SOLDADO: 0.65, BRUTO: 1.5 } });
 /** Las oleadas de una partida: el mismo nivel con otra mezcla cada vez. Devuelve [{ estilo, grupos: [[tipo, n, cada, desde, ruta]] }]. */
@@ -112,7 +140,7 @@ export function sortearOleadas(def, azar) {
     const n = i + 1, q = azar(), estilo = n < 3 || n === ultima ? null : q < 0.3 ? 'ENJAMBRE' : q < 0.6 ? 'ACORAZADA' : null, giro = def.gira && n > 1 ? Math.floor(azar() * caminos) : 0, parte = def.flanco && n >= def.flanco.desde ? def.flanco.parte[0] + (def.flanco.parte[1] - def.flanco.parte[0]) * azar() : 0, grupos = [];
     for (const [tipo, cuantos, cada, desde = 0, ruta = -1] of lista) {
       const c = Math.max(1, Math.round(cuantos * (ESTILO[estilo]?.[tipo] ?? 1))), ritmo = cada * cuantos / c;
-      if (def.flanco) { const f = tipo === 'GIGANTE' ? 0 : Math.round(c * parte); if (c - f) grupos.push([tipo, c - f, ritmo * c / (c - f), desde, 0]); if (f) grupos.push([tipo, f, ritmo * c / f, desde + 7, def.flanco.ruta]); }
+      if (def.flanco) { const f = tipo === 'GIGANTE' || tipo === 'JEFE' ? 0 : Math.round(c * parte); if (c - f) grupos.push([tipo, c - f, ritmo * c / (c - f), desde, 0]); if (f) grupos.push([tipo, f, ritmo * c / f, desde + 7, def.flanco.ruta]); }
       else grupos.push([tipo, c, ritmo, desde, ruta < 0 ? -1 : (ruta + giro) % caminos]);
     } return { estilo, grupos };
   });

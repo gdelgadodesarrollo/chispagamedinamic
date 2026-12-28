@@ -23,6 +23,8 @@ const RECETA = { // por nivel: torres y minas a la vez
   1: [O(0, 2), O(1, 2), M(0, 1), M(1, 1), M(2, 1), O(0, 3), O(1, 3), M(2, 2), M(0, 2), M(1, 2), O(2, 2), O(3, 2), O(0, 4), O(1, 4), M(2, 3), M(0, 3), M(1, 3), O(0, 5), O(1, 5), O(2, 5), O(3, 5), R(4), O(4, 5), O(5, 5)],
   2: [O(0, 2), M(0, 1), M(1, 1), O(1, 2), O(2, 2), M(2, 1), O(0, 3), O(1, 3), O(2, 3), M(0, 2), M(1, 2), O(0, 4), O(1, 4), O(2, 4), R(1), O(3, 3), O(4, 3), O(0, 5), O(1, 5), O(2, 5), R(4), O(3, 5), O(4, 5), O(5, 5)],
 };
+/** Sin fin: siempre la mejora más barata, primero torres. */
+export const SUBIR = (p, lista) => { const x = lista.filter((y) => [T.TORRE, T.CASTILLO, T.BARRERA, T.MINA].includes(y.q.tipo) && !p.enemigos.some((m) => m.estado !== 'MUERE' && Math.hypot(m.x - y.q.x, m.z - y.q.z) < 2.5)).map((y) => ({ ...y, k: y.c.costo * (y.q.tipo === T.TORRE ? 1 : y.q.tipo === T.CASTILLO ? 1.3 : 2) })).sort((a, b) => a.k - b.k)[0]; return x && p.est.oro >= x.c.costo ? { ...x, v: 99 } : null; };
 export const PLANES = {
   'a su aire': null,
   'receta fija': (i) => plan(RECETA[i]),
@@ -31,17 +33,20 @@ export const PLANES = {
   'primero barreras': () => plan([B(0, 2), B(1, 2), B(2, 2), B(3, 2), M(0, 1), M(1, 1), O(0, 3), O(1, 3), M(0, 2), M(1, 2), B(0, 3), B(1, 3), O(0, 5), O(1, 5)], { rehace: true }),
   'primero granjas': (i) => plan([G(0, 3), G(1, 3), ...RECETA[i]]),
 };
+/** Las especialidades se reparten; quien juega a su aire, al azar. */
+export function elegir(p, azar, conCabeza) { const e = p.est; if (e.cartas) p.tomar(conCabeza ? Math.max(0, e.cartas.findIndex((c) => ['FILO', 'CADENCIA', 'CHISPA', 'ESCARCHA', 'METRALLA'].includes(c))) : Math.floor(azar() * e.cartas.length)); if (e.eligiendo >= 0) { const q = p.pads[e.eligiendo], L = q.tipo === T.TORRE ? ['HIELO', 'CANON', 'RAYO'] : ['PEGA', 'MURO', 'FUEGO'], k = p.pads.filter((x) => x.tipo === q.tipo && x.rama).length; p.elegirRama(q.id, L[conCabeza ? k % 3 : Math.floor(azar() * 3)]); } }
 export function mover(p, o, semilla = 1) {
   const azar = suerte(semilla * 7919 + 13); let meta = null, piensa = 0, rodeo = 0, ultimo = { x: 0, z: 0 }, atasco = 0, fuera = 0, dudaPulso = 0;
   return (dt) => {
     piensa -= dt; dudaPulso -= dt; const j = p.jugador, e = p.est; if (o.ausente && fuera <= 0 && azar() < o.ausente * dt) fuera = 6 + azar() * 8; if (fuera > 0) { fuera -= dt; return {}; }
     const vivos = p.enemigos.filter((m) => m.estado !== 'MUERE'), veo = (q) => Math.hypot((q.x - j.x) / 1.35, q.z - j.z) < o.ve;
-    if (dudaPulso <= 0) { dudaPulso = 0.7; if (e.pulso <= 0 && azar() < o.pulsa && vivos.filter((m) => Math.hypot(m.x - j.x, m.z - j.z) < 4).length >= 3) p.pulso(); }
+    if (dudaPulso <= 0) { dudaPulso = 0.7; if (e.pulso <= 0 && azar() < o.pulsa && vivos.filter((m) => Math.hypot(m.x - j.x, m.z - j.z) < 4).length >= 3) p.pulso(); if (e.meteoro <= 0 && azar() < o.pulsa && vivos.filter((m) => Math.hypot(m.x - j.x, m.z - j.z) < 9).length >= 5) p.meteoro(); }
+    elegir(p, azar, !!o.receta);
     if (piensa <= 0) {
       piensa = o.decide * (0.75 + azar() * 0.5); const n = (t) => p.pads.filter((q) => q.tipo === t && q.nivel).length;
       const valor = ({ q, c }) => {
         if ((c.moneda === 'oro' ? e.oro : e.comida) + q.pagado < c.costo) return -1; if (q.nivel >= (o.tope?.[q.tipo] ?? 9) && q.estado !== DE_PAD.ROTO && q.tipo !== T.CHOZA) return -1; if (q.tipo === T.CHOZA && p.trabajadores.length >= o.recluta) return -1;
-        if (q.tipo !== T.BARRERA && vivos.some((m) => Math.hypot(m.x - q.x, m.z - q.z) < 3)) return -1; const seca = p.def.reserva && q.tipo === T.MINA && q.nivel && q.queda <= 0 ? 2 : 0;
+        if (q.tipo !== T.BARRERA && vivos.some((m) => Math.hypot(m.x - q.x, m.z - q.z) < 3)) return -1; const seca = p.def.reserva && q.tipo === T.MINA && q.seca ? 2 : 0;
         const base = { GRANJA: 4, MINA: 6, TORRE: 6.5, CHOZA: 9.5, BARRERA: 4.5, CASTILLO: 4, ...o.pesos }[q.tipo]; return base + seca - q.nivel * (o.escalon ?? 1.2) - Math.hypot(j.x - q.x, j.z - q.z) * 0.05 + (azar() - 0.5) * (o.duda ?? 0);
       };
       const lista = p.pads.map((q) => ({ q, c: p.pide(q) })).filter((x) => x.c), falta = o.guia && !e.indice && e.oleada <= 1 && o.guia.find((t) => n(t) === 0), paso = falta && lista.find((x) => x.q.tipo === falta && !x.q.nivel);
@@ -58,9 +63,10 @@ export function mover(p, o, semilla = 1) {
   };
 }
 /** Una partida entera. `quieto`: no toca nada. */
-export function jugar({ nivel = 0, semilla = 1, plan: cual = 'a su aire', dificultad = 'NORMAL', quieto = false, cambia = {} }) {
-  const p = crearPartida(nivel, { semilla, dificultad }), o = { ...alguien(semilla), ...cambia }; if (PLANES[cual]) { o.receta = PLANES[cual](nivel); o.recluta = 99; } const b = quieto ? () => ({}) : mover(p, o, semilla), malas = []; let primero = null;
-  while (p.est.t < 2400 && ![FASE.GANADO, FASE.PERDIDO].includes(p.est.fase)) {
+export function jugar({ nivel = 0, semilla = 1, plan: cual = 'a su aire', dificultad = 'NORMAL', quieto = false, cambia = {}, sinFin = false, guardado = null }) {
+  const p = crearPartida(nivel, { semilla, dificultad, guardado }), o = { ...alguien(semilla), ...cambia }; if (guardado) { o.receta = SUBIR; o.recluta = 99; } if (PLANES[cual]) { o.receta = PLANES[cual](nivel); o.recluta = 99; } const b = quieto ? () => ({}) : mover(p, o, semilla), malas = []; let primero = null;
+  while (p.est.t < (sinFin ? 5400 : 2400) && p.est.fase !== FASE.PERDIDO) {
+    if (p.est.fase === FASE.GANADO) { if (!sinFin) break; p.seguirSinFin(); o.receta = SUBIR; }
     p.avanzar(DT, b(DT)); for (const a of p.avisos.splice(0)) if (a.tipo === 'GOLPE_CASTILLO' && primero?.ola !== p.est.oleada) primero = { ola: p.est.oleada, t: p.est.t };
     for (const q of [p.jugador, ...p.trabajadores, ...p.enemigos]) if (!Number.isFinite(q.x + q.z)) { malas.push('posición rota'); p.est.fase = FASE.PERDIDO; } if (p.est.oro < -1e-6 || p.est.comida < -1e-6) malas.push('recursos negativos');
   }

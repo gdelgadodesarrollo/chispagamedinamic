@@ -2,7 +2,7 @@
 <body style="font:18px system-ui;background:#12112b;color:#fff;padding:40px"><h2>Mis partidas</h2><p id="p"></p><button id="b" style="font:inherit;padding:10px 20px">Guardar archivo</button>
 <script>
 // Lee solo lo que guarda este juego (claves refugio-*) y lo deja en un archivo.
-const d={};for(const k of ['refugio-progreso','refugio-partida']){try{d[k]=JSON.parse(localStorage.getItem(k))}catch(e){d[k]=null}}
+const d={};for(const k of ['refugio-progreso','refugio-partida','refugio-historial']){try{d[k]=JSON.parse(localStorage.getItem(k))}catch(e){d[k]=null}}
 const hay=Object.values(d).some(Boolean);document.getElementById('p').textContent=hay?'Datos encontrados. Se guardan en Descargas como refugio-partidas.json.':'En este navegador no hay partidas guardadas.';
 const baja=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download='refugio-partidas.json';a.click()};
 document.getElementById('b').onclick=baja;baja();
