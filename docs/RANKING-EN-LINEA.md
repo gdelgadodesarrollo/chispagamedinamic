@@ -7,7 +7,7 @@ Mientras no esté encendido no se pierde nada: cada partida ganada se queda en c
 ## 1. La base de datos (Neon)
 
 1. Entra en <https://neon.com> y elige **Sign up → GitHub**.
-2. Crea un proyecto. Nombre libre; región, la más cercana.
+2. Crea un proyecto. Nombre libre; región, **AWS US East 1 (N. Virginia)**, la misma que usa el servicio.
 3. Pulsa **Connect** y copia la dirección que empieza por `postgresql://`.
 
 Esa dirección es una llave: no la pegues en un chat, en un archivo del proyecto ni en GitHub.

@@ -4,6 +4,7 @@ services:
     name: refugio-estelar
     runtime: node
     plan: free
+    region: virginia # la misma que la base de Neon; no se puede cambiar después de crearlo
     branch: main
     buildCommand: npm ci --prefix servicio --omit=dev
     startCommand: node servicio/iniciar.js
