@@ -10,9 +10,9 @@ export const REGLAS = Object.freeze({
   HEROE: { nombre: 'Chispa al frente', texto: 'Solo dos torres; Chispa pega el triple y recarga antes', chispa: 3, recarga: 0.55 }, ENJAMBRE: { nombre: 'Enjambre', texto: 'Muchísimos y pequeños: busca el daño en grupo' }, NIEBLA: { nombre: 'Niebla', texto: 'Las torres ven mucho menos: elige bien dónde', alcance: 0.72 },
   GIGANTES: { nombre: 'Tierra de gigantes', texto: 'Pocos, enormes y lentos', botin: 1.3 }, REINA: { nombre: 'La Reina', texto: 'Jefa de zona: apaga torres y llama refuerzos' },
 });
-// [nombre, regla, caminos, clima, semilla, dureza]. Los picos son 5, 10, 15 y 20; después de cada uno viene un respiro.
+// [nombre, regla, caminos, clima, semilla, dureza, y si hace falta cuánto sube en Difícil y en Pesadilla]. Los picos son 5, 10, 15 y 20; después de cada uno viene un respiro.
 const LISTA = [
-  ['Primer paso', 'CALMA', 1, null, 1, 1.5], ['Dos frentes', 'CALMA', 2, null, 2, 1.21], ['Nido de urracas', 'PLAGA', 1, null, 3, 2.25], ['Sin aliento', 'PRISA', 1, null, 4, 0.97], ['La Reina del Valle', 'REINA', 1, 'AMBAR', 5, 1.21],
+  ['Primer paso', 'CALMA', 1, null, 1, 1.35], ['Dos frentes', 'CALMA', 2, null, 2, 1.27], ['Nido de urracas', 'PLAGA', 1, null, 3, 2.25], ['Sin aliento', 'PRISA', 1, null, 4, 1.04], ['La Reina del Valle', 'REINA', 1, 'AMBAR', 5, 1.21, 1.27, 1.58],
   ['Cielo roto', 'LLUVIA', 1, 'BRASA', 6, 2.97], ['Chispa al frente', 'HEROE', 1, 'BRASA', 7, 1.8], ['Marea roja', 'ENJAMBRE', 2, 'BRASA', 8, 1.08], ['Bolsillos llenos', 'SECO', 1, 'AMBAR', 9, 1.95], ['La Reina de Brasa', 'REINA', 2, 'BRASA', 10, 0.51],
   ['Bosque de cristal', 'CALMA', 2, 'VELA', 11, 1.0], ['Apagón', 'TORMENTA', 1, 'KERA', 12, 1.19], ['Tierra de gigantes', 'GIGANTES', 1, 'VELA', 13, 0.94], ['Niebla baja', 'NIEBLA', 2, 'NIVAL', 14, 0.68], ['La Reina Helada', 'REINA', 2, 'NIVAL', 15, 1.12],
   ['Doble nido', 'PLAGA', 3, 'KERA', 16, 0.71], ['Sola ante todos', 'HEROE', 2, 'KERA', 17, 1.08], ['Fuego del cielo', 'LLUVIA', 3, 'TRONO', 18, 0.57], ['Última veta', 'SECO', 2, 'TRONO', 19, 1.12], ['El Trono', 'REINA', 3, 'TRONO', 20, 0.51],
@@ -48,9 +48,9 @@ function oleadas(n, regla, caminos, azar) {
     if (w === total) L.push(regla === 'REINA' ? ['JEFE', 1, 1, 8, Math.floor(azar() * caminos)] : ['GIGANTE', regla === 'GIGANTES' ? 1 : 1 + (n > 12 ? 1 : 0), 7, 9]); sale.push(L);
   } return sale;
 }
-export const crearNivel = (n, [nombre, regla, caminos, clima, semilla, dureza]) => {
+export const crearNivel = (n, [nombre, regla, caminos, clima, semilla, dureza, dificil = 1.2, pesadilla = 1.42]) => {
   const cuantos = { torres: regla === 'HEROE' ? 2 : caminos > 1 ? 5 : 4, minas: regla === 'SECO' ? 0 : caminos > 2 ? 3 : 2, granjas: 1, barreras: caminos > 1 ? 2 : 3 }; let m = null; for (let k = 0; k < 60 && !m; k++) m = mapa(semilla * 1000 + k, caminos, cuantos); if (!m) throw new Error('sin mapa para el nivel ' + n);
-  const olas = oleadas(n, regla, caminos, crearSorteo(semilla * 31)), pico = PICOS.includes(n); return Object.freeze({ id: 100 + n, viaje: n, pico, nombre, regla, lema: REGLAS[regla].texto, clima, grande: regla === 'ENJAMBRE' ? 0.82 : 1.05, cartas: true, fuerza: olas.map((_, i) => 1 + i * 0.34 + i * i * 0.05), dureza: { NORMAL: dureza, DIFICIL: dureza * 1.2, PESADILLA: dureza * 1.42 }, topeTrabajadores: 6, oro: regla === 'SECO' ? 640 : 230, comida: 40, tesoros: 3, primera: 20, espera: REGLAS[regla].espera ?? 11, zoom: 16.5, ancho: 1.15, ...m, oleadas: olas });
+  const olas = oleadas(n, regla, caminos, crearSorteo(semilla * 31)), pico = PICOS.includes(n); return Object.freeze({ id: 100 + n, viaje: n, pico, nombre, regla, lema: REGLAS[regla].texto, clima, grande: regla === 'ENJAMBRE' ? 0.82 : 1.05, cartas: true, fuerza: olas.map((_, i) => 1 + i * 0.34 + i * i * 0.05), dureza: { NORMAL: dureza, DIFICIL: dureza * dificil, PESADILLA: dureza * pesadilla }, topeTrabajadores: 6, oro: regla === 'SECO' ? 640 : 230, comida: 40, tesoros: 3, primera: 20, espera: REGLAS[regla].espera ?? 11, zoom: 16.5, ancho: 1.15, ...m, oleadas: olas });
 };
 export const VIAJE = Object.freeze(LISTA.map((q, i) => crearNivel(i + 1, q)));
 /** Todos los niveles, en un orden que no cambia: los tres clásicos y luego el viaje. Las partidas guardadas usan este número. */
@@ -59,6 +59,7 @@ export const TODOS = Object.freeze([...NIVELES, ...VIAJE]), PRIMERO = NIVELES.le
 export const rotulo = (def) => (def.viaje ? `Viaje ${def.viaje}` : `Nivel ${def.id}`);
 /** Lo que se compra con cristales. Son opciones nuevas, no números más altos: el viaje se puede ganar sin comprar nada. */
 export const TALLER = Object.freeze({
+  METEORO: { tipo: 'q', nombre: 'Meteoro', texto: 'Tecla Q: cae donde más enemigos hay', precio: 0 },
   TORRETA: { tipo: 'q', nombre: 'Torreta de bolsillo', texto: 'Tecla Q: planta una torreta donde estés, 14 segundos', precio: 60 }, CONGELA: { tipo: 'q', nombre: 'Ventisca', texto: 'Tecla Q: congela a todos los que tengas cerca', precio: 110 },
   VENENO: { tipo: 'rama', nombre: 'Torres de veneno', texto: 'Nueva especialidad: envenena y atraviesa los escudos', precio: 80 }, MORTERO: { tipo: 'rama', nombre: 'Morteros', texto: 'Nueva especialidad: llega lejísimos y pega fuerte, pero lento', precio: 130 },
   BOLSA: { tipo: 'talisman', nombre: 'Bolsa llena', texto: 'Talismán: empiezas con 90 de oro más', precio: 50 }, ALAS: { tipo: 'talisman', nombre: 'Botas aladas', texto: 'Talismán: Chispa corre un 15 % más', precio: 70 }, BARAJA: { tipo: 'talisman', nombre: 'Baraja trucada', texto: 'Talismán: eliges entre 4 cartas en vez de 3', precio: 100 },

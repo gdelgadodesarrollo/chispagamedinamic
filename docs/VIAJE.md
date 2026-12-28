@@ -27,6 +27,19 @@ En Pesadilla los simulados no ganaron ninguna de las 14 en ocho niveles (5, 8, 9
 
 El nivel 12 se retocó un poco después de esta medida (1,24 → 1,19), y los morteros, el veneno, las habilidades y los talismanes no se han medido con jugadores simulados.
 
+## Retoque tras las primeras partidas de Gustavo
+
+Jugó 7 partidas en Pesadilla: dos derrotas en el nivel 1 y los cinco primeros superados. El 1 le costó más que ninguno y el 2 y el 4 los pasó sin que tocaran el refugio. Por eso baja el 1, suben el 2 y el 4, y la Reina del 5 sube solo en Difícil y Pesadilla. La tabla de arriba es anterior. Medida nueva de los simulados (24 partidas en Normal, 20 en las otras):
+
+| Nivel | Normal | Difícil | Pesadilla |
+|---|---|---|---|
+| 1 | 92 % | 65 % | 35 % |
+| 2 | 71 % | 25 % | 0 % |
+| 4 | 63 % | 30 % | 15 % |
+| 5 (pico) | 38 % | 10 % | 0 % |
+
+En el Taller, tocar algo puesto ya no lo quita: se cambia por otro, y el Meteoro es una opción más.
+
 ## Cómo tocarlo
 
 - `node herramientas/viaje.mjs 30` mide los 20 niveles; `... 14 ajustar` busca durezas; `... 14 "" PESADILLA` mide otra dificultad.
