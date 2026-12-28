@@ -252,7 +252,7 @@ Pedido: con 0,6 s, Pesadilla se pasaba fácilmente; y una dificultad nueva que c
 
 | Victorias del piloto | Con 1,5 s | Con 0,6 s | Ahora |
 |---|---|---|---|
-| Normal | 73 % (720) | 80 % (720) | 77 % (480, antes de suavizar los niveles de jefe) |
+| Normal | 73 % (720) | 80 % (720) | 79 % (480) |
 | Difícil | sin medir | sin medir | 56 % (480) |
 | Pesadilla | 47 % (480) | 57 % (480) | 38 % (480) |
 | Infierno | no existía | no existía | 15 % (600) |
