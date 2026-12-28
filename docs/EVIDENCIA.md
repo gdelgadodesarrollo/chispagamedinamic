@@ -175,3 +175,27 @@ Gustavo avisó de que casi siempre perdía al usarlo. Medido con las mismas cond
 
 En los niveles clásicos el botón ya no sale: allí solo existía la versión vieja. Tampoco sale en invasión, cacería ni conquista.
 
+## El camino del terremoto no se podía defender (28-12-2026)
+
+Gustavo avisó de que, al pulsar «Doble o nada», salía una ruta alterna casi imposible de parar. Es el suceso **Terremoto** de la oleada 3: abría un camino siete segundos después de avisar, a mitad de la oleada, y el botón adelantaba esa oleada sin dejar tiempo de construir.
+
+| | Antes | Ahora |
+|---|---|---|
+| Círculos de torre a menos de 5 pasos (un camino normal: 59 %) | 22 % | 84 % |
+| Mapas en los que no lo veía ninguna torre | 36 de 120 | 0 de 236 |
+| Barreras que lo cortan | ninguna | al menos una |
+
+Mismas condiciones, 95 por casilla (`node herramientas/terremoto.mjs 5`):
+
+| | Llegan al refugio por él, antes → ahora | Partidas ganadas sin terremoto | Con el de antes | Con el de ahora |
+|---|---|---|---|---|
+| Normal | 29 → 3 % | 89 % | 65 % | 84 % |
+| Normal, aceptando siempre la apuesta | 30 → 1 % | 87 % | 59 % | 91 % |
+| Pesadilla | 35 → 7 % | 60 % | 28 % | 62 % |
+| Pesadilla, aceptando siempre la apuesta | 35 → 4 % | 64 % | 29 % | 64 % |
+
+Con 95 partidas el margen ronda ±10 puntos: el «antes» es peor sin duda; entre «sin terremoto» y «ahora» no se ve diferencia. Son partidas de pilotos, no de personas.
+
+**Qué cambia:** el camino nuevo desemboca en uno de los de siempre, antes de alguna de sus barreras; entre los trazados que caben se elige el que más torres ve. La tierra se agrieta durante la oleada 3, pero no se abre hasta el descanso (si se apuesta, hasta el siguiente). Va por él uno de cada cuatro, nunca gigantes ni jefes. El dibujo sigue la misma curva por la que andan.
+
+Cuelga de `camino: 1` en las condiciones: las partidas ya grabadas conservan el camino de antes y se repiten igual.

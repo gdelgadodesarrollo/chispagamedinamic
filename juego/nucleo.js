@@ -8,7 +8,7 @@ import { ORDENES, PASO } from './ordenes.js';
 import { crearVersus, nuevoVersus, VERSUS } from './versus.js';
 import { crearEstrella, nuevaEstrella } from './estrella.js';
 import { crearFusiones, RECETAS } from './fusiones.js';
-import { crearTerreno, VIVO } from './terreno-vivo.js';
+import { ATAJO, crearTerreno, VIVO } from './terreno-vivo.js';
 import { crearJefes } from './jefes.js';
 import { crearAsalto } from './asaltos.js';
 import { crearTropa } from './tropa.js';
@@ -351,7 +351,7 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
   // ------------------------------------------------------------------ oleadas
   const total = () => def.oleadas.length, gruposDe = (n) => (est.mente?.orden?.n === n ? est.mente.orden.plan : plan[n - 1]) || { estilo: null, grupos: oleadaSinFin(n, rutas.length) };
   /** Quién sale en esa oleada, cuándo y por dónde. Lo usan el anuncio y la oleada: no pueden decir cosas distintas. */
-  function filasDe(n) { const L = [], N = def.rutas.length; for (const [tipo, c, cada, desde = 0, ruta = -1] of gruposDe(n).grupos) for (let i = 0; i < c; i++) L.push({ t: desde + i * cada, tipo, ruta: ruta < 0 ? i % N : ruta }); const extra = amenaza > 1 ? 0.6 : est.vs?.tiene ? VERSUS.extra : 0; if (extra) { const de = L.filter((q) => !ENEMIGOS[q.tipo].jefe); de.forEach((q, i) => { if (Math.floor((i + 1) * extra) > Math.floor(i * extra)) L.push({ t: q.t + 0.4, tipo: q.tipo, ruta: (q.ruta + 1) % N }); }); } L.sort((a, b) => a.t - b.t); if (est.caminoExtra) L.forEach((q, i) => { if (i % 3 === 2 && !ENEMIGOS[q.tipo].jefe) q.ruta = N; }); return asalto ? asalto.filas(n, L) : L; }
+  function filasDe(n) { const L = [], N = def.rutas.length; for (const [tipo, c, cada, desde = 0, ruta = -1] of gruposDe(n).grupos) for (let i = 0; i < c; i++) L.push({ t: desde + i * cada, tipo, ruta: ruta < 0 ? i % N : ruta }); const extra = amenaza > 1 ? 0.6 : est.vs?.tiene ? VERSUS.extra : 0; if (extra) { const de = L.filter((q) => !ENEMIGOS[q.tipo].jefe); de.forEach((q, i) => { if (Math.floor((i + 1) * extra) > Math.floor(i * extra)) L.push({ t: q.t + 0.4, tipo: q.tipo, ruta: (q.ruta + 1) % N }); }); } L.sort((a, b) => a.t - b.t); if (est.caminoExtra) L.forEach((q, i) => { if (est.junta ? i % ATAJO.cada === ATAJO.cada - 1 && !pesado(q.tipo) : i % 3 === 2 && !ENEMIGOS[q.tipo].jefe) q.ruta = N; }); return asalto ? asalto.filas(n, L) : L; }
   /** Qué trae la próxima oleada: { n, estilo, tipos: { SOLDADO: 8 }, caminos: [8, 0], nuevos: [tipo] }. */
   function proxima(n = est.oleada + 1) {
     const tipos = {}, caminos = rutas.map(() => 0), vistos = new Set(); for (let k = 1; k < n; k++) for (const g of gruposDe(k).grupos) vistos.add(g[0]);
@@ -365,11 +365,14 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
     if (est.caminoExtra && rutas.length === def.rutas.length) sumarRuta(est.caminoExtra);
     porSalir = g.porSalir; entradas = g.entradas; ids = g.ids; SUERTES.forEach((k, i) => azar[k].poner(g.azar[i])); cambiarDureza(g.est.dificultad);
   }
-  function sumarRuta(P) { const L = trazar(P); rutas.push(L); largo.push(L[L.length - 1].s); faltaFin.push(lejos(L[L.length - 1], castillo)); }
+  /** Con `junta`, el camino nuevo sigue por el otro desde ahí: mismas torres, mismas barreras. */
+  function sumarRuta(P) {
+    const L = trazar(P), J = est.junta; if (J) { const fin = L[L.length - 1].s; for (const q of rutas[J.ruta]) if (q.s > J.s + 0.05) L.push({ x: q.x, z: q.z, s: q.s - J.s + fin }); for (const p of pads) if (p.tipo === TIPO.BARRERA) { const c = p.cruces[J.ruta]; p.cruces[rutas.length] = c != null && c > J.s ? c - J.s + fin : null; } }
+    rutas.push(L); largo.push(L[L.length - 1].s); faltaFin.push(lejos(L[L.length - 1], castillo)); }
   const cambiarDureza = (d) => { dificultad = est.dificultad = d; dureza = DUREZA[d]; };
   /** Un punto al que volver, entre oleadas. En v2 es la captura entera; en v1, el resumen de siempre. */
   function guardar() { if (V2) return capturar('PUNTO'); const { def: _, ...resto } = est, oro = sueltos.reduce((a, c) => a + c.cuanto, 0); return JSON.parse(JSON.stringify({ v: 1, indice, semilla, dificultad, est: { ...resto, oro: est.oro + oro + pads.reduce((a, p) => a + (EDIFICIOS[p.tipo].moneda === MONEDA.ORO ? p.pagado : 0), 0) }, castillo, pads: pads.map((p) => ({ ...p, pagado: 0, encima: 0, pagando: false })), trabajadores, tesoros, jugador: { x: jugador.x, z: jugador.z }, ids })); }
-  const reparte = amenaza > 1 ? amenaza / 1.6 : 1, W = { est, def, castillo, pads, enemigos, trabajadores, tesoros, jugadores, rutas, largo, azar, mapa, avisar, ganar, gastar, saldo, herir, enRuta, lejos, andar, empujar, lastimar, torreDe, danoDeChispa, vidaBarrera, sale, vivos, cercano, danarBarrera, fuerzaDe, faltaRama, pesado, cartaDeRegalo, DE_ENEMIGO, id: () => ++ids, jugando: () => est.fase === FASE.ESPERA || est.fase === FASE.OLEADA, castilloCerca: (q) => lejos(q, castillo) < 1.2, sacar, tirar: (q) => tiros.push({ id: ++ids, critico: false, frio: 0, vida: 1.4, ...q }), abrirRuta: (P) => { sumarRuta(P); est.golpes.push(0); }, desviar: () => porSalir.forEach((q, i) => { if (i % 3 === 2 && !ENEMIGOS[q.tipo].jefe) q.ruta = def.rutas.length; }) };
+  const reparte = amenaza > 1 ? amenaza / 1.6 : 1, W = { atajos: !!escenario?.camino, est, def, castillo, pads, enemigos, trabajadores, tesoros, jugadores, rutas, largo, azar, mapa, avisar, ganar, gastar, saldo, herir, enRuta, lejos, andar, empujar, lastimar, torreDe, danoDeChispa, vidaBarrera, sale, vivos, cercano, danarBarrera, fuerzaDe, faltaRama, pesado, cartaDeRegalo, DE_ENEMIGO, id: () => ++ids, jugando: () => est.fase === FASE.ESPERA || est.fase === FASE.OLEADA, castilloCerca: (q) => lejos(q, castillo) < 1.2, sacar, tirar: (q) => tiros.push({ id: ++ids, critico: false, frio: 0, vida: 1.4, ...q }), abrirRuta: (P) => { sumarRuta(P); est.golpes.push(0); }, desviar: () => porSalir.forEach((q, i) => { if (i % 3 === 2 && !ENEMIGOS[q.tipo].jefe) q.ruta = def.rutas.length; }) };
   const estrella = W.estrella = crearEstrella(W), fusiones = W.fusiones = crearFusiones(W), terreno = W.terreno = crearTerreno(W), jefes = W.jefes = crearJefes(W), tropa = W.tropa = crearTropa(W), mente = W.mente = bando && escenario.mente ? crearMente(W, { escenario, plan, semilla, indice, total }) : null, asalto = W.asalto = bando && escenario.asalto ? crearAsalto(Object.assign(W, { jefe: escenario.jefe }), { k: escenario.asalto, total }) : null, versus = W.versus = VS ? crearVersus(W) : null;
   /** Lo que da y lo que quita la oferta elegida, al empezar. */
   function abrirOferta() {
