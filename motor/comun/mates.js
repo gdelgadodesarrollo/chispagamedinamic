@@ -25,4 +25,6 @@ export function crearAzar(semilla) {
 /** Mezcla números y textos en una semilla. */
 export const semillaDe = (...L) => { let h = 2166136261; for (const x of L) for (const c of String(x) + '|') h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ (h >>> 13)) >>> 0; };
 /** Huella corta de cualquier estado, para comparar dos partidas sin mandarlas enteras. */
-export const huella = (x) => semillaDe(typeof x === 'string' ? x : JSON.stringify(x));
+const enOrden = (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v);
+/** Da lo mismo aunque los campos vengan en otro orden: una base de datos o un contrato pueden cambiarlo. */
+export const huella = (x) => semillaDe(typeof x === 'string' ? x : JSON.stringify(x, enOrden));

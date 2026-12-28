@@ -1,0 +1,7 @@
+// Arranca el servicio. Uso: node servicio/iniciar.js   (la configuración, en servicio/.env; ver .env.ejemplo)
+import fs from 'node:fs'; import os from 'node:os'; import { cargarConfig } from './config.js'; import { crearServicio } from './app.js';
+const env = new URL('./.env', import.meta.url); if (fs.existsSync(env)) process.loadEnvFile(env); let s;
+try { const cfg = cargarConfig(); s = await crearServicio(cfg); const puerto = await s.abrir(), FALSA = /vethernet|virtual|vmware|wsl|hyper-v|loopback|tap-|tun[0-9]|zerotier|vpn/i, L = Object.entries(os.networkInterfaces()).flatMap(([n, a]) => a.filter((x) => x.family === 'IPv4' && !x.internal && !x.address.startsWith('169.254') && !FALSA.test(n)).map((x) => [n, x.address]));
+  console.log(`\n  REFUGIO ESTELAR · JUGAR JUNTOS\n\n  En este PC:            http://localhost:${puerto}`); for (const [n, a] of L) console.log(`  Desde otro aparato:    http://${a}:${puerto}   (${n})`); console.log(`\n  Base de datos: ${cfg.url ? 'PostgreSQL' : 'en este PC (servicio/datos)'}\n  Si Windows pregunta por el cortafuegos, permite solo «redes privadas».\n  Cierra esta ventana para apagarlo: las partidas a medias se guardan.\n`);
+} catch (e) { console.error(e.code === 'EADDRINUSE' ? 'Ese puerto ya está en uso: quizá ya está abierto en otra ventana.' : e.message); process.exit(1); }
+let fin = false; for (const x of ['SIGINT', 'SIGTERM', 'SIGBREAK', 'SIGHUP']) process.on(x, async () => { if (fin) return; fin = true; await s.cerrar(); process.exit(0); });

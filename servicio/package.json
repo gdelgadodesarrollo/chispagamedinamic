@@ -1,0 +1,9 @@
+{
+  "name": "gametorre-servicio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Servicio opcional de Refugio Estelar: salas para dos, versus, reto diario, clasificaciones y rescates.",
+  "scripts": { "iniciar": "node iniciar.js", "copia": "node copia.js" },
+  "dependencies": { "@electric-sql/pglite": "0.6.4", "pg": "8.23.1", "ws": "8.23.4", "zod": "4.6.7" }
+}

@@ -1,0 +1,5 @@
+// Copia de la base local y vuelta atrás. Uso: node servicio/copia.js guardar <archivo.tgz> | node servicio/copia.js recuperar <archivo.tgz>   (con el servicio apagado)
+import fs from 'node:fs'; import { abrirBase } from './bd.js'; import { migrar } from './migrar.js'; import { DATOS } from './config.js';
+const [que, archivo] = process.argv.slice(2), base = DATOS + 'base'; if (!['guardar', 'recuperar'].includes(que) || !archivo) { console.error('Uso: node servicio/copia.js guardar|recuperar <archivo.tgz>'); process.exit(1); }
+if (que === 'guardar') { const bd = await abrirBase({ carpeta: base }); fs.writeFileSync(archivo, Buffer.from(await (await bd.volcar()).arrayBuffer())); await bd.cerrar(); console.log('Copia guardada en', archivo); }
+else { const blob = new Blob([fs.readFileSync(archivo)]); const prueba = await abrirBase({ copia: blob }); await migrar(prueba); await prueba.cerrar(); if (fs.existsSync(base)) fs.renameSync(base, `${base}-antes-${Date.now()}`); const bd = await abrirBase({ carpeta: base, copia: blob }); await migrar(bd); await bd.cerrar(); console.log('Recuperada. La base anterior sigue al lado, con «-antes-» en el nombre.'); }
