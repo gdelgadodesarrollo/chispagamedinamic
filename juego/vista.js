@@ -49,6 +49,8 @@ export function crearVista(modelos) {
     return copia('w' + w.id, 'obrero', colocar(w.x, 0.46 * e + bote, w.z, w.rumbo, e), { retoque, nivel: 1, color: pintar({ ...TINTE.obrero, traje: w[TRAJE] || TINTE.obrero.traje }) });
   }
   const fruta = (L, x, y, z, d) => { L.pon(ESFERA, [x, y, z], [d, d * 0.92, d], COLOR.comida, { brillo: 0.35, emite: 0.06 }); L.pon(CONO, [x, y + d * 0.55, z], [d * 0.34, d * 0.34, d * 0.34], COLOR.hoja); };
+  /** Los alados y ladrones cambian con la civilización: [modelo, escala, tinte]. Sin civilización, los de siempre. */
+  const ALADO = { DEVORADORES: ['cazador', 0.8, [1.0, 0.35, 0.12]], COLMENA: ['mg_polilla', 0.42, [1.0, 0.72, 0.2]], PIRATAS: ['urraca', 0.8, [0.15, 0.85, 0.35]], MECANICOS: ['saqueador', 0.3, null], ESPECTROS: ['cazador', 0.75, [0.25, 0.18, 0.5]], TITANES: ['urraca', 0.95, [0.9, 0.35, 0.3]], ASTRALES: ['mg_polilla', 0.4, [0.45, 0.95, 1.0]] }; let bando = null;
   function enemigo(m, t) {
     const muere = m.estado === DE_ENEMIGO.MUERE, k = muere ? m.muerto / 0.55 : 0, encoge = muere ? Math.max(0.01, 1 - k * k) : 1, golpe = m.embiste > 0 ? Math.sin(m.embiste * Math.PI) : 0, sw = Math.sin(m.paso), nivel = m.tipo === 'SOLDADO' ? 1 : 0;
     const avance = golpe * 0.30 * m.tam, x = m.x + Math.sin(m.rumbo) * avance, z = m.z + Math.cos(m.rumbo) * avance, sube = muere ? Math.sin(k * Math.PI) * 0.7 : 0, giro = m.rumbo + (muere ? k * 5 : 0), color = (n) => pintar(TINTE[n], { flash: muere ? 0.75 * (1 - k) : Math.min(1, m.destello * 1.2) * (m.tipo === 'GIGANTE' ? 0.35 : 0.85), frio: m.frio > 0 ? (m.tipo === 'GIGANTE' ? 0.4 : 1) : 0 });
@@ -61,8 +63,8 @@ export function crearVista(modelos) {
       return copia('e' + m.id, 'varano', colocar(x, 0.56 * e + sube + Math.abs(sw) * 0.07 * m.anda, z, giro, e), { retoque, color: color('varano'), nivel });
     }
     if (ENEMIGOS[m.tipo].vuela) { // baten alas y se mecen; al caer, se van al suelo dando vueltas
-      const ladron = m.tipo === 'LADRON', n = ladron ? 'urraca' : 'cazador', e = (ladron ? 0.62 : 0.98) * m.tam * encoge, bate = Math.sin(t * (ladron ? 15 : 11) + m.id), alto = ENEMIGOS[m.tipo].alto * (muere ? 1 - k : 1) + Math.sin(t * 2.6 + m.id) * 0.10 - golpe * 0.45;
-      return copia('e' + m.id, n, colocar(x, Math.max(0.35, alto + 0.25), z, giro, e), { retoque: (q, l) => { if (q.startsWith('ala_d') || q.startsWith('ala_i')) l.r = giroDe([0, 0, 1], (q[4] === 'd' ? 1 : -1) * (0.12 + bate * 0.55)); else if (q.startsWith('cola')) l.r = giroDe([0, 1, 0], Math.sin(t * 5 - Number(q[5] || 0)) * 0.2); }, color: color(n), nivel });
+      const ladron = m.tipo === 'LADRON', A = ladron ? null : ALADO[bando], n = A ? A[0] : ladron ? 'urraca' : 'cazador', base = color(n), tinta = A?.[2], e = (A ? A[1] : ladron ? 0.62 : 0.98) * m.tam * encoge, bate = Math.sin(t * (ladron ? 15 : 11) + m.id), alto = ENEMIGOS[m.tipo].alto * (muere ? 1 - k : 1) + Math.sin(t * 2.6 + m.id) * 0.10 - golpe * 0.45;
+      return copia('e' + m.id, n, colocar(x, Math.max(0.35, alto + 0.25), z, giro, e), { retoque: (q, l) => { if (q.startsWith('ala_d') || q.startsWith('ala_i')) l.r = giroDe([0, 0, 1], (q[4] === 'd' ? 1 : -1) * (0.12 + bate * 0.55)); else if (q.startsWith('cola')) l.r = giroDe([0, 1, 0], Math.sin(t * 5 - Number(q[5] || 0)) * 0.2); }, color: tinta ? (q) => { const c = base(q), l = 0.35 + 0.65 * Math.max(c[0], c[1], c[2]); return [tinta[0] * l, tinta[1] * l, tinta[2] * l, c[3]]; } : base, nivel: A && A[0] !== 'cazador' && A[0] !== 'urraca' ? 0 : nivel });
     }
     if (m.tipo === 'BLINDADO') { const e = 0.86 * m.tam * encoge, bote = Math.abs(sw) * 0.10 * m.anda; return copia('e' + m.id, 'tit_centinela', colocar(x, 0.38 * e + sube + bote, z, giro + sw * 0.05 * m.anda, e), { retoque: (n, l) => { if (n.startsWith('brazo')) l.r = giroDe([1, 0, 0], -golpe * 1.3 + (n[6] === 'd' ? sw : -sw) * 0.35 * m.anda); else if (n.startsWith('cabeza')) l.r = giroDe([0, 1, 0], Math.sin(t * 1.4 + m.id) * 0.25); }, color: color('tit_centinela') }); }
     if (m.tipo === 'BRUTO') { const e = 0.86 * m.tam * encoge, bote = Math.abs(sw) * 0.16 * m.anda; return copia('e' + m.id, 'mastin', estirar(colocar(x, 0.46 * e + sube + bote, z, giro, e), 1.12 + (0.16 - bote) * 0.3, 1 - (0.16 - bote) * 0.35, 1), { retoque: (n, l) => { if (n.startsWith('mandibula')) l.r = giroDe([1, 0, 0], 0.1 + golpe * 0.6 + Math.abs(sw) * 0.12); }, color: color('mastin') }); }
@@ -123,7 +125,7 @@ export function crearVista(modelos) {
     const s = 1 + Math.sin(c.sacude * 9) * 0.02 * c.sacude, flash = c.sacude * 0.35; copias.push(copia('cast', 'cupula', estirar(colocar(c.x, 0, c.z, 0.0, 0.64), s, 2 - s, s), flash > 0.02 ? { color: pintar(null, { flash }) } : {}));
     if (c.nivel > 0) for (const l of [-1, 1]) copias.push(copia('pil' + l, 'pilon', colocar(c.x + l * 2.0, 0.12, c.z - 1.35, 0, 0.66))); if (c.nivel > 1) copias.push(copia('ant', 'antena', colocar(c.x, 0.1, c.z - 2.3, Math.sin(t * 0.4) * 0.8, 0.85))); if (c.nivel > 2) for (const l of [-1, 1]) copias.push(copia('silc' + l, 'silo', colocar(c.x + l * 2.35, 0.1, c.z + 0.1, 0, 0.8))); if (c.nivel > 3) for (const l of [-1, 1]) copias.push(copia('torc' + l, 'torreta_casco', colocar(c.x + l * 1.5, 1.9, c.z + 0.9, l * 0.4, 0.5), { color: pintar({ tor_g: [0.36, 0.10, 0.80], tor_v: [1.0, 0.74, 0.20] }) }));
   }
-  return {
+  return { deBando: (b) => { bando = b || null; },
     copia, torreta, trabajador, enemigo, edificio, pad, poder, castillo, fruta,
     /** Lo que no se mueve en todo el nivel se posa una vez. */
     preparar(nivel, mapa) { def = nivel; fijas = decorar(def, mapa).map((d, i) => copia('d' + i, d.modelo, colocar(d.x, (PIE[d.modelo] || 0) * d.escala, d.z, d.rumbo, d.escala), { nivel: 0 })); decorar(def, mapa).forEach((d, i) => { fijas[i].x = d.x; fijas[i].z = d.z; }); return fijas; },
