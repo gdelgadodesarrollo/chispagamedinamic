@@ -1,8 +1,11 @@
 // Lo que el juego le cuenta al jugador: qué da cada mejora, qué conviene ahora y por qué se perdió. Sin gráficos: se puede probar solo.
 import { TIPO, EDIFICIOS, CASTILLO, CUADRILLA, FESTIN, ENEMIGOS, ESTILO, RAMAS, METEORO, MUTACION, val } from './niveles.js';
 import { DE_PAD, FASE } from './nucleo.js';
+import { RECETAS } from './fusiones.js';
+import { CONSEJO_JEFE } from './jefes.js';
+import { OFERTAS } from './escenarios.js';
 const T = TIPO, min = (e, n, k = 1) => Math.round(e.produce * k * 60 / e.cada[n]), de = (p, t) => p.pads.filter((q) => q.tipo === t), suma = (o) => Object.values(o).reduce((a, b) => a + b, 0);
-export const nombreDe = (q, d) => (q.tipo === T.CHOZA ? d?.accion || 'Reclutar' : q.estado === DE_PAD.ROTO ? 'Reconstruir' : q.tipo === T.MINA && q.rica > 1 ? 'Mina doble' : RAMAS[q.tipo]?.[q.rama]?.nombre || EDIFICIOS[q.tipo].nombre);
+export const nombreDe = (q, d) => (q.tipo === T.CHOZA ? d?.accion || 'Reclutar' : q.estado === DE_PAD.ROTO ? 'Reconstruir' : q.fusion ? RECETAS[q.fusion].nombre : q.veta ? 'Veta remota' : q.tipo === T.MINA && q.rica > 1 ? 'Mina doble' : RAMAS[q.tipo]?.[q.rama]?.nombre || EDIFICIOS[q.tipo].nombre);
 /** Qué se gana si se paga ahora ese círculo. */
 export function explica(q, p) {
   const e = EDIFICIOS[q.tipo], n = q.nivel, roto = q.estado === DE_PAD.ROTO, reserva = p.def.reserva;
@@ -25,11 +28,17 @@ export function guia(p) {
 export function* consejos(p) {
   const e = p.est, minas = de(p, T.MINA), hechas = minas.filter((q) => q.nivel), torres = de(p, T.TORRE), roban = p.enemigos.some((m) => m.estado === 'ROBA'), espera = e.fase === FASE.ESPERA, barata = (L) => L.filter((q) => p.pide(q)?.moneda === 'oro' && p.pide(q).costo <= e.oro).sort((a, b) => p.pide(a).costo - p.pide(b).costo)[0];
   if (roban) { const m = p.enemigos.find((q) => q.estado === 'ROBA'); yield { id: 'roban', texto: '¡Una urraca te roba oro! Si la derribas, lo suelta', pad: { x: m.x, z: m.z } }; }
+  const E = e.estrella; if (E) {
+    const robada = p.pads.find((q) => q.robada > 0); if (robada) yield { id: 'robada', texto: 'Ponte junto a la torre robada para recuperarla', pad: robada }; if (E.en === 'LADRON') yield { id: 'ladron', texto: '¡Se llevan la estrella! Derriba al ladrón', pad: p.estrella.sitio() }; if (E.en === 'CAIDA') yield { id: 'caida', texto: 'La estrella está en el suelo: recógela', pad: p.estrella.sitio() };
+    const nido = p.enemigos.find((m) => m.tipo === 'NIDO' && m.estado !== 'MUERE'); if (nido) yield { id: 'nido', texto: 'Rompe los nidos: sacan tropa y curan a la Colmena', pad: nido };
+    if (E.en === 'REFUGIO' && E.espera <= 0 && espera && e.oleada >= 1 && (hechas.length || torres.some((q) => q.nivel))) yield { id: 'estrella', texto: 'Coge la estrella del refugio y ponla en una mina (doble de oro) o en una torre (pega más)', pad: p.castillo };
+    if (e.oleada >= 3) for (const q of p.pads) { const R = p.fusiones.deEste(q)[0]; if (R && e.oro >= R.costo * 1.3) { yield { id: 'fundir', texto: `Puedes fundir: ${RECETAS[R.receta].nombre}. ${RECETAS[R.receta].texto}`, pad: q }; break; } }
+  }
   const llena = p.pads.find((q) => q.tipo === T.MINA && q.pila >= EDIFICIOS.MINA.tope); if (llena) yield { id: 'llena', texto: p.trabajadores.length < 3 ? 'Una mina está llena y parada: pasa a recoger o contrata a alguien más' : 'Una mina está llena y parada: pasa a recoger', pad: llena };
   if (p.def.reserva && !e.sinFin && hechas.some((q) => q.queda < 15)) yield { id: 'seca', texto: 'Un filón se acaba: mejora esa mina o abre otra', pad: hechas.find((q) => q.queda < 15) };
   const nuevos = espera ? p.proxima().nuevos.filter((t) => ENEMIGOS[t].pista) : []; if (nuevos.length) yield { id: 'nuevo' + nuevos[0], texto: `Vienen ${ENEMIGOS[nuevos[0]].plural}: ${ENEMIGOS[nuevos[0]].pista}` };
   if (p.def.flanco && e.oleada >= p.def.flanco.desde - 2 && e.oleada < p.def.flanco.desde + 1) { const t = torres.filter((q) => !q.nivel || q.nivel < 2).sort((a, b) => a.ex - b.ex)[0]; if (t && t.ex < -2) yield { id: 'flanco', texto: `Desde la oleada ${p.def.flanco.desde} vienen también por la izquierda: protégela`, pad: t }; }
-  if (e.oleada >= 2 && hechas.length < 2) yield { id: 'segunda', texto: hechas.length ? 'Con una sola mina el oro no alcanza para las últimas oleadas' : 'Sin minas el oro no alcanza: haz una cuanto antes', pad: minas.find((q) => !q.nivel) };
+  if (e.oleada >= 2 && hechas.length < 2 && !e.cerradas) yield { id: 'segunda', texto: hechas.length ? 'Con una sola mina el oro no alcanza para las últimas oleadas' : 'Sin minas el oro no alcanza: haz una cuanto antes', pad: minas.find((q) => !q.nivel) };
   if (!p.def.reserva && e.oleada >= 3 && suma(hechas.map((q) => q.nivel)) < Math.min(6, e.oleada + 1)) { const q = barata(hechas); if (q) yield { id: 'minas', texto: 'Sube las minas: cada mejora se paga sola en un minuto o dos', pad: q }; }
   if (e.oleada >= 3 && !p.castillo.nivel && e.oro >= 80) yield { id: 'refugio', texto: 'Mejora el refugio: consigues el meteoro (Q) y Chispa pega más', pad: de(p, T.CASTILLO)[0] };
   if (e.oleada >= 2 && e.oro > 160 + e.oleada * 40) { const q = barata(torres); if (q) yield { id: 'parado', texto: 'Tienes oro parado: una torre mejor vale más que dos flojas', pad: q }; }
@@ -52,6 +61,7 @@ export function parte(p) {
   if (!gasto) return { ritmo, reparto, motivos: ['No llegaste a construir nada. Párate 1,5 segundos en un círculo y empezará la obra.'] };
   const minas = nv(T.MINA).filter(Boolean); if (!nv(T.MINA).length) { /* nivel sin minas */ } else if (minas.length < 2) motivos.push(`Tenías ${minas.length ? 'una sola mina' : 'cero minas'}. Son las que pagan todo lo demás: haz las dos pronto.`); else if (!p.def.reserva && suma(minas) < Math.min(7, e.oleada + 1)) motivos.push(`Tus minas sumaban solo ${suma(minas)} niveles. Súbelas a la vez que las torres.`);
   const freno = pc('BARRERA', 'REHACER'); if (freno > 25 && !tope) motivos.push(`El ${Math.round(freno)} % del oro se fue en barreras. Frenan, pero sin torres fuertes detrás no bastan.`); if (pc('GRANJA') > 22) motivos.push(`El ${Math.round(pc('GRANJA'))} % del oro se fue en granjas. Con una basta al principio.`);
+  if (e.estrella?.robos > 1) motivos.push(`Te quitaron la estrella ${e.estrella.robos} veces. Si van a por ella, ponla cerca de tus torres o déjala en el refugio.`); if (p.escenario?.jefe && e.oleada >= p.totalOleadas()) motivos.push(`Caíste ante ${ENEMIGOS[p.escenario.jefe].nombre}. ${CONSEJO_JEFE[p.escenario.jefe]}.`); if (p.escenario?.elegida && e.oleada <= 2) motivos.push(`Elegiste «${OFERTAS[p.escenario.elegida].nombre}»: ${OFERTAS[p.escenario.elegida].pide.toLowerCase()}. Prueba la otra oferta con «Repetir condiciones».`);
   if (e.sinFin) motivos.push(`Llegaste a la oleada ${e.oleada} con ${Math.round(p.fuerzaDe(e.oleada) / p.fuerzaDe(p.totalOleadas()) * 10) / 10} veces la fuerza de la última del nivel.`); if (e.oro > 1500) motivos.push(`Te quedaron ${Math.round(e.oro)} de oro sin gastar.${e.sinFin ? ' En el modo sin fin torres, barreras y refugio no tienen tope.' : ''}`);
   { const L = de(p, T.TORRE).map((q) => q.rama).filter(Boolean); if (L.length > 2 && new Set(L).size === 1) motivos.push(`Todas tus torres eran de ${RAMAS.TORRE[L[0]].nombre.toLowerCase()}. Mézclalas: cada una es floja contra algunos enemigos.`); }
   if (p.rutas.length > 1) { const tot = suma(e.golpes), i = e.golpes.indexOf(Math.max(...e.golpes)); if (tot && e.golpes[i] / tot > 0.65) motivos.push(`La mayor parte del daño entró por ${ladoDe(p.rutas[i])}. ${tope ? 'Pon ahí barreras: quien se para recibe más daño.' : 'Refuerza ese lado.'}`); }

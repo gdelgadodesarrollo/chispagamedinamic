@@ -74,6 +74,10 @@ export function componer(def, e, azar) {
 export function tendencia(partidas) {
   const L = partidas.filter((r) => r.estilo).slice(-4); if (L.length < 2) return null; const media = (k) => L.reduce((a, r) => a + (r.estilo[k] || 0), 0) / L.length, notas = [['SABOTEADORES', media('abreMinas')], ['LADRONES', media('sobra') / 350], ['TERMICA', media('hielo') * 1.4], ['INCURSION', media('encasa') * 1.25], ['INTERFERENCIA', media('torres') * 1.3]].sort((a, b) => b[1] - a[1]); return notas[0][1] >= 0.75 ? notas[0][0] : null;
 }
+/** Cómo se jugó una partida, en números de 0 a 1 (`sobra`, en oro): lo que `tendencia` compara. */
+export function estiloDe(p) {
+  const e = p.est, gasto = Object.values(e.fue).reduce((a, b) => a + b, 0) || 1, prim = (e.compras || []).slice(0, 3), T = p.pads.filter((q) => q.tipo === TIPO.TORRE && q.nivel && !q.prestada); return { abreMinas: prim.length ? prim.filter((c) => c[1] === TIPO.MINA).length / prim.length * 1.2 : 0, sobra: Math.round((e.oro + (e.oroMax || 0)) / 2), hielo: T.length ? T.filter((q) => q.rama === 'HIELO').length / T.length : 0, encasa: e.t ? +(Math.min(1, (e.casa || 0) / e.t)).toFixed(2) : 0, torres: +(e.fue.TORRE / gasto).toFixed(2) };
+}
 /** El nivel tal como se juega con ese escenario: el relámpago lo acorta y la veta remota añade una mina. */
 export function ajustarNivel(def, e, azar, sitio) {
   if (!e) return def; let d = def; if (e.modo === MODO.RELAMPAGO) { const u = def.oleadas.length - 1; d = { ...d, oleadas: [def.oleadas[0], def.oleadas[2], def.oleadas[u]], fuerza: [def.fuerza[0], def.fuerza[2], def.fuerza[3]], oro: def.oro + 150, primera: 12, espera: 5, tesoros: 5 }; }
