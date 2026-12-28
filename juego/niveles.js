@@ -137,6 +137,11 @@ const vidaDe = (L) => L.reduce((a, [tipo, c]) => a + c * (ENEMIGOS[tipo].hp * (E
 /** La vida total de la oleada crece siempre lo mismo, traiga lo que traiga: así no hay saltos ni muros. */
 export const fuerzaSinFin = (def, n) => { const u = def.oleadas.length, base = vidaDe(def.oleadas[u - 1]) * def.fuerza[u - 1]; return base * SIN_TOPE.respiro * SIN_TOPE.vida ** (n - u) * SIN_TOPE.aprieta ** ((n - u) ** 2) * (n % SIN_TOPE.jefeCada ? 1 : SIN_TOPE.jefeMas) / vidaDe(oleadaSinFin(n, def.rutas.length)); };
 
+/** Modo sin fin: si una oleada no te hace ni cosquillas, la siguiente aprieta más; si te hace daño de verdad, afloja un poco. */
+export const PRESION = Object.freeze({ sube: 1.07, leve: 1.02, baja: 0.92, max: 40 });
+/** Mutaciones del modo sin fin: cada oleada trae una distinta, y dos a la vez más adelante. Obligan a jugar, no solo a mirar. */
+export const MUTACION = Object.freeze({ VELOCES: { nombre: 'Veloces', texto: 'corren un 25 % más', vel: 1.25 }, BLINDADOS: { nombre: 'Blindados', texto: 'todos llevan escudo: rayo, pulso y meteoro', escudo: 0.18 }, FURIOSOS: { nombre: 'Furiosos', texto: 'destrozan las barreras', muro: 1.8 }, CURANDEROS: { nombre: 'Curanderos', texto: 'se curan si no los rematas rápido', cura: 0.012 } });
+export const mutacionesDe = (def, n) => { const k = n - def.oleadas.length, L = Object.keys(MUTACION); return k < 3 ? [] : k < 20 ? [L[k % 4]] : [L[k % 4], L[(k + 1 + (k >> 2) % 3) % 4]]; };
 export const ESTILO = Object.freeze({ ENJAMBRE: { nombre: 'Enjambre', SOLDADO: 1.4, BRUTO: 0.55 }, ACORAZADA: { nombre: 'Acorazada', SOLDADO: 0.65, BRUTO: 1.5 } });
 /** Las oleadas de una partida: el mismo nivel con otra mezcla cada vez. Devuelve [{ estilo, grupos: [[tipo, n, cada, desde, ruta]] }]. */
 export function sortearOleadas(def, azar) {

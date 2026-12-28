@@ -1,5 +1,5 @@
 // Lo que el juego le cuenta al jugador: qué da cada mejora, qué conviene ahora y por qué se perdió. Sin gráficos: se puede probar solo.
-import { TIPO, EDIFICIOS, CASTILLO, CUADRILLA, FESTIN, ENEMIGOS, ESTILO, RAMAS, METEORO, val } from './niveles.js';
+import { TIPO, EDIFICIOS, CASTILLO, CUADRILLA, FESTIN, ENEMIGOS, ESTILO, RAMAS, METEORO, MUTACION, val } from './niveles.js';
 import { DE_PAD, FASE } from './nucleo.js';
 const T = TIPO, min = (e, n, k = 1) => Math.round(e.produce * k * 60 / e.cada[n]), de = (p, t) => p.pads.filter((q) => q.tipo === t), suma = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 export const nombreDe = (q, d) => (q.tipo === T.CHOZA ? d?.accion || 'Reclutar' : q.estado === DE_PAD.ROTO ? 'Reconstruir' : q.tipo === T.MINA && q.rica > 1 ? 'Mina doble' : RAMAS[q.tipo]?.[q.rama]?.nombre || EDIFICIOS[q.tipo].nombre);
@@ -43,7 +43,7 @@ export const ladoDe = (L) => { const a = L[0]; return Math.abs(a.x) > Math.abs(a
 /** La próxima oleada: { que: [[tipo, texto, nuevo]], por, estilo }. */
 export function anuncio(p) {
   const q = p.proxima(), orden = Object.keys(ENEMIGOS).filter((t) => q.tipos[t]), caminos = q.caminos.map((n, i) => [n, i]).filter(([n]) => n);
-  return { n: q.n, estilo: ESTILO[q.estilo]?.nombre || '', que: orden.map((t) => [t, plural(t, q.tipos[t]), q.nuevos.includes(t)]), por: p.rutas.length > 1 ? 'Por ' + caminos.map(([n, i]) => `${ladoDe(p.rutas[i])}${caminos.length > 1 ? ` (${n})` : ''}`).join(' y ') : '' };
+  return { n: q.n, mutaciones: q.mutaciones.map((k) => MUTACION[k]), estilo: ESTILO[q.estilo]?.nombre || '', que: orden.map((t) => [t, plural(t, q.tipos[t]), q.nuevos.includes(t)]), por: p.rutas.length > 1 ? 'Por ' + caminos.map(([n, i]) => `${ladoDe(p.rutas[i])}${caminos.length > 1 ? ` (${n})` : ''}`).join(' y ') : '' };
 }
 const PARTES = [['TORRE', 'Torres', '#5b8cff'], ['MINA', 'Minas', '#ffc93c'], ['CASTILLO', 'Refugio', '#b48cff'], ['BARRERA', 'Barreras', '#ff8a4c'], ['REHACER', 'Rehacer', '#c2410f'], ['GRANJA', 'Granjas', '#58d68d']];
 /** El parte de la partida: { ritmo, reparto: [[nombre, %, color]], motivos: [texto] }. */

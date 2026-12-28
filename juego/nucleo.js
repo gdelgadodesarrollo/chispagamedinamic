@@ -1,6 +1,6 @@
 // Las reglas del juego, sin gráficos ni sonido: se puede jugar entero desde una prueba. Lo que pasa se cuenta en `avisos`,
 // y quien dibuja decide cómo se ve y cómo suena. Cada entidad lleva su estado con nombre.
-import { TIPO, MONEDA, EDIFICIOS, CASTILLO, JUGADOR, PULSO, TRABAJADOR, CUADRILLA, PAGO, FURIA, ENEMIGOS, ESCUDO, NIVELES, TESORO, PODER, SIN_TOPE, RAMAS, DEBIL, CARTAS, METEORO, FESTIN, val, trazar, oleadaSinFin, fuerzaSinFin, sortearOleadas } from './niveles.js';
+import { TIPO, MONEDA, EDIFICIOS, CASTILLO, JUGADOR, PULSO, TRABAJADOR, CUADRILLA, PAGO, FURIA, ENEMIGOS, ESCUDO, NIVELES, TESORO, PODER, SIN_TOPE, RAMAS, DEBIL, CARTAS, METEORO, FESTIN, PRESION, MUTACION, mutacionesDe, val, trazar, oleadaSinFin, fuerzaSinFin, sortearOleadas } from './niveles.js';
 import { mapaDe } from './mapa.js';
 import { aCamino, costa, crearSorteo } from '../motor/escena/render/suelo/terreno.js';
 
@@ -29,7 +29,7 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
     else Object.assign(q, { ex: p.x, ez: p.z, x: p.x, z: p.z + DELANTE });
     return q;
   });
-  const est = { indice, def, fase: FASE.ESPERA, oleada: 0, reloj: def.primera, t: 0, oro: def.oro, comida: def.comida, sinFin: false, bajas: 0, construidos: 0, reclutados: 0, dificultad, cuadrilla: 0, festin: 0, festines: 0, pulso: 0, rayo: 0, botas: 0, peor: 1, reintento: false, ritmo: 0, vino: { MINAS: 0, BAJAS: 0, PREMIOS: 0, TESOROS: 0 }, fue: { GRANJA: 0, MINA: 0, TORRE: 0, BARRERA: 0, CASTILLO: 0, REHACER: 0 }, robado: 0, pulsos: 0, meteoros: 0, meteoro: 0, pulsoMax: PULSO.espera, meteoroMax: METEORO.espera, eligiendo: -1, cartas: null, mejoras: {}, golpes: def.rutas.map(() => 0) };
+  const est = { indice, def, fase: FASE.ESPERA, oleada: 0, reloj: def.primera, t: 0, oro: def.oro, comida: def.comida, sinFin: false, bajas: 0, construidos: 0, reclutados: 0, dificultad, cuadrilla: 0, festin: 0, festines: 0, presion: 1, herida: 0, mutaciones: [], pulso: 0, rayo: 0, botas: 0, peor: 1, reintento: false, ritmo: 0, vino: { MINAS: 0, BAJAS: 0, PREMIOS: 0, TESOROS: 0 }, fue: { GRANJA: 0, MINA: 0, TORRE: 0, BARRERA: 0, CASTILLO: 0, REHACER: 0 }, robado: 0, pulsos: 0, meteoros: 0, meteoro: 0, pulsoMax: PULSO.espera, meteoroMax: METEORO.espera, eligiendo: -1, cartas: null, mejoras: {}, golpes: def.rutas.map(() => 0) };
   let entradas = []; // lo que dieron las minas en los últimos segundos, para contar el oro por minuto
   const trabajadores = [], enemigos = [], tiros = [], sueltos = [], tesoros = [], caidas = [], mapa = mapaDe(def); let porSalir = [], ids = 0;
 
@@ -182,11 +182,12 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
 
   // ------------------------------------------------------------------ enemigos
   /** Cuánto más fuertes son los enemigos de esa oleada. Las dos primeras apenas notan la dificultad elegida. */
-  const fuerzaDe = (n) => (def.fuerza[n - 1] ?? fuerzaSinFin(def, n)) * (n < 3 ? 1 + (dureza - 1) * 0.3 : dureza);
+  const fuerzaDe = (n) => (def.fuerza[n - 1] ?? fuerzaSinFin(def, n)) * (n < 3 ? 1 + (dureza - 1) * 0.3 : dureza) * (est.sinFin ? est.presion : 1);
+  const muta = (que) => est.mutaciones.reduce((a, k) => a + (MUTACION[k][que] || 0), 0);
   function sale(tipo, ruta) {
     const e = ENEMIGOS[tipo], tam = e.tam * def.grande, f = fuerzaDe(est.oleada), lat = pesado(tipo) ? 0 : (azar() * 2 - 1) * (tipo === 'BRUTO' ? 0.35 : 0.8);
     const p = enRuta(ruta, 0), m = { id: ++ids, tipo, ruta, estado: DE_ENEMIGO.MARCHA, s: 0, lat, hp: e.hp * f, maxHp: e.hp * f, vel: e.vel * (0.93 + azar() * 0.14), dano: e.dano * Math.sqrt(f), radio: e.radio * def.grande, tam, escudo: (e.escudo || 0) * Math.sqrt(f), maxEscudo: (e.escudo || 0) * Math.sqrt(f), quieto: 0, debil: 0, poder: 5, ruge: false, terco: 0, botin: 0, robos: 0, x: p.x, z: p.z, rumbo: Math.atan2(p.tx, p.tz), paso: azar() * 6, anda: 1, golpe: 0, destello: 0, frio: 0, cola: tipo === 'SOLDADO' ? azar() * 1.1 : 0, muerto: 0, embiste: 0 };
-    enemigos.push(m); if (pesado(tipo)) avisar('GIGANTE', { x: m.x, z: m.z, que: tipo }); return m;
+    m.vel *= muta('vel') || 1; if (muta('escudo') && !m.escudo) m.escudo = m.maxEscudo = m.maxHp * muta('escudo'); enemigos.push(m); if (pesado(tipo)) avisar('GIGANTE', { x: m.x, z: m.z, que: tipo }); return m;
   }
   function danarBarrera(p, dano, empuja) { p.hp -= dano; p.sacude = empuja ? 1.6 : 1; if (p.hp <= 0) { p.hp = 0; p.estado = DE_PAD.ROTO; p.pagado = 0; avisar('ROMPE', { x: p.x, z: p.z, pad: p.id }); } else avisar('GOLPE_MURO', { x: p.x, z: p.z, dano, pad: p.id, fuerte: !!empuja }); }
   /** La urraca: a mitad de camino se desvía a la mejor mina, la para, se lleva oro y vuelve por donde vino. Devuelve true si ya va por libre. */
@@ -210,6 +211,7 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
     for (const m of enemigos) {
       const E = ENEMIGOS[m.tipo]; m.destello = Math.max(0, m.destello - dt * 7); m.embiste = Math.max(0, m.embiste - dt * 3.5); m.frio = Math.max(0, m.frio - dt); m.quieto = Math.max(0, m.quieto - dt);
       if (m.estado === DE_ENEMIGO.MUERE) { m.muerto += dt; continue; }
+      if (est.mutaciones.length && muta('cura') && m.hp < m.maxHp) m.hp = Math.min(m.maxHp, m.hp + m.maxHp * muta('cura') * dt * (E.jefe ? 0.3 : 1));
       if (E.jefe) reinar(m, E.jefe, dt);
       if (m.quieto > 0) { const p = m.x, q = enRuta(m.ruta, m.s); if (!E.roba || m.estado === DE_ENEMIGO.MARCHA) { m.x += (q.x - q.tz * m.lat - p) * Math.min(1, dt * 10); m.z += (q.z + q.tx * m.lat - m.z) * Math.min(1, dt * 10); } m.anda *= 0.9; continue; }
       if (E.roba && robar(m, E, dt)) continue;
@@ -220,7 +222,7 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
         if (m.golpe <= 0) {
           m.golpe = E.cada; m.embiste = 1; m.terco += E.cada; const furia = 1 + FURIA.crece * Math.max(0, m.terco - FURIA.tras), dano = m.dano * furia;
           if (E.area) { avisar('PISOTON', { x: m.x, z: m.z, r: E.area }); for (const p of pads) if (p !== muro && p.tipo === TIPO.BARRERA && p.nivel && p.estado !== DE_PAD.ROTO && Math.hypot(p.x - m.x, p.z - m.z) < E.area) danarBarrera(p, dano * 0.5, true); if (lejos(m, jugador) < E.area && jugador.aturdido <= 0) { const a = Math.atan2(jugador.x - m.x, jugador.z - m.z); jugador.vx = Math.sin(a) * 13; jugador.vz = Math.cos(a) * 13; jugador.aturdido = 0.5; avisar('EMPUJON', { x: jugador.x, z: jugador.z }); } }
-          if (muro) { danarBarrera(muro, dano, E.empuja); herir(m, val(EDIFICIOS.BARRERA.espinas, muro.nivel, SIN_TOPE.espinas), { de: 'ESPINAS' }); } else { castillo.hp -= m.dano; est.golpes[m.ruta] += m.dano; est.peor = Math.min(est.peor, Math.max(0, castillo.hp) / castillo.maxHp); castillo.sacude = 1; avisar('GOLPE_CASTILLO', { x: m.x, z: m.z, dano: m.dano }); if (castillo.hp <= 0) { castillo.hp = 0; est.fase = FASE.PERDIDO; avisar('PIERDE'); } }
+          if (muro) { danarBarrera(muro, dano * (muta('muro') || 1), E.empuja); herir(m, val(EDIFICIOS.BARRERA.espinas, muro.nivel, SIN_TOPE.espinas), { de: 'ESPINAS' }); } else { castillo.hp -= m.dano; est.golpes[m.ruta] += m.dano; est.herida += m.dano; est.peor = Math.min(est.peor, Math.max(0, castillo.hp) / castillo.maxHp); castillo.sacude = 1; avisar('GOLPE_CASTILLO', { x: m.x, z: m.z, dano: m.dano }); if (castillo.hp <= 0) { castillo.hp = 0; est.fase = FASE.PERDIDO; avisar('PIERDE'); } }
         }
       } else { m.estado = DE_ENEMIGO.MARCHA; m.terco = 0; m.debil = 0; const v = m.vel * (m.frio > 0 ? 0.55 : 1); m.s = Math.min(parada, m.s + v * dt); m.anda += (1 - m.anda) * Math.min(1, dt * 6); const antes = Math.floor(m.paso / Math.PI); m.paso += v * dt * (pesado(m.tipo) ? 2.0 : m.tipo === 'BRUTO' ? 3.4 : 5.2); if (pesado(m.tipo) && Math.floor(m.paso / Math.PI) !== antes) avisar('PASO_GIGANTE', { x: m.x, z: m.z }); m.golpe = Math.min(m.golpe, 0.35); }
       const p = enRuta(m.ruta, m.s); m.x = p.x - p.tz * m.lat; m.z = p.z + p.tx * m.lat; m.rumbo = girar(m.rumbo, Math.atan2(p.tx, p.tz), 1 - Math.exp(-7 * dt));
@@ -272,21 +274,21 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
   /** Qué trae la próxima oleada: { n, estilo, tipos: { SOLDADO: 8 }, caminos: [8, 0], nuevos: [tipo] }. */
   function proxima() {
     const n = est.oleada + 1, { estilo, grupos } = gruposDe(n), tipos = {}, caminos = rutas.map(() => 0), vistos = new Set(); for (let k = 1; k < n; k++) for (const g of gruposDe(k).grupos) vistos.add(g[0]);
-    for (const [tipo, c, , , ruta = -1] of grupos) { tipos[tipo] = (tipos[tipo] || 0) + c; for (let i = 0; i < c; i++) caminos[ruta < 0 ? i % rutas.length : ruta]++; } return { n, estilo, tipos, caminos, nuevos: Object.keys(tipos).filter((q) => !vistos.has(q)) };
+    for (const [tipo, c, , , ruta = -1] of grupos) { tipos[tipo] = (tipos[tipo] || 0) + c; for (let i = 0; i < c; i++) caminos[ruta < 0 ? i % rutas.length : ruta]++; } return { n, estilo, tipos, caminos, mutaciones: est.sinFin ? mutacionesDe(def, n) : [], nuevos: Object.keys(tipos).filter((q) => !vistos.has(q)) };
   }
   /** Todo lo que hace falta para seguir la partida más tarde. Solo se pide entre oleadas, cuando no hay enemigos. */
   function guardar() { const { def: _, eligiendo: __, ...resto } = est, oro = sueltos.reduce((a, c) => a + c.cuanto, 0); return JSON.parse(JSON.stringify({ v: 1, indice, semilla, dificultad, est: { ...resto, oro: est.oro + oro + pads.reduce((a, p) => a + (EDIFICIOS[p.tipo].moneda === MONEDA.ORO ? p.pagado : 0), 0) }, castillo, pads: pads.map((p) => ({ ...p, pagado: 0, encima: 0, pagando: false })), trabajadores, tesoros, jugador: { x: jugador.x, z: jugador.z }, ids })); }
   if (guardado) { const g = JSON.parse(JSON.stringify(guardado)); Object.assign(est, g.est, { fase: FASE.ESPERA, reloj: def.espera }); Object.assign(castillo, g.castillo); g.pads.forEach((p, i) => Object.assign(pads[i], p)); trabajadores.push(...g.trabajadores); tesoros.push(...g.tesoros); Object.assign(jugador, g.jugador); ids = g.ids; } else esconderTesoros(def.tesoros);
   function empezarOleada(adelantada) {
     if (est.fase !== FASE.ESPERA || est.cartas) return false; if (adelantada) { const premio = Math.ceil(est.reloj * 1.2); if (premio > 0) ganar(MONEDA.ORO, premio, jugador.x, jugador.z, 'ADELANTO'); }
-    est.oleada++; est.fase = FASE.OLEADA; est.reloj = 0; porSalir = []; const lista = gruposDe(est.oleada).grupos;
+    est.oleada++; est.herida = 0; est.mutaciones = est.sinFin ? mutacionesDe(def, est.oleada) : []; est.fase = FASE.OLEADA; est.reloj = 0; porSalir = []; const lista = gruposDe(est.oleada).grupos;
     for (const [tipo, n, cada, desde = 0, ruta = -1] of lista) for (let i = 0; i < n; i++) porSalir.push({ t: desde + i * cada, tipo, ruta: ruta < 0 ? i % rutas.length : ruta }); porSalir.sort((a, b) => a.t - b.t); est.deOleada = porSalir.length; avisar('OLEADA', { n: est.oleada, ultima: !est.sinFin && est.oleada === total() }); return true;
   }
   function llevarOleadas(dt) {
     if (est.fase === FASE.ESPERA) { if (est.cartas) return; est.reloj -= dt; if (est.reloj <= 0) empezarOleada(false); }
     else if (est.fase === FASE.OLEADA) {
       est.reloj += dt; while (porSalir.length && porSalir[0].t <= est.reloj) { const q = porSalir.shift(); sale(q.tipo, q.ruta); }
-      if (!porSalir.length && !enemigos.length) { ganar(MONEDA.ORO, 30 + est.oleada * 16, jugador.x, jugador.z, 'PREMIO'); esconderTesoros(def.tesoros); dejarPoder(); if (!est.sinFin && est.oleada >= total()) { est.fase = FASE.GANADO; avisar('GANA_NIVEL'); } else { est.fase = FASE.ESPERA; est.reloj = def.espera + (est.sinFin ? SIN_TOPE.espera : 0); if (est.sinFin) sacarCartas(); if (def.flanco && !est.sinFin && est.oleada + 1 === def.flanco.desde) avisar('FLANCO'); avisar('FIN_OLEADA', { n: est.oleada }); } }
+      if (!porSalir.length && !enemigos.length) { ganar(MONEDA.ORO, 30 + est.oleada * 16, jugador.x, jugador.z, 'PREMIO'); esconderTesoros(def.tesoros); dejarPoder(); if (!est.sinFin && est.oleada >= total()) { est.fase = FASE.GANADO; avisar('GANA_NIVEL'); } else { est.fase = FASE.ESPERA; est.reloj = def.espera + (est.sinFin ? SIN_TOPE.espera : 0); if (est.sinFin) { const h = est.herida / castillo.maxHp; est.presion = Math.min(PRESION.max, est.presion * (h <= 0 ? PRESION.sube : h < 0.25 ? PRESION.leve : PRESION.baja)); est.mutaciones = []; sacarCartas(); } if (def.flanco && !est.sinFin && est.oleada + 1 === def.flanco.desde) avisar('FLANCO'); avisar('FIN_OLEADA', { n: est.oleada }); } }
     }
   }
   return {
