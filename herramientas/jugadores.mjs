@@ -27,11 +27,11 @@ const RECETA = { // por nivel: torres y minas a la vez
 export const SUBIR = (p, lista) => { const x = lista.filter((y) => [T.TORRE, T.CASTILLO, T.BARRERA, T.MINA].includes(y.q.tipo) && !p.enemigos.some((m) => m.estado !== 'MUERE' && Math.hypot(m.x - y.q.x, m.z - y.q.z) < 2.5)).map((y) => ({ ...y, k: y.c.costo * (y.q.tipo === T.TORRE ? 1 : y.q.tipo === T.CASTILLO ? 1.3 : 2) })).sort((a, b) => a.k - b.k)[0]; return x && p.est.oro >= x.c.costo ? { ...x, v: 99 } : null; };
 export const PLANES = {
   'a su aire': null,
-  'receta fija': (i) => plan(RECETA[i]),
-  'receta que mira el flanco': (i) => plan(i ? RECETA[i] : [O(0, 2), O(1, 2), M(0, 1), M(1, 1), O(0, 3), O(1, 3), M(0, 2), M(1, 2), O(0, 4), O(2, 3), M(0, 3), M(1, 3), O(3, 2), O(1, 4), O(2, 4), O(0, 5), O(2, 5), R(2), O(1, 5), O(3, 5), R(4)]),
-  'con barreras a tiempo': (i) => plan(i ? [...RECETA[i].slice(0, 12), B(0, 2), B(1, 2), ...RECETA[i].slice(12, 17), B(0, 3), B(1, 3), ...RECETA[i].slice(17)] : [O(0, 2), O(1, 2), M(0, 1), M(1, 1), O(0, 3), O(1, 3), M(0, 2), M(1, 2), B(0, 2), B(4, 2), O(0, 4), O(2, 3), M(0, 3), M(1, 3), B(1, 2), O(3, 2), O(1, 4), B(0, 3), B(4, 3), O(2, 4), O(0, 5), O(2, 5), R(2), O(1, 5), O(3, 5), R(4)], { rehace: true }),
+  'receta fija': (i) => plan(RECETA[Math.min(i, 2)]),
+  'receta que mira el flanco': (i) => plan(i ? RECETA[Math.min(i, 2)] : [O(0, 2), O(1, 2), M(0, 1), M(1, 1), O(0, 3), O(1, 3), M(0, 2), M(1, 2), O(0, 4), O(2, 3), M(0, 3), M(1, 3), O(3, 2), O(1, 4), O(2, 4), O(0, 5), O(2, 5), R(2), O(1, 5), O(3, 5), R(4)]),
+  'con barreras a tiempo': (i) => plan(i ? [...RECETA[Math.min(i, 2)].slice(0, 12), B(0, 2), B(1, 2), ...RECETA[Math.min(i, 2)].slice(12, 17), B(0, 3), B(1, 3), ...RECETA[Math.min(i, 2)].slice(17)] : [O(0, 2), O(1, 2), M(0, 1), M(1, 1), O(0, 3), O(1, 3), M(0, 2), M(1, 2), B(0, 2), B(4, 2), O(0, 4), O(2, 3), M(0, 3), M(1, 3), B(1, 2), O(3, 2), O(1, 4), B(0, 3), B(4, 3), O(2, 4), O(0, 5), O(2, 5), R(2), O(1, 5), O(3, 5), R(4)], { rehace: true }),
   'primero barreras': () => plan([B(0, 2), B(1, 2), B(2, 2), B(3, 2), M(0, 1), M(1, 1), O(0, 3), O(1, 3), M(0, 2), M(1, 2), B(0, 3), B(1, 3), O(0, 5), O(1, 5)], { rehace: true }),
-  'primero granjas': (i) => plan([G(0, 3), G(1, 3), ...RECETA[i]]),
+  'primero granjas': (i) => plan([G(0, 3), G(1, 3), ...RECETA[Math.min(i, 2)]]),
 };
 /** Las especialidades se reparten; quien juega a su aire, al azar. */
 export function elegir(p, azar, conCabeza) { const e = p.est; if (e.cartas) p.tomar(conCabeza ? Math.max(0, e.cartas.findIndex((c) => ['FILO', 'CADENCIA', 'CHISPA', 'ESCARCHA', 'METRALLA'].includes(c))) : Math.floor(azar() * e.cartas.length)); if (e.eligiendo >= 0) { const q = p.pads[e.eligiendo], L = q.tipo === T.TORRE ? ['HIELO', 'CANON', 'RAYO'] : ['PEGA', 'MURO', 'FUEGO'], k = p.pads.filter((x) => x.tipo === q.tipo && x.rama).length; p.elegirRama(q.id, L[conCabeza ? k % 3 : Math.floor(azar() * 3)]); } }

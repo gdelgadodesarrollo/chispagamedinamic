@@ -21,7 +21,9 @@ export const val = (L, n, crece = 1) => (n <= L.length ? L[n - 1] : L[L.length -
 export const RAMAS = Object.freeze({
   TORRE: { en: 2, CANON: { nombre: 'Cañón', texto: 'Golpea a todo el grupo', bueno: 'varanos', malo: 'voladores', dano: 1.25, cada: 1.45, area: 1.7, resto: 0.6, contra: { SOLDADO: 1.25, VOLADOR: 0.35, LADRON: 0.35, BLINDADO: 0.8, GIGANTE: 0.8, JEFE: 0.8 } },
     HIELO: { nombre: 'Hielo', texto: 'Los frena', bueno: 'mastines y gigantes', malo: 'escudos', dano: 0.9, cada: 1, frio: 1.6, contra: { SOLDADO: 0.9, BRUTO: 1.3, GIGANTE: 1.45, JEFE: 1.45 } },
-    RAYO: { nombre: 'Rayo', texto: 'Salta entre enemigos y rompe escudos', bueno: 'voladores y centinelas', malo: 'mastines y gigantes', dano: 0.95, cada: 0.9, salta: 2, resto: 0.55, escudo: 1.3, contra: { VOLADOR: 1.6, LADRON: 1.6, BLINDADO: 1.2, BRUTO: 0.75, GIGANTE: 0.65, JEFE: 0.8 } } },
+    RAYO: { nombre: 'Rayo', texto: 'Salta entre enemigos y rompe escudos', bueno: 'voladores y centinelas', malo: 'mastines y gigantes', dano: 0.95, cada: 0.9, salta: 2, resto: 0.55, escudo: 1.3, contra: { VOLADOR: 1.6, LADRON: 1.6, BLINDADO: 1.2, BRUTO: 0.75, GIGANTE: 0.65, JEFE: 0.8 } },
+    VENENO: { nombre: 'Veneno', texto: 'Envenena 4 segundos y atraviesa escudos', bueno: 'gigantes y escudos', malo: 'grupos grandes', dano: 0.45, cada: 1, veneno: 4, atraviesa: true, compra: true, contra: { SOLDADO: 0.8, GIGANTE: 1.3, JEFE: 1.2, BLINDADO: 1.3 } },
+    MORTERO: { nombre: 'Mortero', texto: 'Llega lejísimos y golpea una zona grande', bueno: 'grupos lejanos', malo: 'voladores', dano: 2.4, cada: 2.7, alcance: 1.55, area: 2.5, resto: 0.75, compra: true, contra: { VOLADOR: 0.1, LADRON: 0.1, GIGANTE: 0.8, JEFE: 0.8 } } },
   BARRERA: { en: 1, MURO: { nombre: 'Muro', texto: 'Mucha más vida', hp: 1.6 }, FUEGO: { nombre: 'Fuego', texto: 'Quema a los que se paran', quema: [5, 9, 16, 28, 46] }, PEGA: { nombre: 'Pegamento', texto: 'Los frena y reciben mucho más daño', debil: 0.6, frio: 1.2 } },
 });
 /** Quien está parado golpeando una barrera recibe más daño de todo. */

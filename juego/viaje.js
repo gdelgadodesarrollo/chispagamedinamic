@@ -1,0 +1,62 @@
+// El viaje: 20 niveles cortos. El mapa sale de una semilla (siempre el mismo) y cada nivel tiene su propia regla, que obliga a jugar distinto.
+import { NIVELES, TIPO, trazar } from './niveles.js';
+import { mapaDe } from './mapa.js';
+import { aCamino, costa, crearSorteo, tramosDe, TRAMOS_MAX } from '../motor/escena/render/suelo/terreno.js';
+const T = TIPO;
+/** Lo que cambia en el nivel. espera: s entre oleadas; botin: oro por enemigo; chispa: su daño; alcance: el de las torres; recarga: la de las habilidades; lluvia: un meteorito cada x s; tormenta: [cada, dura] apaga las torres. */
+export const REGLAS = Object.freeze({
+  CALMA: { nombre: 'Tierra tranquila', texto: 'Sin trucos: para coger ritmo' }, PRISA: { nombre: 'Sin respiro', texto: 'Casi no hay pausa entre oleadas', espera: 2 }, PLAGA: { nombre: 'Nido de urracas', texto: 'Vienen a robarte, pero cada enemigo da el doble de oro', botin: 2 },
+  LLUVIA: { nombre: 'Lluvia de meteoritos', texto: 'Caen por todas partes: aplastan enemigos y apagan torres', lluvia: 3.2 }, TORMENTA: { nombre: 'Tormenta eléctrica', texto: 'Apaga todas las torres a ratos; Chispa pega el doble', tormenta: [13, 4.5], chispa: 2 }, SECO: { nombre: 'Sin minas', texto: 'Empiezas rico y el resto lo sacas de los enemigos', botin: 2.6 },
+  HEROE: { nombre: 'Chispa al frente', texto: 'Solo dos torres; Chispa pega el triple y recarga antes', chispa: 3, recarga: 0.55 }, ENJAMBRE: { nombre: 'Enjambre', texto: 'Muchísimos y pequeños: busca el daño en grupo' }, NIEBLA: { nombre: 'Niebla', texto: 'Las torres ven mucho menos: elige bien dónde', alcance: 0.72 },
+  GIGANTES: { nombre: 'Tierra de gigantes', texto: 'Pocos, enormes y lentos', botin: 1.3 }, REINA: { nombre: 'La Reina', texto: 'Jefa de zona: apaga torres y llama refuerzos' },
+});
+// [nombre, regla, caminos, clima, semilla, dureza]. Los picos son 5, 10, 15 y 20; después de cada uno viene un respiro.
+const LISTA = [
+  ['Primer paso', 'CALMA', 1, null, 1, 1.5], ['Dos frentes', 'CALMA', 2, null, 2, 1.21], ['Nido de urracas', 'PLAGA', 1, null, 3, 2.48], ['Sin aliento', 'PRISA', 1, null, 4, 0.97], ['La Reina del Valle', 'REINA', 1, 'AMBAR', 5, 1.21],
+  ['Cielo roto', 'LLUVIA', 1, 'BRASA', 6, 2.97], ['Chispa al frente', 'HEROE', 1, 'BRASA', 7, 2.15], ['Marea roja', 'ENJAMBRE', 2, 'BRASA', 8, 1.08], ['Bolsillos llenos', 'SECO', 1, 'AMBAR', 9, 2.23], ['La Reina de Brasa', 'REINA', 2, 'BRASA', 10, 0.51],
+  ['Bosque de cristal', 'CALMA', 2, 'VELA', 11, 1.08], ['Apagón', 'TORMENTA', 1, 'KERA', 12, 1.16], ['Tierra de gigantes', 'GIGANTES', 1, 'ESCAMA', 13, 0.94], ['Niebla baja', 'NIEBLA', 2, 'NIVAL', 14, 0.63], ['La Reina Helada', 'REINA', 2, 'NIVAL', 15, 1.12],
+  ['Doble nido', 'PLAGA', 3, 'ESCAMA', 16, 0.78], ['Sola ante todos', 'HEROE', 2, 'KERA', 17, 1.08], ['Fuego del cielo', 'LLUVIA', 3, 'TRONO', 18, 0.63], ['Última veta', 'SECO', 2, 'TRONO', 19, 1.12], ['El Trono', 'REINA', 3, 'TRONO', 20, 0.51],
+];
+export const PICOS = Object.freeze([5, 10, 15, 20]);
+const lejos = (a, b, c, d) => Math.hypot(a - c, b - d);
+/** Un mapa válido para esa semilla, o null: caminos que no se pisan y todos los círculos separados. */
+function mapa(semilla, caminos, cuantos) {
+  const azar = crearSorteo(semilla), u = (a, b) => a + (b - a) * azar(), ang = u(-0.7, 0.7), rc = caminos > 2 ? u(0, 3) : u(6, 11), C = [+(Math.sin(ang) * rc).toFixed(1), +(Math.cos(ang) * rc).toFixed(1)], rutas = [], hechas = [];
+  for (let r = 0; r < caminos; r++) { let va = null; for (let k = 0; k < 260 && !va; k++) {
+    const a = ang + Math.PI + (caminos === 1 ? u(-1, 1) : (r - (caminos - 1) / 2) * (caminos > 2 ? 2.0 : 1.7) + u(-0.45, 0.45)), R = costa(a) - 1.6, ini = [Math.sin(a) * R, Math.cos(a) * R], n = caminos > 2 ? 2 : 3, P = [ini], dx = C[0] - ini[0], dz = C[1] - ini[1], D = Math.hypot(dx, dz); let lado = azar() < 0.5 ? 1 : -1;
+    for (let i = 1; i <= n; i++) { const f = i / (n + 1), w = lado * u(2, caminos > 2 ? 4 : 6.5); lado *= -1; P.push([ini[0] + dx * f - dz / D * w, ini[1] + dz * f + dx / D * w]); } const q = P[P.length - 1], e = Math.hypot(C[0] - q[0], C[1] - q[1]) || 1; P.push([C[0] + (q[0] - C[0]) / e * 2.3, C[1] + (q[1] - C[1]) / e * 2.3]);
+    const L = trazar(P), fin = L[L.length - 1].s; if (fin < 22 || fin > (caminos > 2 ? 32 : 46)) continue;
+    if (L.slice(5).some((p) => costa(Math.atan2(p.x, p.z)) - Math.hypot(p.x, p.z) < 2.2) || L.some((p) => p.s < fin - 3.2 && lejos(p.x, p.z, ...C) < 4.4)) continue;
+    if (L.some((p, i) => i % 2 === 0 && L.some((o, k) => k % 2 === 0 && o.s - p.s > 6 && lejos(p.x, p.z, o.x, o.z) < 4)) || hechas.some((H) => L.some((p) => p.s < fin - 2.5 && H.some((o) => lejos(p.x, p.z, o.x, o.z) < 3.6 && o.s < H[H.length - 1].s - 2.5)))) continue; va = P.map((p) => p.map((v) => +v.toFixed(2))); hechas.push(L);
+  } if (!va) return null; rutas.push(va); }
+  const solo = { caminos: mapaDe({ rutas, pads: [], castillo: C, ancho: 1.15 }).caminos, claros: [], plaza: [99, 99, 0] }, pads = [], todos = hechas.flat(), circulo = (p) => (p.tipo === T.BARRERA ? [p.cx, p.cz] : [p.x, p.z + 1.75]);
+  const cabe = (x, z) => aCamino(solo, x, z) > 0.85 && aCamino(solo, x, z + 1.75) > 0.3 && lejos(x, z + 1.75, ...C) > 3.3 && lejos(x, z, ...C) > 3.6 && costa(Math.atan2(x, z)) - Math.hypot(x, z) > 2.2 && costa(Math.atan2(x, z + 1.75)) - Math.hypot(x, z + 1.75) > 2.1 && pads.every((p) => { const [a, b] = circulo(p); return lejos(a, b, x, z + 1.75) > 2.4 && (p.tipo === T.BARRERA ? lejos(a, b, x, z) > 2.2 : lejos(p.x, p.z, x, z) > 2.5 && lejos(p.x, p.z, x, z + 1.75) > 2 && lejos(a, b, x, z) > 2); });
+  hechas.forEach((L, ruta) => { for (const en of (caminos > 1 ? [0.74, 0.42] : [0.8, 0.56, 0.32]).slice(0, cuantos.barreras)) { const s = L[L.length - 1].s * en, p = L.reduce((m, q) => (Math.abs(q.s - s) < Math.abs(m.s - s) ? q : m)); pads.push({ tipo: T.BARRERA, ruta, en, cx: p.x, cz: p.z }); } });
+  for (let i = 0; i < cuantos.torres; i++) { let mejor = null, nota = 0; for (let k = 0; k < 90; k++) { const p = todos[Math.floor(azar() * todos.length)], x = p.x + u(-3.6, 3.6), z = p.z + u(-3.6, 3.6); if (!cabe(x, z)) continue; const ve = todos.filter((q) => lejos(q.x, q.z, x, z) < 5.6).length, lej = Math.min(9, ...pads.filter((q) => q.tipo === T.TORRE).map((q) => lejos(q.x, q.z, x, z))), v = ve * (0.4 + lej / 9); if (v > nota) { nota = v; mejor = { tipo: T.TORRE, x, z }; } } if (!mejor) return null; pads.push(mejor); }
+  for (const tipo of [T.CASTILLO, T.CHOZA, ...Array(cuantos.minas).fill(T.MINA), ...Array(cuantos.granjas).fill(T.GRANJA)]) { let va = null; for (let k = 0; k < 700 && !va; k++) { const a = u(0, 6.283), r = u(3.6, 5.5 + k / 70), x = C[0] + Math.sin(a) * r, z = C[1] + Math.cos(a) * r; if (cabe(x, z)) va = { tipo, x, z }; } if (!va) return null; pads.push(va); }
+  const limpio = pads.map(({ cx, cz, ...p }) => (p.x == null ? p : { ...p, x: +p.x.toFixed(2), z: +p.z.toFixed(2) })), sale = { castillo: C, rutas, pads: limpio.sort((a, b) => (a.tipo === T.BARRERA) - (b.tipo === T.BARRERA)), inicio: [C[0] - 1.8, C[1] + 3] };
+  return tramosDe(mapaDe({ ...sale, ancho: 1.15 })).length <= TRAMOS_MAX ? sale : null;
+}
+/** Las oleadas: cada nivel saca enemigos de lo que ya se conoce a esas alturas, con el toque de su regla. */
+function oleadas(n, regla, caminos, azar) {
+  const total = PICOS.includes(n) ? 6 : 5, sale = []; for (let w = 1; w <= total; w++) {
+    const L = [], k = regla === 'ENJAMBRE' ? 1.9 : regla === 'GIGANTES' ? 0.45 : regla === 'REINA' ? 0.8 : 1, sol = Math.round((6 + w * 2.6 + n * 0.25) * k); for (let r = 0; r < caminos; r++) L.push(['SOLDADO', Math.max(2, Math.round(sol / caminos)), (regla === 'ENJAMBRE' ? 0.38 : 0.8) * Math.sqrt(caminos), r * 2, r]);
+    if (w > 1 && regla !== 'ENJAMBRE') L.push(['BRUTO', Math.round(w * 0.8 + n * 0.06), 2.6, 4]); if (regla === 'PLAGA') L.push(['LADRON', 1 + (w >> 1) + (caminos > 2 ? 1 : 0), 3, 5]); if (regla === 'GIGANTES') L.push(['GIGANTE', w < 3 ? 1 : w < 5 ? 2 : 3, 8, 3]);
+    if (n > 3 && w > 2 && w % 2) L.push(['VOLADOR', 2 + w + (n >> 2), 1, 7]); if (n > 5 && w > 2 && !(w % 2)) L.push(['BLINDADO', 1 + (n >> 3) + (w >> 2), 3, 6]); if (n > 8 && w === total - 1 && regla !== 'PLAGA' && azar() < 0.6) L.push(['LADRON', 2, 4, 8]);
+    if (w === total) L.push(regla === 'REINA' ? ['JEFE', 1, 1, 8, Math.floor(azar() * caminos)] : ['GIGANTE', regla === 'GIGANTES' ? 1 : 1 + (n > 12 ? 1 : 0), 7, 9]); sale.push(L);
+  } return sale;
+}
+export const crearNivel = (n, [nombre, regla, caminos, clima, semilla, dureza]) => {
+  const cuantos = { torres: regla === 'HEROE' ? 2 : caminos > 1 ? 5 : 4, minas: regla === 'SECO' ? 0 : caminos > 2 ? 3 : 2, granjas: 1, barreras: caminos > 1 ? 2 : 3 }; let m = null; for (let k = 0; k < 60 && !m; k++) m = mapa(semilla * 1000 + k, caminos, cuantos); if (!m) throw new Error('sin mapa para el nivel ' + n);
+  const olas = oleadas(n, regla, caminos, crearSorteo(semilla * 31)), pico = PICOS.includes(n); return Object.freeze({ id: 100 + n, viaje: n, pico, nombre, regla, lema: REGLAS[regla].texto, clima, grande: regla === 'ENJAMBRE' ? 0.82 : 1.05, cartas: true, fuerza: olas.map((_, i) => 1 + i * 0.34 + i * i * 0.05), dureza: { NORMAL: dureza, DIFICIL: dureza * 1.2, PESADILLA: dureza * 1.42 }, topeTrabajadores: 6, oro: regla === 'SECO' ? 640 : 230, comida: 40, tesoros: 3, primera: 20, espera: REGLAS[regla].espera ?? 11, zoom: 16.5, ancho: 1.15, ...m, oleadas: olas });
+};
+export const VIAJE = Object.freeze(LISTA.map((q, i) => crearNivel(i + 1, q)));
+/** Todos los niveles, en un orden que no cambia: los tres clásicos y luego el viaje. Las partidas guardadas usan este número. */
+export const TODOS = Object.freeze([...NIVELES, ...VIAJE]), PRIMERO = NIVELES.length;
+/** Lo que se compra con cristales. Son opciones nuevas, no números más altos: el viaje se puede ganar sin comprar nada. */
+export const TALLER = Object.freeze({
+  TORRETA: { tipo: 'q', nombre: 'Torreta de bolsillo', texto: 'Tecla Q: planta una torreta donde estés, 14 segundos', precio: 60 }, CONGELA: { tipo: 'q', nombre: 'Ventisca', texto: 'Tecla Q: congela a todos los que tengas cerca', precio: 110 },
+  VENENO: { tipo: 'rama', nombre: 'Torres de veneno', texto: 'Nueva especialidad: envenena y atraviesa los escudos', precio: 80 }, MORTERO: { tipo: 'rama', nombre: 'Morteros', texto: 'Nueva especialidad: llega lejísimos y pega fuerte, pero lento', precio: 130 },
+  BOLSA: { tipo: 'talisman', nombre: 'Bolsa llena', texto: 'Talismán: empiezas con 90 de oro más', precio: 50 }, ALAS: { tipo: 'talisman', nombre: 'Botas aladas', texto: 'Talismán: Chispa corre un 15 % más', precio: 70 }, BARAJA: { tipo: 'talisman', nombre: 'Baraja trucada', texto: 'Talismán: eliges entre 4 cartas en vez de 3', precio: 100 },
+});
+export const CRISTALES = Object.freeze({ gana: 20, pico: 20, estrella: 8, repite: 5, oleada: 1 });
