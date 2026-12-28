@@ -13,7 +13,7 @@ import { crearMemoria } from './memoria.js';
 import { nombreDe, explica, guia, consejo, consejos, anuncio, parte } from './consejos.js';
 import { mapaDe } from './mapa.js';
 import { crearVista, COLOR, DE_PODER } from './vista.js';
-import { crearEfectos, aPantalla, letrero, barraDe, icono } from './efectos.js';
+import { afinarLetras, crearEfectos, aPantalla, letrero, barraDe, icono } from './efectos.js';
 import { crearSonido } from './sonido.js';
 import { TACTIL, alTocar, aPantallaCompleta, crearPalanca, sinTeclas } from './tactil.js';
 import MODELOS from './modelos-usados.js';
@@ -21,32 +21,40 @@ import MODELOS from './modelos-usados.js';
 const ESTADO = Object.freeze({ CARGA: 'CARGA', TITLE: 'TITLE', PLAYING: 'PLAYING', LEVEL_CLEAR: 'LEVEL_CLEAR', GAME_OVER: 'GAME_OVER', VICTORY: 'VICTORY' });
 const CAMARA = Object.freeze({ inclina: 0.93, campo: 0.72, sigue: 5.5, adelanta: 1.1 }), DT_MAX = 0.05, PASO_MAX = 1 / 40, PIXELES = 3.8e6;
 // De más bonito a más ligero. Se baja un escalón en cuanto no se llega a 60 cuadros y se vuelve a subir si sobra tiempo.
-const ESCALONES = Object.freeze([{ escala: 1, muestras: 4, densidad: 1, brillo: true, cada: 1 }, { escala: 1, muestras: 2, densidad: 1, brillo: true, cada: 1 }, { escala: 0.86, muestras: 2, densidad: 0.9, brillo: true, cada: 1 }, { escala: 0.75, muestras: 2, densidad: 0.7, brillo: true, cada: 1 }, { escala: 0.62, muestras: 2, densidad: 0.5, brillo: true, cada: 2 }, { escala: 0.5, muestras: 2, densidad: 0.3, brillo: false, cada: 3 }]);
-const CALIDAD = ['alta', 'media', 'baja'].find((c) => location.search.includes(c)) || (TACTIL ? 'media' : 'alta'); // ?alta, ?media o ?baja en la dirección
-const MEJOR = TACTIL ? 1 : 0, SOBRA_MS = TACTIL ? 17.4 : 12.5, PACIENCIA = TACTIL ? 8 : 1, CERCA = TACTIL ? 0.9 : 1; // un móvil va a 60 como mucho: se prueba a subir con más calma
+const DE_PC = Object.freeze([{ escala: 1, muestras: 4, densidad: 1, brillo: true, cada: 1 }, { escala: 1, muestras: 2, densidad: 1, brillo: true, cada: 1 }, { escala: 0.86, muestras: 2, densidad: 0.9, brillo: true, cada: 1 }, { escala: 0.75, muestras: 2, densidad: 0.7, brillo: true, cada: 1 }, { escala: 0.62, muestras: 2, densidad: 0.5, brillo: true, cada: 2 }, { escala: 0.5, muestras: 2, densidad: 0.3, brillo: false, cada: 3 }]);
+// En un móvil se recortan antes la hierba y las sombras que la nitidez: suele faltar procesador, y ahí bajar píxeles solo afea.
+const DE_MOVIL = Object.freeze([{ escala: 1, muestras: 2, densidad: 1, brillo: true, cada: 1 }, { escala: 1, muestras: 2, densidad: 0.8, brillo: true, cada: 2 }, { escala: 0.95, muestras: 2, densidad: 0.6, brillo: true, cada: 2 }, { escala: 0.88, muestras: 2, densidad: 0.4, brillo: true, cada: 3 }, { escala: 0.8, muestras: 2, densidad: 0.25, brillo: false, cada: 3 }, { escala: 0.72, muestras: 2, densidad: 0.15, brillo: false, cada: 4 }]), ESCALONES = TACTIL ? DE_MOVIL : DE_PC;
+const CALIDAD = ['alta', 'media', 'baja'].find((c) => location.search.includes(c)) || (TACTIL ? 'movil' : 'alta'); // ?alta, ?media o ?baja en la dirección
+const PACIENCIA = TACTIL ? 8 : 1, MITAD_DESDE = 3, CERCA = TACTIL ? 0.9 : 1; // un móvil va a 60 como mucho: se prueba a subir con más calma
 const $ = (id) => document.getElementById(id), lienzo = $('lienzo'), encima = $('encima'), c2 = encima.getContext('2d'), gl = crearContexto(lienzo);
 const modelos = crearModelos({ traer: async (n) => ({ default: MODELOS[n] }) }), nombres = Object.keys(MODELOS).filter((n) => n !== 'paneles'), sonido = crearSonido(), fx = crearEfectos(), memoria = crearMemoria();
 // `propia`: lo guardado en el navegador es de esta partida. `aviso`: el consejo que se enseña ahora. `anunciada`: lo que se dijo de la oleada que llega.
 let propia = false, puesto = -1, aviso = null, avisoFin = 0, calla = {}, anunciada = null, abreFlanco = false, pestana = 'viaje', elegido = -1;
-let estado = ESTADO.CARGA, pausado = false, partida = null, mundo = null, chispa = null, vista = null, cargando = false, t = 0, antes = 0, acabo = 0, escala = TACTIL ? 0.86 : 1, escalon = TACTIL ? 2 : 0, cuadros = 0, W = 1, H = 1, dpr = 1;
+let estado = ESTADO.CARGA, pausado = false, partida = null, mundo = null, chispa = null, vista = null, cargando = false, t = 0, antes = 0, acabo = 0, escala = TACTIL ? 0.95 : 1, mitad = false, escalon = TACTIL ? 2 : 0, cuadros = 0, W = 1, H = 1, dpr = 1;
 const cam = { x: 0, z: 6, dist: 16, tiembla: 0, golpe: 0, giro: 0 }, teclas = new Set(), medidas = { suma: 0, n: 0, fps: 0, lentos: 0 }; let ultimaCamara = null, dibujado = {};
 
 // ------------------------------------------------------------------ tamaño: si el equipo no llega, baja la resolución, nunca la fluidez
 function medir() { W = innerWidth; H = innerHeight; const z = TACTIL ? Math.min(1.25, Math.max(0.62, H / 540)) : Math.min(1.5, Math.max(0.85, H / 1000)); $('hud').style.zoom = z; document.body.style.setProperty('--zh', z); document.body.style.setProperty('--z', TACTIL ? Math.min(1.25, Math.max(0.68, Math.min(H / 480, W / 900))) : 1); const depie = TACTIL && H > W; ver('gira', depie); if (depie) pausar(true); dpr = Math.min(devicePixelRatio || 1, 2); const pide = W * H * dpr * dpr, k = Math.min(1, Math.sqrt(PIXELES / pide)) * escala, w = Math.max(320, Math.round(W * dpr * k)), h = Math.max(200, Math.round(H * dpr * k)); if (lienzo.width !== w || lienzo.height !== h) { lienzo.width = w; lienzo.height = h; } const a = Math.round(W * dpr), b = Math.round(H * dpr); if (encima.width !== a || encima.height !== b) { encima.width = a; encima.height = b; } }
 addEventListener('resize', medir);
-function fijarEscalon(k) { escalon = Math.max(MEJOR, Math.min(ESCALONES.length - 1, k)); escala = ESCALONES[escalon].escala; medidas.lentos = medidas.suma = medidas.n = 0; medidas.salta = 6; medir(); }
+function fijarEscalon(k) { escalon = Math.max(0, Math.min(ESCALONES.length - 1, k)); escala = ESCALONES[escalon].escala; medidas.lentos = medidas.suma = medidas.n = 0; medidas.salta = 6; medir(); }
 function vigilar(ms) { // los primeros cuadros tras un cambio no cuentan; si va muy mal, baja dos de golpe
   if (medidas.salta > 0) { medidas.salta--; return; } medidas.suma += ms; if (++medidas.n < 24 && medidas.suma < 700) return; const media = medidas.suma / medidas.n; medidas.fps = 1000 / media; medidas.suma = medidas.n = 0;
-  if (media > 18.5) { medidas.bien = 0; if (++medidas.lentos >= 2 || media > 30) { medidas.fallo = { k: escalon, veces: medidas.fallo?.k === escalon ? medidas.fallo.veces + 1 : 1 }; fijarEscalon(escalon + (media > 45 ? 2 : 1)); } return; }
+  const limite = mitad ? 38 : 18.5, sobra = mitad ? 35 : TACTIL ? 17.4 : 12.5;
+  if (media > limite) {
+    medidas.bien = 0; if (++medidas.lentos < 2 && media < limite * 1.6) return; medidas.fallo = { k: escalon, veces: medidas.fallo?.k === escalon ? medidas.fallo.veces + 1 : 1 };
+    // un móvil que no llega a 60 ni recortando: 30 fijos y con mejor imagen, que se ven más suaves que 45 a tirones
+    if (TACTIL && !mitad && escalon >= MITAD_DESDE) { mitad = true; medidas.fallo = null; return fijarEscalon(2); }
+    return fijarEscalon(escalon + (!TACTIL && media > 45 ? 2 : 1));
+  }
   medidas.lentos = 0; const espera = medidas.fallo?.k === escalon - 1 ? 12 * PACIENCIA * medidas.fallo.veces ** 2 : 5 * PACIENCIA; // donde ya falló, tarda cada vez más en volver a probar
-  if (escalon > MEJOR && media < SOBRA_MS) { if (++medidas.bien > espera) { medidas.bien = 0; fijarEscalon(escalon - 1); } } else medidas.bien = 0;
+  if (escalon > 0 && media < sobra) { if (++medidas.bien > espera) { medidas.bien = 0; fijarEscalon(escalon - 1); } } else medidas.bien = 0;
 }
 
 // ------------------------------------------------------------------ interfaz
 const ver = (id, si) => $(id).classList.toggle('oculto', !si), escrito = {}; const poner = (id, texto) => { if (escrito[id] !== texto) { escrito[id] = texto; $(id).textContent = texto; } };
 const animar = (id, clase) => { const e = $(id); e.classList.remove(clase); void e.offsetWidth; e.classList.add(clase); };
 function cartel(texto, menor = '') { const e = $('cartel'); e.textContent = texto; if (menor) { const s = document.createElement('small'); s.textContent = menor; e.append(s); } animar('cartel', 'va'); }
-function pantallas() { if (estado !== ESTADO.PLAYING || pausado) dibujarMenu(); ver('inicio', estado === ESTADO.TITLE && !cargando); ver('hud', estado === ESTADO.PLAYING); ver('pausa', estado === ESTADO.PLAYING && pausado); ver('fin', [ESTADO.LEVEL_CLEAR, ESTADO.GAME_OVER, ESTADO.VICTORY].includes(estado)); ver('carga', estado === ESTADO.CARGA || cargando); ver('cartas', estado === ESTADO.PLAYING && !pausado && !cargando && !!partida?.est.cartas); if (estado !== ESTADO.TITLE) ver('historial', false); }
+function pantallas() { if (estado !== ESTADO.PLAYING || pausado) dibujarMenu(); ver('inicio', estado === ESTADO.TITLE && !cargando); ver('hud', estado === ESTADO.PLAYING); ver('pausa', estado === ESTADO.PLAYING && pausado); ver('fin', [ESTADO.LEVEL_CLEAR, ESTADO.GAME_OVER, ESTADO.VICTORY].includes(estado)); ver('carga', estado === ESTADO.CARGA || cargando); ver('cartas', estado === ESTADO.PLAYING && !pausado && !cargando && !!partida?.est.cartas); if (estado !== ESTADO.TITLE) ver('historial', false); document.body.classList.toggle('jugando', estado === ESTADO.PLAYING && !pausado && !cargando && !partida?.est.cartas); }
 const hayCartas = () => estado === ESTADO.PLAYING && !!partida?.est.cartas;
 function dibujarCartas() {
   const e = partida.est, caja = $('c-lista'); caja.textContent = ''; $('c-texto').textContent = `Oleada ${e.oleada} superada. La siguiente será un poco más dura.`;
@@ -71,9 +79,10 @@ function dibujarTaller() {
   const caja = $('estante'); caja.textContent = ''; const GRUPO = { q: 'Habilidad', rama: 'Torre nueva', talisman: 'Talismán' };
   for (const [k, q] of Object.entries(TALLER)) { const tiene = memoria.tiene(k), puesto = q.tipo === 'rama' ? tiene : memoria.puesto(k), b = document.createElement('button'); b.className = `nivel${puesto ? ' puesto' : ''}`; b.dataset.taller = k; b.disabled = !tiene && memoria.cristales() < q.precio; b.innerHTML = `<em>${GRUPO[q.tipo]}</em><b>${q.nombre}</b><span>${sinTeclas(q.texto)}</span><u>${tiene ? (q.tipo === 'rama' ? 'Ya es tuya' : puesto ? 'Puesto' : 'Poner') : `${CRISTAL} ${q.precio}`}</u>`; b.onclick = () => { if (tiene) memoria.equipar(k); else if (memoria.comprar(k)) sonido.efecto('ACORDE_ASCENDENTE', 0.8); dibujarMenu(); }; caja.append(b); }
 }
+const GRAFICA = (() => { try { const e = gl.getExtension('WEBGL_debug_renderer_info'); return String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).slice(0, 70); } catch { return ''; } })();
 function dibujarMenu() {
   $('v-cristales').innerHTML = `${CRISTAL} ${memoria.cristales()}`; for (const b of document.querySelectorAll('[data-pestana]')) { b.classList.toggle('si', b.dataset.pestana === pestana); b.onclick = () => { pestana = b.dataset.pestana; dibujarMenu(); }; $('p-' + b.dataset.pestana).style.display = b.dataset.pestana === pestana ? '' : 'none'; }
-  dibujarViaje(memoria.dificultad()); dibujarTaller(); if (partida && estado === ESTADO.PLAYING) $('p-regla').textContent = partida.regla.nombre ? `${partida.regla.nombre}: ${partida.regla.texto}` : '';
+  dibujarViaje(memoria.dificultad()); dibujarTaller(); if (partida && estado === ESTADO.PLAYING) { $('p-regla').textContent = partida.regla.nombre ? `${partida.regla.nombre}: ${partida.regla.texto}` : ''; if (TACTIL) $('p-equipo').textContent = `${Math.round(medidas.fps || 0)} FPS${mitad ? ' (fijado a 30)' : ''} · calidad ${ESCALONES.length - escalon}/${ESCALONES.length} · ${lienzo.width}×${lienzo.height} · ${GRAFICA}`; }
   const dif = memoria.dificultad(), record = memoria.record(dif), boton = (caja, clase, html, f) => { const b = document.createElement('button'); b.className = clase; b.innerHTML = html; b.onclick = f; caja.append(b); };
   for (const caja of document.querySelectorAll('[data-dificultad]')) { caja.textContent = ''; for (const [k, d] of Object.entries(DIFICULTAD)) boton(caja, k === dif ? 'si' : '', d.nombre, () => { memoria.elegir(k); dibujarMenu(); }); }
   for (const caja of document.querySelectorAll('[data-niveles]')) { caja.textContent = ''; NIVELES.forEach((n, i) => boton(caja, 'nivel', `<em>NIVEL ${n.id} · ${n.oleadas.length} oleadas</em><b>${n.nombre}</b><span>${n.lema}</span><i>${estrellasDe(memoria.estrellas(i, dif))}</i>${record && i === NIVELES.length - 1 ? `<span>Récord sin fin: ${record}</span>` : ''}`, () => empezar(i))); }
@@ -91,7 +100,7 @@ function hud() {
   if (espera && escrito.ola !== e.oleada) { escrito.ola = e.oleada; const a = anunciada = anuncio(p); $('ola').innerHTML = `<h3>PRÓXIMA OLEADA${a.estilo ? ` · <em>${a.estilo}</em>` : ''}</h3>` + a.mutaciones.map((m) => `<p class="n">${m.nombre}<small>${m.texto}</small></p>`).join('') + a.que.map(([tipo, texto, nuevo]) => `<p class="${nuevo && ENEMIGOS[tipo].pista ? 'n' : ''}">${texto}${nuevo && ENEMIGOS[tipo].pista ? `<small>¡Nuevo! ${ENEMIGOS[tipo].pista}</small>` : ''}</p>`).join('') + (a.por ? `<small>${a.por}</small>` : ''); } ver('ola', espera);
   const r = p.regla, cielo = r.nombre && e.def.regla !== 'CALMA' ? `<span class="regla">${r.nombre}${r.tormenta && !espera ? ` · apagón en ${Math.max(0, Math.ceil(e.cielo))} s` : ''}</span>` : ''; const efectos = cielo + ['RAYO', 'BOTAS', 'FESTIN'].filter((k) => e[k.toLowerCase()] > 0).map((k) => `<span>${PODER[k]?.nombre || 'Festín'} · ${Math.ceil(e[k.toLowerCase()])} s</span>`).join(''); if (escrito.efectos !== efectos) { escrito.efectos = efectos; $('efectos').innerHTML = efectos; }
   for (const [id, tecla, nombre, queda, tope] of [['pulso', 'E', 'pulso', e.pulso, e.pulsoMax], ['meteoro', 'Q', NOMBRE_Q[e.equipo.q], e.meteoro, e.meteoroMax]]) { const carga = Math.ceil(queda * 10); if (escrito[id] === carga) continue; escrito[id] = carga; const b = $('b-' + id); b.style.setProperty('--k', 1 - queda / tope); b.classList.toggle('lista', !carga); $('v-' + id).innerHTML = carga ? String(Math.ceil(queda)) : TACTIL ? `<small>${nombre}</small>` : `${tecla}<small>${nombre}</small>`; } ver('b-meteoro', p.castillo.nivel > 0);
-  const el = e.eligiendo >= 0 ? p.pads[e.eligiendo] : null; ver('ramas', !!el); if (escrito.rama !== (el ? el.id : -1)) { escrito.rama = el ? el.id : -1; const caja = $('ramas'); caja.textContent = ''; if (el) ramasDe(el).forEach(([k, r], i) => { const b = document.createElement('button'); b.className = 'rama'; b.innerHTML = `<b>${TACTIL ? '' : `${i + 1} · `}${r.nombre}</b>${r.texto}${r.bueno ? `<u>Fuerte: ${r.bueno}</u><s>Floja: ${r.malo}</s>` : ''}`; alTocar(b, () => p.elegirRama(el.id, k)); caja.append(b); }); }
+  const el = e.eligiendo >= 0 ? p.pads[e.eligiendo] : null; ver('ramas', !!el); if (escrito.rama !== (el ? el.id : -1)) { escrito.rama = el ? el.id : -1; const caja = $('ramas'); caja.textContent = ''; document.body.classList.toggle('muchas', !!el && ramasDe(el).length > 3); if (el) ramasDe(el).forEach(([k, r], i) => { const b = document.createElement('button'); b.className = 'rama'; b.innerHTML = `<b>${TACTIL ? '' : `${i + 1} · `}${r.nombre}</b>${r.texto}${r.bueno ? `<u>Fuerte: ${r.bueno}</u><s>Floja: ${r.malo}</s>` : ''}`; alTocar(b, () => p.elegirRama(el.id, k)); caja.append(b); }); }
   elegirAviso(); ver('pista', !!aviso && !el); if (aviso) poner('pista', sinTeclas(aviso.texto)); if (medidas.fps) poner('fps', `${Math.round(medidas.fps)} FPS · calidad ${ESCALONES.length - escalon}/${ESCALONES.length}`);
 }
 /** Primero los pasos iniciales; luego, un consejo cada vez, que se va al cumplirse y tarda en repetirse. */
@@ -108,7 +117,7 @@ async function preparar(i, guardado = null) {
 }
 async function empezar(i, guardado = null) {
   if (cargando || !mundo) return; aPantallaCompleta(); sonido.despertar(); cargando = true; pausado = false; $('carga-texto').textContent = `${rotulo(TODOS[i])}: ${TODOS[i].nombre}`; pantallas(); await new Promise((r) => setTimeout(r, 30));
-  await preparar(i, guardado); if (i >= PRIMERO) { elegido = i; pestana = 'viaje'; } cam.dist = TODOS[i].zoom + 7; estado = ESTADO.PLAYING; cargando = false; pantallas(); if (hayCartas()) dibujarCartas(); sonido.dormir(false); sonido.musica('TALLER', 0.45); cartel(TODOS[i].nombre, guardado ? `Oleada ${partida.est.oleada + 1}` : partida.regla.nombre && TODOS[i].regla !== 'CALMA' ? partida.regla.texto : `${rotulo(TODOS[i])} · ${DIFICULTAD[partida.est.dificultad].nombre}`);
+  await preparar(i, guardado); if (i >= PRIMERO) { elegido = i; pestana = 'viaje'; } cam.dist = TODOS[i].zoom + 7; medidas.salta = 90; estado = ESTADO.PLAYING; cargando = false; pantallas(); if (hayCartas()) dibujarCartas(); sonido.dormir(false); sonido.musica('TALLER', 0.45); cartel(TODOS[i].nombre, guardado ? `Oleada ${partida.est.oleada + 1}` : partida.regla.nombre && TODOS[i].regla !== 'CALMA' ? partida.regla.texto : `${rotulo(TODOS[i])} · ${DIFICULTAD[partida.est.dificultad].nombre}`);
 }
 /** Sigue desde un punto guardado. `reintento`: ya se perdió desde ahí, así que como mucho dará dos estrellas. */
 const volverA = (g, reintento) => { return empezar(g.indice, reintento ? { ...g, est: { ...g.est, reintento: true } } : g); };
@@ -207,6 +216,7 @@ function pintar(dt) {
   dibujado = { copias: copias.length, piezas: vivas.piezas() }; rotular(camara);
 }
 function rotular({ vp }) {
+  afinarLetras(dpr);
   const c = c2, p = partida, en = (q) => aPantalla(vp, q, W, H), u = Math.min(1.5, Math.max(TACTIL ? 0.8 : 0.75, H / 950)); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H); if (estado === ESTADO.TITLE) return; c.textAlign = 'center'; c.textBaseline = 'middle';
   for (const q of p.pads) { // qué es cada círculo, cuánto falta y en qué nivel está
     const d = p.pide(q), viva = q.tipo === TIPO.BARRERA && q.nivel && q.estado !== DE_PAD.ROTO; if (viva && q.hp < q.maxHp) { const a = en([q.x, 1.9, q.z]); if (a) barraDe(c, a[0], a[1], 74 * u, 9 * u, q.hp / q.maxHp, q.hp < q.maxHp * 0.35 ? '#ff5a5f' : '#5cc8ff'); }
@@ -226,7 +236,7 @@ function rotular({ vp }) {
   }
 }
 function cuadro(ahora) {
-  requestAnimationFrame(cuadro); const real = antes ? ahora - antes : 16; antes = ahora; if (!partida || cargando || document.hidden || !document.hasFocus() && cuadros > 90 && !window.__prueba || (pausado && estado === ESTADO.PLAYING)) return; if (real < 1500) vigilar(real);
+  requestAnimationFrame(cuadro); if (mitad && ahora - antes < 30) return; const real = antes ? ahora - antes : 16; antes = ahora; if (!partida || cargando || document.hidden || !document.hasFocus() && cuadros > 90 && !window.__prueba || (pausado && estado === ESTADO.PLAYING)) return; if (real < 1500) vigilar(real);
   const dt = Math.min(real / 1000, DT_MAX), jugando = estado === ESTADO.PLAYING && !hayCartas(); t += dt;
   if (estado === ESTADO.PLAYING) { const ritmo = memoria.ritmo(), veces = Math.ceil(dt * ritmo / PASO_MAX), m = { ...mando(), ritmo }; for (let i = 0; jugando && i < veces && (partida.est.fase === FASE.ESPERA || partida.est.fase === FASE.OLEADA); i++) partida.avanzar(dt * ritmo / veces, m); if (acabo > 0) partida.jugador.anda *= 0.9; for (const a of partida.avisos.splice(0)) OIR[a.tipo]?.(a); hud(); if (acabo > 0 && (acabo -= dt) <= 0) { acabo = 0; terminar(partida.est.fase === FASE.GANADO); } }
   fx.avanzar(dt); pintar(dt);
@@ -237,4 +247,4 @@ function cuadro(ahora) {
   lienzo.addEventListener('webglcontextlost', (e) => { e.preventDefault(); location.reload(); }); estado = ESTADO.TITLE; pantallas(); requestAnimationFrame(cuadro);
 })();
 // Para las pruebas automáticas y para curiosear desde la consola.
-window.juego = { get mundo() { return mundo; }, empezar, pausar, pintar, ver: () => ({ estado, pausado, fps: medidas.fps, escala, escalon, dibujado, lienzo: [lienzo.width, lienzo.height], est: partida && { ...partida.est, def: undefined }, jugador: partida?.jugador, trabajadores: partida?.trabajadores.length, enemigos: partida?.enemigos.length }), get partida() { return partida; }, get camara() { return ultimaCamara; } };
+window.juego = { get mundo() { return mundo; }, empezar, pausar, pintar, ver: () => ({ estado, pausado, fps: medidas.fps, escala, escalon, mitad, dibujado, lienzo: [lienzo.width, lienzo.height], est: partida && { ...partida.est, def: undefined }, jugador: partida?.jugador, trabajadores: partida?.trabajadores.length, enemigos: partida?.enemigos.length }), get partida() { return partida; }, get camara() { return ultimaCamara; } };

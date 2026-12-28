@@ -28,6 +28,14 @@ export function crearEfectos() {
 /** Del mundo a la pantalla: [x, y, profundidad] en píxeles, o null si queda detrás. */
 export const aPantalla = (vp, p, W, H) => { const c = m4.aplicar(vp, [p[0], p[1], p[2], 1]); return c[3] > 0 ? [(c[0] / c[3] * 0.5 + 0.5) * W, (0.5 - c[1] / c[3] * 0.5) * H, c[3]] : null; };
 const FUENTE = '"Baloo 2","Segoe UI Rounded","Nunito","Trebuchet MS","Segoe UI",system-ui,sans-serif';
-export function letrero(c, texto, x, y, tam, color, borde = '#1b1238', peso = 900) { c.font = `${peso} ${tam}px ${FUENTE}`; c.lineJoin = 'round'; c.lineWidth = Math.max(3, tam * 0.24); c.strokeStyle = borde; c.strokeText(texto, x, y); c.fillStyle = color; c.fillText(texto, x, y); }
+const LETRAS = new Map(), LETRAS_MAX = 260, SALTO = 4; let finura = 1; // rótulos ya dibujados: trazar letras con borde en cada cuadro era lo más caro en un móvil
+export const afinarLetras = (dpr) => { if (dpr !== finura) { finura = dpr; LETRAS.clear(); } };
+function estampa(texto, tam, color, borde, peso) {
+  const clave = `${tam}|${peso}|${color}|${borde}|${texto}`; let e = LETRAS.get(clave); if (e) { LETRAS.delete(clave); LETRAS.set(clave, e); return e; } // la recién usada, al final
+  const l = document.createElement('canvas'), c = l.getContext('2d'), fuente = `${peso} ${tam}px ${FUENTE}`, grueso = Math.max(3, tam * 0.24); c.font = fuente; const ancho = c.measureText(texto).width, aire = grueso + 2, w = ancho + aire * 2, h = tam * 1.4 + aire * 2;
+  l.width = Math.ceil(w * finura); l.height = Math.ceil(h * finura); c.setTransform(finura, 0, 0, finura, 0, 0); c.font = fuente; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = grueso; c.strokeStyle = borde; c.strokeText(texto, aire, h / 2); c.fillStyle = color; c.fillText(texto, aire, h / 2);
+  e = { l, w: l.width / finura, h: l.height / finura, ancho, aire }; LETRAS.set(clave, e); if (LETRAS.size > LETRAS_MAX) LETRAS.delete(LETRAS.keys().next().value); return e;
+}
+export function letrero(c, texto, x, y, tam, color, borde = '#1b1238', peso = 900) { if (!texto || !(tam > 0)) return; const T = Math.ceil(tam / SALTO) * SALTO, e = estampa(texto, T, color, borde, peso), k = tam / T; c.drawImage(e.l, x - (c.textAlign === 'center' ? e.ancho / 2 + e.aire : e.aire) * k, y - e.h / 2 * k, e.w * k, e.h * k); }
 export function barraDe(c, x, y, ancho, alto, k, color) { c.fillStyle = 'rgba(18,14,44,.86)'; c.beginPath(); c.roundRect(x - ancho / 2 - 2, y - 2, ancho + 4, alto + 4, alto / 2 + 2); c.fill(); if (k > 0.01) { c.fillStyle = color; c.beginPath(); c.roundRect(x - ancho / 2, y, Math.max(alto, ancho * k), alto, alto / 2); c.fill(); } }
 export function icono(c, que, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = que === MONEDA.ORO ? '#c98208' : '#c2410f'; c.fill(); c.beginPath(); c.arc(x, y - r * 0.08, r * 0.84, 0, 7); c.fillStyle = que === MONEDA.ORO ? '#ffc93c' : '#ff8a4c'; c.fill(); if (que === MONEDA.ORO) { c.fillStyle = '#fff3b8'; c.beginPath(); c.arc(x - r * 0.22, y - r * 0.32, r * 0.24, 0, 7); c.fill(); } else { c.fillStyle = '#57c84d'; c.beginPath(); c.ellipse(x + r * 0.28, y - r * 0.95, r * 0.42, r * 0.22, -0.6, 0, 7); c.fill(); } }
