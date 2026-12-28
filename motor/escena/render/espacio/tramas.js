@@ -5,7 +5,7 @@ import { programa, uniformes, dibujarPantalla, VS_PANTALLA } from '../../../comu
 export const TRAMA = Object.freeze({ LISA: 0, CASCO: 1, ESCAMA: 2, ROCA: 3, SOLAR: 4, LAMINA: 5, MEMBRANA: 6, VENTANA: 7, GEMA: 8, TELA: 9, GRANO: 10, PANTALLA: 11, PINTURA: 12 });
 // Las que no son textura se calculan en el sombreador (VENTANA, GEMA y PANTALLA). `capaDe` en GLSL: en qué lugar de la pila está cada una.
 export const GLSL_CAPA = 'float capaDe(int trama){ return float(trama > 11 ? 8 : trama > 8 ? trama - 3 : trama - 1); }';
-const CAPAS = 9, LADO = Object.freeze({ alta: 1024, media: 512, baja: 256 });
+const CAPAS = 9, LADO = Object.freeze({ alta: 1024, media: 512, ligera: 512, baja: 256 });
 // Qué trama lleva cada material de los modelos, por su nombre. Lo que no está aquí es liso.
 const DE_MATERIAL = Object.freeze({
   nacar: TRAMA.CASCO, gris: TRAMA.CASCO, oscuro: TRAMA.CASCO, casco: TRAMA.CASCO, casco_oscuro: TRAMA.CASCO, cobre: TRAMA.CASCO, rejilla: TRAMA.CASCO, ambar: TRAMA.CASCO, aviso: TRAMA.CASCO, tierra: TRAMA.ROCA,
@@ -100,7 +100,7 @@ export function crearTramas(gl, calidad = 'alta') {
   const lado = LADO[calidad] || LADO.media, p = programa(gl, VS_PANTALLA, FS_TRAMAS, 'tramas'), t = gl.createTexture(), marco = gl.createFramebuffer(), vacio = gl.createVertexArray(); let capa = 0;
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.floor(Math.log2(lado)) + 1, gl.RGBA8, lado, lado, CAPAS);
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v);
-  const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D_ARRAY, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an && calidad !== 'ligera') gl.texParameterf(gl.TEXTURE_2D_ARRAY, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
   return {
     textura: t, listo: () => capa >= CAPAS, bytes: Math.round(lado * lado * 4 * CAPAS * 4 / 3), trozos: CAPAS,

@@ -1,6 +1,6 @@
 // El escenario entero: junta cielo, asteroide, modelos, piezas sencillas, Chispa y destellos en un marco de luz y lo revela.
 // Es el render de la colonia a pie de Chispagame (suelo/index.js) sin su pueblo: aquí manda la lista de cosas que le pasa el juego.
-import { precalentar } from '../motor/comun/gl.js';
+import { aligerar, precalentar } from '../motor/comun/gl.js';
 import { m4 } from '../motor/comun/mat.js';
 import { crearAzar, ponerAzar } from '../motor/escena/render/espacio/glsl.js';
 import { crearTramas, fuentesTramas } from '../motor/escena/render/espacio/tramas.js';
@@ -16,10 +16,10 @@ import { crearCuerpos, fuentesCuerpos } from '../motor/escena/render/suelo/cuerp
 const PELDANO_MS = 12, ADELANTE = 0.9, LIBRE = 0.9; // Chispa es una imagen plana: se pinta algo por delante para que el suelo no le corte los pies
 
 export async function crearMundo(gl, modelos, nombres, { calidad = 'alta', otras = [], alAvanzar = () => {} } = {}) {
-  const fuentes = [...fuentesCielo(), ...fuentesTexturas(), ...fuentesCampo(), ...fuentesCuerpos(), ...fuentesTramas(), ...fuentesFuegos(), ...fuentesLuz(), ...otras];
+  aligerar(calidad === 'ligera'); const fuentes = [...fuentesCielo(), ...fuentesTexturas(), ...fuentesCampo(), ...fuentesCuerpos(), ...fuentesTramas(), ...fuentesFuegos(), ...fuentesLuz(), ...otras];
   await precalentar(gl, fuentes, { alAvanzar: (k) => alAvanzar(k * 0.4) });
   const azar = crearAzar(gl), cielo = crearCielo(gl), texturas = crearTexturas(gl, calidad), campo = crearCampo(gl, calidad), cuerpos = crearCuerpos(gl, calidad), fuegos = crearFuegos(gl, 'baja'), luz = crearLuz(gl), tramas = crearTramas(gl, calidad);
-  const poner = () => ponerAzar(gl, azar), posLuces = new Float32Array(LUCES_MAX * 4), colLuces = new Float32Array(LUCES_MAX * 3), pisadas = new Float32Array(PISADAS_MAX * 4), ajustes = { muestras: calidad === 'alta' ? 4 : 2, densidad: 1, sombra: true, brillo: true, chispa: true, campo: true, cuerpos: true, cielo: true };
+  const poner = () => ponerAzar(gl, azar), posLuces = new Float32Array(LUCES_MAX * 4), colLuces = new Float32Array(LUCES_MAX * 3), pisadas = new Float32Array(PISADAS_MAX * 4), ajustes = { muestras: calidad === 'alta' ? 4 : calidad === 'ligera' ? 0 : 2, densidad: 1, sombra: true, brillo: true, chispa: true, campo: true, cuerpos: true, cielo: true };
   const cruda = gl.createSampler(); for (const [k, v] of [[gl.TEXTURE_COMPARE_MODE, gl.NONE], [gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.samplerParameteri(cruda, k, v);
   modelos.pedir(nombres);
   const quedan = () => nombres.filter((n) => !cuerpos.mallas.tiene(n) && !modelos.estado().fallos.includes(n)).length;

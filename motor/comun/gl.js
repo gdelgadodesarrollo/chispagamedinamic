@@ -39,7 +39,13 @@ function sacarTibio(gl, vs, fs) {
   gl.deleteProgram(p); return null; // no enlazó: se hace como siempre, que sabe decir por qué
 }
 
+let LIGERO = false;
+/** Con gráficas flojas, los programas se compilan con LIGERO definido: menos lecturas por píxel. Hay que decirlo antes de compilar ninguno. */
+export const aligerar = (si) => { LIGERO = !!si; };
+const conAjustes = (fuente) => (LIGERO ? fuente.replace('#version 300 es', '#version 300 es\n#define LIGERO') : fuente);
+
 export function programa(gl, vs, fs, nombre = 'programa') {
+  vs = conAjustes(vs); fs = conAjustes(fs);
   let p = sacarTibio(gl, vs, fs);
   if (!p) {
     p = gl.createProgram();
@@ -69,7 +75,7 @@ export async function precalentar(gl, fuentes, { cadaMs = 30, topeMs = 30000, al
   const guardar = (p, clave) => { enCurso.delete(p); hechos.push([p, clave]); if (!sitio.has(clave)) sitio.set(clave, []); sitio.get(clave).push(p); };
   while (!gl.isContextLost()) {
     while (cola.length && enCurso.size < aLaVez) {
-      const par = cola.shift(), p = gl.createProgram();
+      const par = cola.shift().map(conAjustes), p = gl.createProgram();
       par.forEach((fuente, i) => { const s = gl.createShader(i ? gl.FRAGMENT_SHADER : gl.VERTEX_SHADER); gl.shaderSource(s, fuente); gl.compileShader(s); gl.attachShader(p, s); gl.deleteShader(s); });
       gl.linkProgram(p); enCurso.set(p, claveDe(...par));
     }

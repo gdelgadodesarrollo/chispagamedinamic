@@ -199,3 +199,18 @@ Con 95 partidas el margen ronda ±10 puntos: el «antes» es peor sin duda; entr
 **Qué cambia:** el camino nuevo desemboca en uno de los de siempre, antes de alguna de sus barreras; entre los trazados que caben se elige el que más torres ve. La tierra se agrieta durante la oleada 3, pero no se abre hasta el descanso (si se apuesta, hasta el siguiente). Va por él uno de cada cuatro, nunca gigantes ni jefes. El dibujo sigue la misma curva por la que andan.
 
 Cuelga de `camino: 1` en las condiciones: las partidas ya grabadas conservan el camino de antes y se repiten igual.
+
+## Gráficos ligeros para gráficas integradas (28-12-2026)
+
+Pedido tras probarlo en un i7 de tercera generación sin gráfica dedicada. Medido con Chrome dibujando **por software** (`SIN_GRAFICA`, sin tarjeta), nivel 1 con la base llena y una oleada. Sirve para comparar modos entre sí; **no dice los FPS del i7**, que no se han podido medir aquí.
+
+| Lo que se dibuja en una pantalla 1080p | Altos | Ligeros |
+|---|---|---|
+| Al arrancar | 1920×1080 ×4: 4668 ms | 1368×770: 1235 ms |
+| Recorte medio | 1190×670: 1477 ms | 1216×684: 1008 ms |
+| Recorte máximo medido | 960×540: 980 ms | 912×513: 618 ms |
+
+- Qué se recorta: sombra de 1536 con cuatro lecturas en vez de nueve, una lectura por capa de suelo, reflejos solo en lo pulido, luces lejanas fuera, 34.000 matas de hierba en vez de 130.000, texturas de 512 y bordes suavizados al final en lugar de varias muestras por punto. Los letreros siguen a resolución completa.
+- Si ni así llega a 60, baja escalones y acaba en 30 FPS fijos.
+- Se elige solo por el nombre de la gráfica ([graficos.js](../juego/graficos.js)); si una desconocida no llega, se apunta y la próxima vez arranca en ligeros. A mano: Opciones → Gráficos.
+- Repetir: `node herramientas/medir-ligera.mjs ligera index.html 1080` y lo mismo con `alta`.

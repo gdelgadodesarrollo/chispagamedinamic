@@ -18,8 +18,13 @@ uniform vec4 uLuces[${LUCES_MAX}]; uniform vec3 uColorLuz[${LUCES_MAX}]; uniform
 float alSol(vec3 p, vec3 n){
   if (uConSombra < 0.5) return 1.0;
   float roza = 1.0 - min(abs(dot(n, SOL)) * 2.2, 1.0); vec3 q = (uVPSombra * vec4(p + n * (0.026 + 0.034 * roza), 1.0)).xyz * 0.5 + 0.5; if (any(greaterThan(abs(q - 0.5), vec3(0.498)))) return 1.0;
+#ifdef LIGERO
+  vec2 d = vec2(0.62, 0.38) * uPixSombra * 1.5; float z = q.z - 0.0012; // cuatro lecturas en vez de nueve, giradas para que el borde no salga a escalones
+  return 0.25 * (textureLod(uSombra, vec3(q.xy + d, z), 0.0) + textureLod(uSombra, vec3(q.xy - d, z), 0.0) + textureLod(uSombra, vec3(q.xy + vec2(-d.y, d.x), z), 0.0) + textureLod(uSombra, vec3(q.xy + vec2(d.y, -d.x), z), 0.0)) * smoothstep(0.0, 0.20, abs(dot(n, SOL)));
+#else
   float s = 0.0; for (int i = 0; i < 9; i++) s += textureLod(uSombra, vec3(q.xy + (vec2(float(i % 3), float(i / 3)) - 1.0) * uPixSombra * 1.35, q.z - 0.0008), 0.0);
   return s / 9.0 * smoothstep(0.0, 0.20, abs(dot(n, SOL)));
+#endif
 }
 vec3 delCielo(vec3 n, float nivel){ return textureLod(uCielo, n, nivel).rgb * uTonoCielo; }
 vec3 verdeDe(vec3 c){ return mix(c, uVerde.rgb * dot(c, vec3(0.30, 0.59, 0.11)), uVerde.a); }
@@ -37,9 +42,16 @@ vec3 iluminar(vec3 p, vec3 n, vec3 v, vec3 color, float metal, float rug, float 
   if (nl > 0.0) c += C_SOL * nl * (f0 + (1.0 - f0) * pow(1.0 - max(dot(h, v), 0.0), 5.0)) * min(a2 / (d * d * 4.0 * (nl * (1.0 - k) + k) * (nv * (1.0 - k) + k)), 9.0);
   for (int i = 0; i < ${LUCES_MAX}; i++) {
     if (i >= uNLuces) break;
-    vec3 l = uLuces[i].xyz - p; float d2 = dot(l, l); l /= sqrt(d2); float nd = max(dot(n, l) * 0.8 + 0.2, 0.0) * mix(0.5, 1.0, ao), bn = pow(max(dot(n, normalize(l + v)), 0.0), mix(90.0, 6.0, rug));
+    vec3 l = uLuces[i].xyz - p; float d2 = dot(l, l);
+#ifdef LIGERO
+    if (d2 > 30.0) continue; // tan lejos ya casi no alumbra
+#endif
+    l /= sqrt(d2); float nd = max(dot(n, l) * 0.8 + 0.2, 0.0) * mix(0.5, 1.0, ao), bn = pow(max(dot(n, normalize(l + v)), 0.0), mix(90.0, 6.0, rug));
     c += (mate * nd + f0 * bn * nd * (1.0 - rug) * 3.0) * uColorLuz[i] * uLuces[i].w / (0.12 + d2 * 1.6);
   }
+#ifdef LIGERO
+  if (rug > 0.66) return c + delCielo(n, 6.0) * f0 * ao * ao; // lo mate no refleja nada que se distinga
+#endif
   vec3 r = reflect(-v, n); return c + cieloDe(r, rug) * (f0 + (max(vec3(1.0 - rug), f0) - f0) * pow(1.0 - nv, 5.0)) * ao * ao;
 }
 // Bajo el agua: se apaga primero el rojo, y las olas dibujan mallas de luz.

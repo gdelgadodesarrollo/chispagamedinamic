@@ -12,7 +12,7 @@ import { NIVEL_MAR } from './terreno.js';
 import { GLSL_VIENTO } from './campo.js';
 import { DE_PERSONA, GLSL_PERSONA, MATERIAL_DE_PERSONA } from './persona.js';
 
-const SOMBRA = Object.freeze({ alta: 4096, media: 3072, movil: 1536, baja: 1024 }), FILAS = 320, DESDE_CAPAS = 8, HOJA = 20, TELA = 21, CHORRO = 22;
+const SOMBRA = Object.freeze({ alta: 4096, media: 3072, ligera: 1536, movil: 1536, baja: 1024 }), FILAS = 320, DESDE_CAPAS = 8, HOJA = 20, TELA = 21, CHORRO = 22;
 // Qué superficie lleva cada material de la colonia. Lo que no está aquí usa la de la órbita (planchas, roca, lámina…).
 const DE_MATERIAL = Object.freeze({
   madera: DESDE_CAPAS + CAPA.MADERA, madera_clara: DESDE_CAPAS + CAPA.MADERA, pintura: DESDE_CAPAS + CAPA.MADERA, teja: DESDE_CAPAS + CAPA.TEJA, teja_cobre: DESDE_CAPAS + CAPA.TEJA, revoque: DESDE_CAPAS + CAPA.REVOQUE, ocre: DESDE_CAPAS + CAPA.REVOQUE, coral: DESDE_CAPAS + CAPA.REVOQUE, muro: DESDE_CAPAS + CAPA.REVOQUE, hormigon: DESDE_CAPAS + CAPA.REVOQUE,
@@ -45,6 +45,9 @@ vec3 dondeCae(vec2 p){
 ${GLSL_PERSONA}
 void main(){
   vec3 v = uOjo - vP; float lejos = length(v); v /= lejos; float ve = cuantoSeVe(lejos, vVer); if (ve < 0.02) discard;
+#ifdef LIGERO
+  if (ve < calado(gl_FragCoord.xy)) discard; // sin muestras que repartan la transparencia, se reparte entre píxeles
+#endif
   vec3 hebra = vec3(0.0); float seda = 0.0, carne = 0.0, pelusa = 0.0;
   vec3 n = normalize(vN), color = vColor.rgb; if (dot(n, v) < 0.0 && !gl_FrontFacing) n = -n;
   float ao = uHorneado > 0.5 ? vUv.x : mix(0.55, 1.0, smoothstep(0.0, 0.40, vP.y)), suyo = uHorneado > 0.5 ? fract(vUv.y) : 0.5, metal = vMat.x, rug = max(vMat.y, 0.06), luz = vColor.a, pasa = 0.0, espuma = 0.0; int trama = int(vMat.w + 0.5); vec3 emite = color * luz;
@@ -82,7 +85,12 @@ void main(){
     emite += vec3(1.5, 0.27, 0.03) * smoothstep(limite + 0.02, limite + 0.05, m) * (1.0 - smoothstep(limite + 0.05, limite + 0.09, m)) * smoothstep(0.52, 0.80, fino) * (0.7 + 0.3 * sin(uT * 3.0 + vObjeto.z * 5.0 + vObjeto.y * 3.0) * uViva);
   }
   float sol = alSol(vP, normalize(vN)); vec3 c = iluminar(vP, n, v, color, metal, rug, ao, sol);
-  if (trama >= ${DE_PERSONA.PELO}) c += luzDePersona(n, v, hebra, color, ao, sol, alSol(vP + n * 0.05, SOL), seda, carne, pelusa);
+#ifdef LIGERO
+  float detras = sol;
+#else
+  float detras = trama >= ${DE_PERSONA.PELO} ? alSol(vP + n * 0.05, SOL) : 0.0;
+#endif
+  if (trama >= ${DE_PERSONA.PELO}) c += luzDePersona(n, v, hebra, color, ao, sol, detras, seda, carne, pelusa);
   if (pasa > 0.0) c += color * C_SOL * sol * pasa * (0.42 * max(-dot(n, SOL), 0.0) + 0.75 * pow(max(dot(-v, SOL), 0.0), 3.0)) * vec3(1.05, 1.0, 0.55);
   if (vP.y < NIVEL_AGUA) c = bajoAgua(c, vP, NIVEL_AGUA, 0.0);
   o = vec4(conBruma(c + emite, -v, lejos), ve);
@@ -105,6 +113,9 @@ ${GLSL_DIA}
 ${GLSL_CALADO}
 void main(){
   vec3 v = uOjo - vP; float lejos = length(v); v /= lejos; float ve = cuantoSeVe(lejos, 0.0); if (ve < 0.02) discard;
+#ifdef LIGERO
+  if (ve < calado(gl_FragCoord.xy)) discard;
+#endif
   vec3 n = normalize(vN), c = iluminar(vP, n, v, vColor * 1.18, 0.0, mix(0.92, 0.24, vLuz.y), mix(0.55, 1.0, smoothstep(0.0, 0.40, vP.y)), alSol(vP, n)) + vColor * vLuz.x * 2.6; o = vec4(conBruma(c, -v, lejos), ve);
 }`;
 const MODELOS = Object.freeze({ fragmento: FS_CUERPO, fsSombra: FS_HUECO, mueve: MUEVE });

@@ -1,4 +1,5 @@
 // Prueba sin gráficos lo nuevo de la 2.0: ofertas, estrella, fusiones, sucesos, doble o nada y jefes. Uso: node herramientas/probar-reglas.mjs
+import { calidadDe } from '../juego/graficos.js';
 import { crearPartida } from '../juego/nucleo.js'; import { TODOS, PRIMERO } from '../juego/viaje.js'; import { TIPO } from '../juego/niveles.js'; import { ESTRELLA } from '../juego/estrella.js'; import { RECETAS } from '../juego/fusiones.js'; import { JEFE } from '../juego/jefes.js'; import { VIVO } from '../juego/terreno-vivo.js';
 import { OFERTAS, RESPUESTAS, SUCESOS, escenarioValido, estiloDe, pronosticar, tendencia } from '../juego/escenarios.js';
 const fallos = [], exige = (si, que) => { if (!si) { console.log('  MAL  ', que); fallos.push(que); } else console.log('  bien ', que); }, BASE = { v: 1, modo: 'VIAJE', oferta: ['PACTO', 'GUARDIA'], elegida: null, amenaza: 'MAREA', ambiente: 'CALMA', flanco: 0, llegada: 'GOTEO', final: null, jefe: null, combina: null, sucesos: {}, respuesta: null };
@@ -79,6 +80,12 @@ for (const k of ['JEFE', 'COLECCIONISTA', 'ESPEJO', 'DEVORAMUNDOS', 'RELOJERO', 
   if (k === 'COLMENA') { hasta('NIDOS'); const n = p.enemigos.filter((m) => m.tipo === 'NIDO').length; exige(n > 0 && n <= 3, 'pone nidos'); pasa(p, 12); }
   for (const m of p.enemigos) if (m.tipo === k) { m.estado = 'MUERE'; m.muerto = 1; } p.dar(); exige(!pasa(p, 0.1, () => p.pads.some((q) => q.robada > 0)), 'al caer no deja torres robadas'); for (let i = 0; i < 4000 && p.est.fase === 'OLEADA'; i++) { for (const m of p.enemigos) if (m.estado !== 'MUERE') { m.estado = 'MUERE'; m.muerto = 1; } p.dar(); } exige(p.est.fase === 'GANADO', 'y se gana');
 }
+
+// ------------------------------------------------------------------ qué gráficos tocan según el aparato
+{ const c = (grafica, q = {}) => calidadDe({ grafica, ...q }), A = (s) => `ANGLE (${s} Direct3D11 vs_5_0 ps_5_0)`;
+  for (const g of [A('Intel, Intel(R) HD Graphics 4000 (0x00000166)'), A('Intel, Intel(R) HD Graphics Family'), 'Intel(R) HD Graphics, or similar', A('Intel, Intel(R) UHD Graphics 620'), A('Intel, Intel(R) Iris(R) Plus Graphics'), 'Google SwiftShader', A('Microsoft, Microsoft Basic Render Driver'), A('AMD, AMD Radeon(TM) R5 Graphics')]) exige(c(g) === 'ligera', `ligeros con ${g}`);
+  for (const g of [A('NVIDIA, NVIDIA GeForce RTX 3060 Ti'), A('Intel, Intel(R) Arc(TM) A750 Graphics'), A('Intel, Intel(R) Iris(R) Xe Graphics'), A('AMD, AMD Radeon RX 6600'), A('NVIDIA, NVIDIA GeForce GTX 1650'), '']) exige(c(g) === 'alta', `altos con ${g || 'una sin nombre'}`);
+  exige(c('X', { floja: 'X' }) === 'ligera' && c('Y', { floja: 'X' }) === 'alta', 'recuerda la que no llegó, no otra'); exige(c('Intel HD 4000', { elige: 'ALTOS' }) === 'alta' && c('RTX', { elige: 'LIGEROS' }) === 'ligera' && c('Mali', { tactil: true }) === 'movil' && c('', { pide: '?ligera' }) === 'ligera', 'manda lo elegido'); }
 
 // ------------------------------------------------------------------ lo que aprende el enemigo
 { const r = (estilo) => ({ estilo: { abreMinas: 0, sobra: 0, hielo: 0, encasa: 0, torres: 0, ...estilo } }); exige(tendencia([r({ hielo: 1 })]) === null, 'con una sola partida no se adapta'); for (const [k, e] of [['SABOTEADORES', { abreMinas: 0.9 }], ['TERMICA', { hielo: 0.9 }], ['INCURSION', { encasa: 0.9 }], ['INTERFERENCIA', { torres: 0.9 }], ['LADRONES', { sobra: 500 }]]) exige(tendencia([r(e), r(e)]) === k, `dos partidas iguales traen ${RESPUESTAS[k].nombre.toLowerCase()}`); exige(tendencia([r({ hielo: 1 }), r({ hielo: 1 }), r({}), r({}), r({}), r({})]) === null, 'y se olvida al cambiar de estilo'); const p = nueva(9, { respuesta: 'TERMICA' }); exige(Object.keys(estiloDe(p)).length === 5, 'el estilo se mide'); }

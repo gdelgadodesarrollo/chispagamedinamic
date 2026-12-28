@@ -41,9 +41,18 @@ uniform sampler2D uTex, uBrillo, uRayos; uniform vec4 uSentir; // x prisa, y gol
 uniform float uExposicion, uFuerza, uAspecto, uApaga, uT, uNegro; uniform vec4 uSolP; // xy en la pantalla, z cuánto se ve, w sin destellos
 ${GLSL_PELICULA}
 float azar(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float pesa(vec2 uv){ float l = dot(texture(uTex, uv).rgb, vec3(0.30, 0.59, 0.11)); return l / (1.0 + l); }
 vec3 mancha(vec2 c, float r, vec3 tinte){ vec2 d = (vUv - c) * vec2(uAspecto, 1.0); float l = length(d) / r; return tinte * exp(-l * l * 2.2); }
 void main(){
   vec2 fuera = vUv - 0.5; float lejos = dot(fuera, fuera); vec3 c = texture(uTex, vUv).rgb;
+#ifdef LIGERO
+  { // bordes suaves sin muestras: donde cambia mucho la luz, se mezcla a lo largo del borde
+    vec2 px = 1.0 / vec2(textureSize(uTex, 0)); const vec3 L = vec3(0.30, 0.59, 0.11); float a = pesa(vUv + px * vec2(-1.0, -1.0)), b = pesa(vUv + px * vec2(1.0, -1.0)), e = pesa(vUv + px * vec2(-1.0, 1.0)), g = pesa(vUv + px), m = dot(c, L); m /= 1.0 + m;
+    float alto = max(m, max(max(a, b), max(e, g))), bajo = min(m, min(min(a, b), min(e, g)));
+    if (alto - bajo > max(0.045, alto * 0.13)) { vec2 d = vec2(-((a + b) - (e + g)), (a + e) - (b + g)); d = clamp(d / (min(abs(d.x), abs(d.y)) + max((a + b + e + g) * 0.03125, 0.008)), -6.0, 6.0) * px;
+      vec3 x = 0.5 * (min(texture(uTex, vUv - d * 0.1667).rgb, 8.0) + min(texture(uTex, vUv + d * 0.1667).rgb, 8.0)), y = x * 0.5 + 0.25 * (min(texture(uTex, vUv - d * 0.5).rgb, 8.0) + min(texture(uTex, vUv + d * 0.5).rgb, 8.0)); float w = dot(y, L); w /= 1.0 + w; c = w < bajo || w > alto ? x : y; }
+  }
+#endif
   if (uSentir.x > 0.01) { // con el impulso, los bordes se estiran hacia fuera y el centro sigue nítido
     vec2 paso = fuera * lejos * uSentir.x * 0.030; vec3 s = c; for (int i = 1; i < 7; i++) s += texture(uTex, vUv - paso * (float(i) + azar(gl_FragCoord.xy) - 0.5)).rgb * mix(vec3(0.75, 1.0, 1.25), vec3(1.25, 1.0, 0.75), float(i - 1) / 5.0); c = mix(c, s / 7.0, smoothstep(0.03, 0.16, lejos));
   }

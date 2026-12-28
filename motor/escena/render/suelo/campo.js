@@ -5,7 +5,7 @@ import { GLSL_DIA, GLSL_DIA_VERTICE, UNIDAD } from './luz-dia.js';
 import { GLSL_CAPAS } from './texturas.js';
 import { brotarHierba, GLSL_CAMINOS, GLSL_TERRENO, mallaTerreno, MEDIO_MAPA, uniformesMapa } from './terreno.js';
 
-const HIERBA = Object.freeze({ alta: 130000, media: 60000, movil: 42000, baja: 0 }), VERTICES_BRIZNA = 7, POR_BRIZNA = 8, MAPA_LADO = 1024, VER_BRIZNAS = 46;
+const HIERBA = Object.freeze({ alta: 130000, media: 60000, movil: 42000, ligera: 34000, baja: 0 }), VERTICES_BRIZNA = 7, POR_BRIZNA = 8, MAPA_LADO = 1024, VER_BRIZNAS = 46;
 export const PISADAS_MAX = 12;
 const f = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 
@@ -34,14 +34,17 @@ ${GLSL_DIA}
 ${GLSL_TERRENO}
 ${GLSL_CAPAS}
 float azar(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-vec2 gX, gY;
+vec2 gX, gY; float gLado;
 // Dos lecturas giradas y mezcladas a manchas: la repetición de la textura no se nota.
 vec4 suelta(float n, float e, float m){
+#ifdef LIGERO
+  return textureLod(uCapas, vec3(vP.xz * e, n), max(0.0, log2(gLado * e))); // una lectura; el nivel se calcula una sola vez por píxel
+#endif
   vec2 uv = vP.xz * e; const mat2 G = mat2(0.80, 0.60, -0.60, 0.80); vec4 a = textureGrad(uCapas, vec3(uv, n), gX * e, gY * e), b = textureGrad(uCapas, vec3(G * uv * 0.79 + 0.37, n), G * gX * e * 0.79, G * gY * e * 0.79);
   b.yz = (transpose(G) * (b.yz * 2.0 - 1.0)) * 0.5 + 0.5; return mix(a, b, smoothstep(0.36, 0.64, m));
 }
 void main(){
-  vec3 v = uOjo - vP; float lejos = length(v); v /= lejos; vec2 p = vP.xz; gX = dFdx(p); gY = dFdy(p);
+  vec3 v = uOjo - vP; float lejos = length(v); v /= lejos; vec2 p = vP.xz; gX = dFdx(p); gY = dFdy(p); gLado = max(1e-4, sqrt(length(gX) * length(gY)) * 512.0 * 0.9);
   if (vP.y < -0.02) { // la roca del asteroide: la textura rodea el borde y baja por él
     float a = atan(p.x, p.y); vec2 uv = vec2(a * 9.0, vP.y * 0.62), dx = vec2(length(gX) * 0.45, dFdx(vP.y) * 0.62), dy = vec2(length(gY) * 0.45, dFdy(vP.y) * 0.62); vec4 t = textureGrad(uCapas, vec3(uv, TIERRA), dx, dy), g = textureGrad(uCapas, vec3(uv * 0.31 + 0.4, LOSA), dx * 0.31, dy * 0.31);
     float hondo = smoothstep(0.0, -7.0, vP.y); vec3 c = mix(vec3(0.205, 0.200, 0.290), vec3(0.115, 0.095, 0.205), hondo) * (0.35 + 1.1 * t.r) * (0.55 + 0.9 * g.r), n = normalize(normalize(vN) + vec3(cos(a), 0.0, -sin(a)) * (t.y - 0.5) * 0.9 + vec3(0.0, t.z - 0.5, 0.0) * 0.9);
@@ -49,7 +52,7 @@ void main(){
     o = vec4(iluminar(vP, n, v, c, 0.0, 0.88, 0.35 + 0.65 * t.a, alSol(vP, normalize(vN))) + vec3(0.10, 0.75, 0.95) * veta * 0.35, 1.0); return;
   }
   vec4 m = textureLod(uMapa, p / (2.0 * MEDIO_MAPA) + 0.5, 0.0); float camino = m.r, verde = m.b, mancha = m.a, r = distance(p, uPlaza.xy); vec3 color, emite = vec3(0.0); vec2 rel; float alto, rug = 0.93;
-  vec4 th = suelta(HIERBA, 0.62, mancha), ta = suelta(ARENA, 0.44, mancha), tt = suelta(TIERRA, 0.52, mancha), tl = suelta(LOSA, 0.33, 0.0);
+  vec4 th = suelta(HIERBA, 0.62, mancha), ta = suelta(ARENA, 0.44, mancha), tt = suelta(TIERRA, 0.52, mancha), tl = r < uPlaza.z + 0.03 ? suelta(LOSA, 0.33, 0.0) : vec4(0.5);
   vec3 cHierba = mix(vec3(0.070, 0.165, 0.040), vec3(0.150, 0.255, 0.060), smoothstep(0.25, 0.75, mancha)) * (0.45 + 1.25 * th.r), cArena = mix(vec3(0.60, 0.430, 0.255), vec3(0.74, 0.570, 0.360), mancha) * (ta.r * 1.9), cTierra = vec3(0.275, 0.175, 0.100) * (0.35 + 1.45 * tt.r);
   cHierba = verdeDe(cHierba); float ka = smoothstep(0.62, 0.38, verde + (ta.a - 0.42) * 0.55); color = mix(cHierba, cTierra * 1.15, ka); rel = mix(th.yz * 2.0 - 1.0, tt.yz * 2.0 - 1.0, ka); alto = mix(th.a, 0.4 + 0.6 * tt.a, ka);
   float kt = smoothstep(0.24, 0.06, camino + (tt.a - 0.35) * 0.26 + (mancha - 0.5) * 0.12); color = mix(color, cTierra, kt); rel = mix(rel, tt.yz * 2.0 - 1.0, kt); alto = mix(alto, tt.a, kt);
