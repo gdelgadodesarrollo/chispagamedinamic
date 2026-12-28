@@ -1,6 +1,10 @@
 // Lo que un perfil tiene en su cuenta: estrellas, objetos y movimientos de cristales. Repetir cualquiera de estas órdenes no suma nada.
 import { json, mete } from './base.js';
 export const cuentas = {
+  /** El código privado nuevo sustituye al anterior. */
+  async recuperable(c, P, actor, huella) { await c.q('UPDATE recuperacion SET deleted_at = now(), updated_at = now() WHERE proyecto_id = $1 AND actor_id = $2 AND deleted_at IS NULL', [P, actor]); return mete(c, P, actor, 'recuperacion', { actor_id: actor, huella }); },
+  /** El actor de ese nombre, solo si el código es el suyo. */
+  recuperar: async (c, P, normal, huella) => (await c.q('SELECT p.actor_id FROM recuperacion r JOIN perfil p ON p.proyecto_id = r.proyecto_id AND p.actor_id = r.actor_id AND p.deleted_at IS NULL WHERE r.proyecto_id = $1 AND p.alias_normal = $2 AND r.huella = $3 AND r.deleted_at IS NULL', [P, normal, huella]))[0]?.actor_id || null,
   catalogo: (c, P, autor, objetos) => c.q("INSERT INTO objeto (proyecto_id, created_by, codigo, clase, precio) SELECT $1, $2, o->>'codigo', o->>'clase', (o->>'precio')::int FROM jsonb_array_elements($3::jsonb) o ON CONFLICT (proyecto_id, codigo) DO UPDATE SET precio = EXCLUDED.precio, clase = EXCLUDED.clase, updated_at = now() WHERE objeto.precio <> EXCLUDED.precio OR objeto.clase <> EXCLUDED.clase", [P, autor, json(objetos)]),
   /** Bloquea el perfil mientras se une: dos aparatos a la vez van uno detrás de otro. */
   bloquear: (c, P, perfil) => c.q('SELECT id FROM perfil WHERE proyecto_id = $1 AND id = $2 FOR UPDATE', [P, perfil]),

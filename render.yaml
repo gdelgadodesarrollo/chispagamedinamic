@@ -1,0 +1,25 @@
+# Servicio de Refugio Estelar en Render (plan gratis). La base va aparte, en Neon. Pasos en docs/RANKING-EN-LINEA.md
+services:
+  - type: web
+    name: refugio-estelar
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: npm ci --prefix servicio --omit=dev
+    startCommand: node servicio/iniciar.js
+    healthCheckPath: /api/v1/salud
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATABASE_URL # la dirección de Neon: se pega en el panel, nunca aquí
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: ALLOWED_ORIGINS
+        value: https://gdelgadodesarrollo.github.io
+      - key: DETRAS_DE_PROXY
+        value: "1"
+      - key: SALAS # las partidas en directo piden más máquina de la que da el plan gratis
+        value: "0"
+      - key: VERIFICAR_MS
+        value: "120000"
