@@ -66,3 +66,5 @@ export const TALLER = Object.freeze({
   BOLSA: { tipo: 'talisman', nombre: 'Bolsa llena', texto: 'Talismán: empiezas con 90 de oro más', precio: 50 }, ALAS: { tipo: 'talisman', nombre: 'Botas aladas', texto: 'Talismán: Chispa corre un 15 % más', precio: 70 }, BARAJA: { tipo: 'talisman', nombre: 'Baraja trucada', texto: 'Talismán: eliges entre 4 cartas en vez de 3', precio: 100 },
 });
 export const CRISTALES = Object.freeze({ gana: 20, pico: 20, estrella: 8, repite: 5, oleada: 2, tope: 40 });
+/** Cristales de una partida acabada. `antes`: las estrellas que ya tenía ahí; `ganado`: si ya había superado el nivel. */
+export const premio = ({ nivel, gana, estrellas, olas, reintento = false, antes = 0, ganado = false }) => (gana ? (ganado ? 0 : CRISTALES.gana + (TODOS[nivel].pico ? CRISTALES.pico : 0)) + Math.max(0, estrellas - antes) * CRISTALES.estrella || CRISTALES.repite : reintento ? CRISTALES.oleada : Math.min(CRISTALES.tope, olas * CRISTALES.oleada));

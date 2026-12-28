@@ -17,6 +17,6 @@ export function cargarConfig(entorno = process.env, dir = carpetaDatos(entorno))
   const e = r.data; if (e.DATABASE_URL && !e.SESSION_SECRET) throw new Error('Configuración no válida: con DATABASE_URL hace falta SESSION_SECRET'); return { url: e.DATABASE_URL || null, secreto: e.SESSION_SECRET || secretoLocal(dir), origenes: e.ALLOWED_ORIGINS, puerto: e.PUERTO, proxy: e.DETRAS_DE_PROXY, dir };
 }
 /** Límites y plazos, todos aquí. */
-export const LIMITES = Object.freeze({ cuerpo: 3e6, mensaje: 4096, porMinuto: 120, altasPorHora: 40, ordenesPorSegundo: 60, sesionDias: 180, rescateDias: 7, rescatesActivos: 20, ramasPorRescate: 200, pagina: 20, amigos: 100, pasos: 60 * 60 * 40, verificar: 40000, retoHoras: 6, holgura: 5 });
+export const LIMITES = Object.freeze({ cuerpo: 3e6, mensaje: 4096, porMinuto: 120, altasPorHora: 40, ordenesPorSegundo: 60, sesionDias: 180, rescateDias: 7, rescatesActivos: 20, ramasPorRescate: 200, pagina: 20, amigos: 100, pasos: 60 * 60 * 40, verificar: 40000, retoHoras: 6, holgura: 5, /** Minutos que vale el código para entrar desde otro aparato. */ enlaceMin: 10 });
 export const SALA = Object.freeze({ tic: 50, ritmo: 1.2, carta: 20, pausa: 90, ausencia: 25, capturaCada: 15, huellaCada: 10, vacia: 30 * 60, codigo: 6, /** Presión de la campaña a dos (1 = la de uno solo), medida con equilibrio-duo.mjs. */ presion: 2.5 });
 export const PROYECTO = 'refugio-estelar';

@@ -28,11 +28,13 @@ export const CATEGORIAS = Object.freeze({
   DUO: { nombre: 'Dúo perfecto', texto: 'Los mejores puntos entre dos', modo: MODO.DUO, entra: () => true, orden: antes((m) => -m.puntos.total, (m) => m.pasos), valor: (m) => `${m.puntos.total} puntos` },
   RESCATE: { nombre: 'Rescate', texto: 'Darle la vuelta a una derrota', modo: 'RESCATE', entra: (m) => m.gana, orden: antes((m) => m.pasos, (m) => -m.peor), valor: (m) => `Refugio al ${Math.round(m.peor * 100)} %` },
 });
+/** Las condiciones exactas de un resultado, para comparar solo iguales. Un rescate se compara con los de su misma derrota y su mismo punto de entrada. */
+export const varianteDe = (r) => (r.origen != null ? `R|${r.origen}|${r.desde}` : r.escenario && r.semilla != null ? `V|${JSON.stringify([r.nivel, r.dificultad, r.marca?.modo, r.semilla, r.escenario.elegida, r.escenario])}` : null);
 /** ¿Puede esta marca estar en la tabla? */
 export const cabe = (cat, m) => { const C = CATEGORIAS[cat]; return !m.libre && m.reglas === REGLAMENTO && m.puntos?.version === PUNTOS.version && (C.modo ? m.modo === C.modo : ![MODO.DUO, 'RESCATE'].includes(m.modo)) && C.entra(m); };
 /** La tabla de una categoría: la mejor de cada perfil, con puesto compartido si empatan del todo. `L`: [{ id, perfil, nivel, dificultad, marca }]. */
-export function clasificar(L, cat, { nivel = null, dificultad = null, modo = null, perfil = null, sinAyudas = false, todas = false } = {}) {
-  const C = CATEGORIAS[cat], vale = L.filter((r) => r.marca && cabe(cat, r.marca) && (nivel == null || r.nivel === nivel) && (!dificultad || r.dificultad === dificultad) && (!modo || C.modo || r.marca.modo === modo) && (!perfil || r.perfil === perfil) && (!sinAyudas || !r.marca.ayudas.length)).sort((a, b) => C.orden(a.marca, b.marca) || (a.id < b.id ? -1 : 1));
+export function clasificar(L, cat, { nivel = null, dificultad = null, modo = null, perfil = null, sinAyudas = false, todas = false, variante = null, origen = null } = {}) {
+  const C = CATEGORIAS[cat], vale = L.filter((r) => r.marca && cabe(cat, r.marca) && (nivel == null || r.nivel === nivel) && (!dificultad || r.dificultad === dificultad) && (!modo || C.modo || r.marca.modo === modo) && (!perfil || r.perfil === perfil) && (!sinAyudas || !r.marca.ayudas.length) && (!variante || varianteDe(r) === variante) && (origen == null || r.origen === origen)).sort((a, b) => C.orden(a.marca, b.marca) || (a.id < b.id ? -1 : 1));
   const vistos = new Set(), sale = []; for (const r of vale) { if (!todas && vistos.has(r.perfil)) continue; vistos.add(r.perfil); const u = sale[sale.length - 1]; sale.push({ ...r, puesto: u && !C.orden(u.marca, r.marca) ? u.puesto : sale.length + 1 }); } return sale;
 }
 /** Qué récords propios bate esta marca frente a las anteriores: [{ cat, antes }]. */

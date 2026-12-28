@@ -1,7 +1,7 @@
 // Partidas que se juegan en casa y se comprueban aquí: marcas libres y reto diario. El resultado sale de repetir las órdenes; lo que diga el jugador no cuenta.
 import { createHash, createHmac } from 'node:crypto';
 import { PRIMERO, TODOS } from '../../juego/viaje.js'; import { RITMOS } from '../../juego/niveles.js'; import { escenarioValido, MODO, pronosticar } from '../../juego/escenarios.js'; import { SOLO_EN_CASA, DE_SISTEMA } from '../../juego/ordenes.js'; import { REGLAMENTO } from '../../juego/repeticion.js';
-import { LIMITES } from '../config.js'; import { conflicto, noExiste, prohibido, regla } from '../errores.js'; import { juego, marcaDe } from '../repositorios/juego.js'; import { retos } from '../repositorios/retos.js'; import { rescates } from '../repositorios/rescates.js';
+import { AVANCE } from '../../juego/avance.js'; import { PUNTOS } from '../../juego/salon.js'; import { LIMITES } from '../config.js'; import { conflicto, noExiste, prohibido, regla } from '../errores.js'; import { juego, marcaDe } from '../repositorios/juego.js'; import { retos } from '../repositorios/retos.js'; import { rescates } from '../repositorios/rescates.js';
 export const EQUIPO_BASE = Object.freeze({ q: 'METEORO', talisman: null, ramas: [] }), MODO_RETO = 'RETO';
 export const huellaEscenario = (d) => createHash('sha256').update(JSON.stringify([d.indice, d.reglas, d.semilla, d.modo, d.dificultad, d.condiciones])).digest('hex');
 export const hoy = (t = Date.now()) => new Date(t).toISOString().slice(0, 10);
@@ -21,14 +21,26 @@ export function crearPartidas({ bd, P, sistema, cfg, verificador, reloj = Date.n
     /** Reserva el intento. El oficial es uno por reto y perfil: pedirlo otra vez devuelve el mismo. */
     async inscribir(yo, { oferta, clase }) {
       const r = await delDia(); if (r.reglas !== REGLAMENTO) throw regla('El reto de hoy es de otra versión del juego.'); if (!r.condiciones.escenario.oferta.includes(oferta)) throw regla('Esa oferta no está en el reto de hoy.');
-      return bd.tx(async (c) => { const s = await retos.inscribir(c, P, yo.actor_id, r.id, yo.id), o = await retos.oficial(c, P, r.id, yo.id); if (clase === 'OFICIAL' && o) return { partida: o.partida_id, clase, oferta: o.oferta, nueva: false }; if (clase === 'PRACTICA' && !o) throw regla('Juega antes tu intento oficial: practicar con las mismas condiciones sería ventaja.');
+      return bd.tx(async (c) => { const s = await retos.inscribir(c, P, yo.actor_id, r.id, yo.id), o = await retos.oficial(c, P, r.id, yo.id); if (clase === 'OFICIAL' && o) return { partida: o.partida_id, clase, oferta: o.oferta, nueva: false }; if (clase === 'PRACTICA' && (!o || o.estado === 'JUGANDO')) throw regla('Acaba antes tu intento oficial: practicar con las mismas condiciones sería ventaja.');
         const e = await escenario(c, sistema, { indice: r.nivel - 1, reglas: r.reglas, semilla: r.semilla, modo: MODO_RETO, dificultad: r.dificultad, condiciones: { ...r.condiciones, escenario: { ...r.condiciones.escenario, elegida: oferta } } }), p = await juego.partida(c, P, yo.actor_id, e, [[{ perfil: yo.id, personaje: 'CHISPA' }]]); await retos.intento(c, P, yo.actor_id, s, p.id, clase, oferta); return { partida: p.id, clase, oferta, nueva: true }; });
     },
+    /** Por dónde va el intento oficial: con esto cualquier aparato lo continúa justo ahí. */
+    async sigue(yo, id) { const { p, e } = await enCurso(bd, yo, id); return { pasos: e.duro || 0, huella: e.duro ? Number(e.huella) : null, filas: await juego.filas(bd, P, e.id), estado: p.estado }; },
+    /** Confirma un trozo más del intento oficial. Lo confirmado ya no cambia: recargar, cambiar de aparato o empezar otra vez no lo borra. */
+    async avanzar(yo, id, { desde, filas, pasos, huella }) {
+      return bd.tx(async (c) => {
+        const { p, e } = await enCurso(c, yo, id, true); if (p.estado !== 'JUGANDO') throw conflicto('Ese intento ya está cerrado.'); const van = e.duro || 0, guardadas = await juego.filasDesde(c, P, e.id, desde); sigueBien({ van, guardadas, filas, desde, pasos }); const tarde = pasos / 40 / Math.max(...RITMOS) > (reloj() - new Date(p.created_at).getTime()) / 1000 + LIMITES.holgura; if (tarde) throw regla('No ha pasado tiempo suficiente para jugar tanto.');
+        await juego.ordenes(c, P, yo.actor_id, e.id, filas.slice(guardadas.length)); await juego.cerrarEquipo(c, P, e.id, pasos, huella); return { pasos, ordenes: desde + filas.length };
+      });
+    },
+    /** Deja el intento sin marca. Desde ahí ya se puede practicar. */
+    async renunciar(yo, id) { await bd.tx(async (c) => { const { p, e } = await enCurso(c, yo, id, true); if (p.estado === 'JUGANDO') await juego.cerrar(c, P, id, 'ANULADA', e.duro || 0, null); }); },
     async cerrar(yo, id, { filas, pasos, huella }) {
       const i = await retos.deEsta(bd, P, id, yo.id); if (!i) throw noExiste('Esa partida'); const p = await juego.leer(bd, P, id); if (p.estado !== 'JUGANDO') { if (Number(p.huella) === huella) return { partida: id, clase: i.clase, marca: await yaHecha(id, yo), nueva: false }; throw conflicto('Ese intento ya está cerrado.'); }
       if (reloj() > new Date(i.fin_utc).getTime() + LIMITES.retoHoras * 36e5) throw regla('El plazo de este reto ya pasó.'); if (filas.some((f) => ['DIFICULTAD', 'SIN_FIN', ...DE_SISTEMA].includes(f[3]))) throw regla('En el reto no se pueden cambiar las condiciones.');
       const minimo = pasos / 40 / Math.max(...RITMOS); if (minimo > (reloj() - new Date(p.created_at).getTime()) / 1000 + LIMITES.holgura) throw regla('No ha pasado tiempo suficiente para jugar esa partida.');
-      const r = { v: 1, reglas: p.reglas, indice: p.nivel - 1, semilla: p.semilla, dificultad: p.dificultad, crea: p.condiciones, filas, pasos, huella }, q = await verificador.comprobar('PARTIDA', r), [e] = await juego.equipos(bd, P, id); const nueva = await bd.tx((c) => guardar(c, yo.actor_id, id, e.id, r, i.clase, q.marca)); return { partida: id, clase: i.clase, marca: await yaHecha(id, yo), nueva };
+      const [e] = await juego.equipos(bd, P, id), encaja = async (c) => { if (i.clase !== 'OFICIAL') return; const { e: a } = await enCurso(c, yo, id, c !== bd); sigueBien({ van: a.duro || 0, guardadas: await juego.filas(c, P, e.id), filas, desde: 0, pasos }); }; await encaja(bd); // antes de gastar tiempo en repetirla
+      const r = { v: 1, reglas: p.reglas, indice: p.nivel - 1, semilla: p.semilla, dificultad: p.dificultad, crea: p.condiciones, filas, pasos, huella }, q = await verificador.comprobar('PARTIDA', r); const nueva = await bd.tx(async (c) => { await encaja(c); return guardar(c, yo.actor_id, id, e.id, r, i.clase, q.marca); }); return { partida: id, clase: i.clase, marca: await yaHecha(id, yo), nueva };
     },
     /** Una partida de casa: se comprueba y entra en las tablas. Mandarla dos veces no la duplica. */
     async publicar(yo, r) {
@@ -42,10 +54,17 @@ export function crearPartidas({ bd, P, sistema, cfg, verificador, reloj = Date.n
       const p = await juego.leer(bd, P, id); if (!p) throw noExiste('Esa partida'); const L = await juego.equipos(bd, P, id); await puede(yo, p, L); if (p.estado !== 'ACABADA') throw regla('Esa partida aún no ha acabado.'); const una = async (e, q) => ({ puesto: e.puesto, v: 1, reglas: q.reglas, indice: q.nivel - 1, semilla: q.semilla, dificultad: q.dificultad, crea: q.condiciones, filas: await juego.filas(bd, P, e.id), pasos: e.duro, huella: Number(e.huella) }), m = await rescates.deRama(bd, P, id); if (!m) return { repeticiones: await Promise.all(L.map((e) => una(e, p))) };
       const o = await juego.leer(bd, P, m.original), [eo] = await juego.equipos(bd, P, m.original), { puesto: _, ...original } = await una(eo, o); return { repeticiones: [{ puesto: 0, v: 1, reglas: p.reglas, original, desde: m.desde, filas: await juego.filas(bd, P, L[0].id), pasos: L[0].duro, huella: Number(L[0].huella) }] };
     },
-    async tabla(yo, f) { const r = await juego.tabla(bd, P, yo.id, f, LIMITES.pagina); return { filas: r.filas.map((q) => ({ puesto: Number(q.puesto), partida: q.partida, quienes: q.quienes, mia: q.mia, nivel: q.nivel, dificultad: q.dificultad, marca: marcaDe(q) })), mia: r.mia, pagina: f.pagina, hay: r.hay }; },
-    async versus(yo) { return { filas: (await juego.versus(bd, P, yo.id)).map((q) => ({ puesto: q.puesto, quien: { alias: q.alias, avatar: q.avatar }, ganadas: q.ganadas, jugadas: q.jugadas, mia: q.mia })) }; },
-    progreso: async (yo) => ({ propio: await juego.progreso(bd, P, yo.id) }),
+    async tabla(yo, f) { const r = await juego.tabla(bd, P, yo.id, { ...f, reglas: REGLAMENTO, puntos: PUNTOS.version }, LIMITES.pagina); return { filas: r.filas.map((q) => ({ puesto: Number(q.puesto), partida: q.partida, quienes: q.quienes, mia: q.mia, nivel: q.nivel, dificultad: q.dificultad, modo: q.modo, variante: q.variante, oferta: q.oferta, ayudas: q.ayudas, origen: q.origen, desde: q.desde, marca: marcaDe(q) })), mia: r.mia, pagina: f.pagina, hay: r.hay }; },
+    async versus(yo, f) { const r = await juego.versus(bd, P, yo.id, f, LIMITES.pagina); return { filas: r.filas.map((q) => ({ puesto: Number(q.puesto), quien: { alias: q.alias, avatar: q.avatar }, ganadas: q.ganadas, jugadas: q.jugadas, diferencia: q.diferencia, mia: q.mia })), mia: r.mia, pagina: f.pagina, hay: r.hay }; },
   };
+  /** El intento oficial de este perfil, con su equipo. `cerrojo`: nadie más lo toca hasta acabar. */
+  async function enCurso(c, yo, id, cerrojo = false) { const i = await retos.deEsta(c, P, id, yo.id); if (!i || i.clase !== 'OFICIAL') throw noExiste('Ese intento'); const p = await juego.leer(c, P, id, { cerrar: cerrojo }), [e] = await juego.equipos(c, P, id); return { p, e }; }
+  /** Lo nuevo tiene que continuar lo confirmado: mismas órdenes, ninguna anterior a ese paso, y sin un hueco largo sin confirmar. */
+  function sigueBien({ van, guardadas, filas, desde, pasos }) {
+    const otra = () => conflicto('Ese intento siguió por otro camino. Vuelve a abrirlo para continuar donde estaba.'); if (pasos < van || filas.length < guardadas.length) throw otra(); if (guardadas.some((f, k) => JSON.stringify(f) !== JSON.stringify(filas[k]))) throw otra();
+    let n = desde, paso = 0; for (const [k, f] of filas.entries()) { if (f[1] !== ++n || f[0] < paso || f[0] > pasos) throw regla('Las órdenes no van seguidas.'); if (k >= guardadas.length && f[0] < van) throw otra(); paso = f[0]; if (['DIFICULTAD', 'SIN_FIN', ...DE_SISTEMA].includes(f[3])) throw regla('En el reto no se pueden cambiar las condiciones.'); }
+    if (pasos - van > AVANCE.salto) throw conflicto('Falta confirmar un trozo de ese intento. Vuelve a abrirlo para continuar donde estaba.');
+  }
   /** Ve una partida quien la jugó; y las que están en las tablas, quien pueda ver a sus jugadores. */
   async function puede(yo, p, L) { const Q = L.flatMap((e) => e.quienes); if (Q.some((q) => q.perfil === yo.id)) return; const [m] = await bd.q('SELECT bool_and(f.visible = \'TODOS\' OR (f.visible = \'AMIGOS\' AND EXISTS (SELECT 1 FROM amistad a WHERE a.proyecto_id = $1 AND a.perfil_id = $2 AND a.amigo_id = f.id))) AS si FROM perfil f WHERE f.proyecto_id = $1 AND f.id = ANY($3::uuid[])', [P, yo.id, Q.map((q) => q.perfil)]), a = await rescates.deRama(bd, P, p.id), autor = a ? (await juego.equipos(bd, P, a.original))[0].quienes[0].perfil : null; if (autor === yo.id) return; if (!m.si || !L.some((e) => e.elegible) || a) throw prohibido('Esa partida es privada.'); }
 }

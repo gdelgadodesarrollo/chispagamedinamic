@@ -1,5 +1,6 @@
 // SaveSystem: perfiles, estrellas, récords, historial y la partida en curso. Lo de antes (localStorage) se trae una vez y no se toca.
-import { CRISTALES, PRIMERO, TALLER, TODOS } from './viaje.js';
+import { CRISTALES, premio, PRIMERO, TALLER, TODOS } from './viaje.js';
+import { CATALOGO, FARO, precioDe } from './tesoro.js';
 import { APARATO, HEREDADO, nuevoId } from './almacen.js';
 const PROGRESO = 'refugio-progreso', PARTIDA = 'refugio-partida', HISTORIAL = 'refugio-historial', RESPALDO = 'refugio-respaldo-v1', PUNTOS_MAX = 5, HISTORIAL_MAX = 200, REPETICIONES_MAX = 12;
 export const AVATARES = Object.freeze({ CHISPA: '#ff8a4c', ESTRELLA: '#ffd23f', LUNA: '#b48cff', HOJA: '#58d68d', OLA: '#5cc8ff', BRASA: '#ff5a5f' });
@@ -14,10 +15,13 @@ export function migrar(almacen, viejo = { progreso: leer(PROGRESO), partida: lee
 }
 export function crearMemoria(almacen) {
   migrar(almacen); let yo = HEREDADO, progreso, partida; const ajustes = { activo: HEREDADO, ...almacen.leer(APARATO, 'AJUSTES') };
+  /** Los cristales salen de sus movimientos, cada uno con su clave: así unir dos aparatos no cuenta nada dos veces. `herencia`: lo que se tenía antes de llevar esta cuenta. */
+  const gastado = () => progreso.compras.reduce((a, k) => a + precioDe(k), 0), cuadrar = () => { progreso.cristales = Math.max(0, progreso.herencia + progreso.movs.reduce((a, m) => a + m.n, 0) - gastado()); };
+  const abonar = (clave, n) => { if (n <= 0 || progreso.movs.some((m) => m.k === clave)) return false; progreso.movs.push({ k: clave, n }); cuadrar(); apuntarProgreso(); return true; };
   /** Deja también una copia que entiende la versión anterior del juego, por si se vuelve a ella. */
   const apuntarProgreso = () => { almacen.guardar(yo, 'PROGRESO', 'actual', progreso); if (yo === HEREDADO) escribir(PROGRESO, progreso); }, apuntarPartida = () => (partida ? almacen.guardar(yo, 'PARTIDA', 'actual', partida) : almacen.borrar(yo, 'PARTIDA')), ajustar = (q) => almacen.guardar(APARATO, 'AJUSTES', 'actual', Object.assign(ajustes, q));
-  function entrar(id) { yo = almacen.leer(id, 'PERFIL') ? id : HEREDADO; progreso = { ...DE_FABRICA, ...almacen.leer(yo, 'PROGRESO') }; partida = almacen.leer(yo, 'PARTIDA'); progreso.talisman ||= progreso.compras.find((k) => TALLER[k]?.tipo === 'talisman') || null; if (ajustes.activo !== yo) ajustar({ activo: yo }); }
-  entrar(ajustes.activo); const tiene = (k) => TALLER[k].precio === 0 || progreso.compras.includes(k);
+  function entrar(id) { yo = almacen.leer(id, 'PERFIL') ? id : HEREDADO; progreso = { ...DE_FABRICA, ...almacen.leer(yo, 'PROGRESO') }; partida = almacen.leer(yo, 'PARTIDA'); progreso.talisman ||= progreso.compras.find((k) => TALLER[k]?.tipo === 'talisman') || null; if (!progreso.movs) { progreso.movs = []; progreso.herencia = (progreso.cristales || 0) + gastado(); } if (ajustes.activo !== yo) ajustar({ activo: yo }); }
+  entrar(ajustes.activo); const tiene = (k) => TALLER[k]?.precio === 0 || progreso.compras.includes(k), pisos = () => { let n = 0; while (progreso.compras.includes(FARO.clave(n + 1))) n++; return n; };
   const ganado = (nivel) => Object.entries(progreso.estrellas).some(([k, n]) => n && k.split('-')[0] === String(nivel));
   const clave = (nivel, dificultad) => `${nivel}-${dificultad}`;
   return {
@@ -26,11 +30,16 @@ export function crearMemoria(almacen) {
     cristales: () => progreso.cristales, tiene, puesto: (k) => progreso.q === k || progreso.talisman === k,
     /** Lo que lleva Chispa a la partida. */
     equipo: () => ({ q: progreso.q, talisman: progreso.talisman, ramas: progreso.compras.filter((k) => TALLER[k]?.tipo === 'rama') }),
-    comprar(k) { if (tiene(k) || progreso.cristales < TALLER[k].precio) return false; progreso.cristales -= TALLER[k].precio; progreso.compras.push(k); if (TALLER[k].tipo === 'q') progreso.q = k; if (TALLER[k].tipo === 'talisman') progreso.talisman = k; apuntarProgreso(); return true; },
+    comprar(k) { if (!CATALOGO[k] || tiene(k) || progreso.cristales < precioDe(k)) return false; progreso.compras.push(k); cuadrar(); if (TALLER[k]?.tipo === 'q') progreso.q = k; if (TALLER[k]?.tipo === 'talisman') progreso.talisman = k; apuntarProgreso(); return true; },
+    /** Cuántos pisos tiene el Faro. */ pisos, abonar,
+    /** Lo que este aparato sabe de este perfil, para unirlo con su cuenta. */
+    copiaCuenta: () => ({ estrellas: Object.entries(progreso.estrellas).filter(([, n]) => n > 0).map(([k, n]) => { const [i, d] = k.split('-'); return { nivel: +i + 1, dificultad: d, estrellas: n }; }), objetos: progreso.compras.filter((k) => CATALOGO[k]), movimientos: progreso.movs.filter((m) => m.k.startsWith('p:')).map((m) => ({ clave: m.k, cantidad: m.n })), herencia: progreso.herencia }),
+    /** Trae lo de la cuenta. Solo añade: nada de lo que hay aquí se pierde. `todo`: false para traer solo lo ganado en partidas a dos. */
+    unir({ propio, objetos, movimientos }, todo = true) { const mio = new Set(progreso.movs.map((m) => m.k)), antes = JSON.stringify([progreso.estrellas, progreso.compras, progreso.movs.length, progreso.herencia]); for (const m of movimientos) if (!mio.has(m.clave) && (m.motivo === 'DUO' || (todo && m.motivo === 'PARTIDA'))) progreso.movs.push({ k: m.clave, n: m.cantidad }); if (todo) { for (const q of propio) { const k = clave(q.nivel - 1, q.dificultad); progreso.estrellas[k] = Math.max(progreso.estrellas[k] || 0, q.estrellas); } for (const k of objetos) if (CATALOGO[k] && !progreso.compras.includes(k)) progreso.compras.push(k); progreso.herencia = Math.max(progreso.herencia, movimientos.find((m) => m.motivo === 'HERENCIA')?.cantidad || 0); } cuadrar(); apuntarProgreso(); return antes !== JSON.stringify([progreso.estrellas, progreso.compras, progreso.movs.length, progreso.herencia]); },
     /** Pone una habilidad o un talismán en lugar del que hubiera. */
     equipar(k) { if (!tiene(k) || TALLER[k].tipo === 'rama') return; progreso[TALLER[k].tipo] = k; apuntarProgreso(); },
     /** Cristales de una partida acabada. Hay que llamarla antes de ganar(). También se cobran al perder. */
-    cobrar({ nivel, d, gana, estrellas, olas, reintento }) { const nuevas = Math.max(0, estrellas - (progreso.estrellas[clave(nivel, d)] || 0)), n = gana ? (ganado(nivel) ? 0 : CRISTALES.gana + (TODOS[nivel].pico ? CRISTALES.pico : 0)) + nuevas * CRISTALES.estrella || CRISTALES.repite : reintento ? CRISTALES.oleada : Math.min(CRISTALES.tope, olas * CRISTALES.oleada); progreso.cristales += n; apuntarProgreso(); return n; },
+    cobrar({ nivel, d, gana, estrellas, olas, reintento, extra = 0 }) { const n = premio({ nivel, gana, estrellas, olas, reintento, antes: progreso.estrellas[clave(nivel, d)] || 0, ganado: ganado(nivel) }) + extra; abonar(`p:${nuevoId()}`, n); return n; },
     dificultad: () => progreso.dificultad, elegir(d) { progreso.dificultad = d; apuntarProgreso(); },
     ritmo: () => progreso.ritmo, ponerRitmo(r) { progreso.ritmo = r; apuntarProgreso(); },
     estrellas: (nivel, d) => progreso.estrellas[clave(nivel, d)] || 0, record: (d) => progreso.record[d] || 0,

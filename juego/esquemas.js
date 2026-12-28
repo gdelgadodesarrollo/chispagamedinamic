@@ -17,7 +17,7 @@ const FILA = { type: 'array', minItems: 4, maxItems: 7 }, FILAS = { type: 'array
 export const DOCUMENTOS = Object.freeze({
   PERFIL: obj({ alias: { type: 'string', minLength: 1, maxLength: 16 }, avatar: txt(20) }),
   AJUSTES: obj({ activo: txt(60) }, ['activo'], true),
-  PROGRESO: obj({ estrellas: { type: 'object', additionalProperties: ent(0, 3) }, record: { type: 'object', additionalProperties: ent() }, dificultad: DIF, ritmo: { type: 'number', minimum: 0.5, maximum: 3 }, cristales: ent(), compras: { type: 'array', items: txt(20), maxItems: 60 }, q: txt(20), talisman: { type: ['string', 'null'] } }, ['estrellas', 'record', 'dificultad', 'ritmo', 'cristales', 'compras', 'q'], true),
+  PROGRESO: obj({ estrellas: { type: 'object', additionalProperties: ent(0, 3) }, record: { type: 'object', additionalProperties: ent() }, dificultad: DIF, ritmo: { type: 'number', minimum: 0.5, maximum: 3 }, cristales: ent(), compras: { type: 'array', items: txt(20), maxItems: 200 }, q: txt(20), talisman: { type: ['string', 'null'] } }, ['estrellas', 'record', 'dificultad', 'ritmo', 'cristales', 'compras', 'q'], true),
   PARTIDA: obj({ v: ent(1, 2), perdida: si, puntos: { type: 'array', minItems: 1, maxItems: 8, items: PUNTO }, registro: FILAS }, ['v', 'perdida', 'puntos'], true),
   RESULTADO: obj({ dia: num, nivel: ent(1, 99), dificultad: DIF, gana: si, oleada: ent(0, 9999) }, ['dia', 'nivel', 'dificultad', 'gana', 'oleada'], true),
   REPETICION: obj({ v: ent(1, 1), reglas: txt(12), indice: ent(0, 99), semilla: ent(0, 4294967295), dificultad: DIF, crea: { type: 'object' }, filas: FILAS, pasos: ent(0, 4e6), huella: ent(0, 4294967295) }, ['v', 'reglas', 'indice', 'semilla', 'dificultad', 'crea', 'filas', 'pasos', 'huella'], true),
