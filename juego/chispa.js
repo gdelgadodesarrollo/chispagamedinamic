@@ -12,9 +12,9 @@ export const TALLA = 0.80, ALTO = 0.60; // cuánto mide en el mundo una unidad d
 const NADA = new Float32Array(16);
 export function crearChispa(gl) {
   const prog = programa(gl, ...FUENTES_CHISPA, 'chispa'), pelo = crearPelo(gl), vacio = gl.createVertexArray(), rig = R.crearRig(), arma = crearArmaChispa();
-  let ultima = null, golpe = 0;
+  let ultima = null, golpe = 0, traje = null;
   return {
-    rig, reir() { rig.risa = 0.9; }, disparar() { golpe = 1; }, saltar(k = 1) { R.golpeEstira(rig, -k, k * 2, -k); },
+    rig, /** Los colores del traje: { tela, borde, luz } o nada para el suyo. */ vestir(q) { traje = q?.tela ? q : null; }, reir() { rig.risa = 0.9; }, disparar() { golpe = 1; }, saltar(k = 1) { R.golpeEstira(rig, -k, k * 2, -k); },
     /** `s`: { x, z, y, rumbo, paso, anda, apunta: [x, y, z] | null, cara, alza }. Se llama una vez por cuadro, antes de dibujar. */
     animar(s, dt, t) {
       R.animarCara(rig, s.cara || 'feliz', dt, t, {}); R.animarOrejas(rig, s.cara || 'feliz', dt, [0, s.anda ? Math.sin(s.paso * 2) * 900 * s.anda : 0], {});
@@ -31,7 +31,7 @@ export function crearChispa(gl) {
       const escala = TALLA * cam.proy[5] * H * 0.5 / p[2], tam = Math.ceil(3.7 * escala), { a, t } = ultima, u = R.uniformesRig(rig, [p[0], p[1]], H, escala, tam, t, 1), { yaw, pitch, roll } = a.actitud;
       u.u.uCuerpoT = R.m3.t(R.m3.mul(m4.mat3(cam.vista), R.m3.mul(R.m3.y(yaw), R.m3.mul(R.m3.x(pitch), R.m3.z(roll)))));
       Object.assign(u.u, uniformesArma(a)); u.u.uManoD = rig.manoD.map((v, i) => v + (a.manoD[i] - v) * a.mano); u.u.uManoI = rig.manoI.map((v, i) => v + (a.manoI[i] - v) * a.apoya);
-      Object.assign(u.u, { uFrio: 0, uMarco: 1, uDia: 1, uSolV: [...sol, 0.9], uPelo: UNIDAD_PELO, uTraje: [0, 0, 0, 0], uDetalle: [0, 0, 0, 0], uLuzTraje: [0, 0, 0, 0], uReflA: NADA, uReflB: NADA });
+      Object.assign(u.u, { uFrio: 0, uMarco: 1, uDia: 1, uSolV: [...sol, 0.9], uPelo: UNIDAD_PELO, uTraje: traje ? [...traje.tela, 0.92] : [0, 0, 0, 0], uDetalle: traje ? [...traje.borde, 0.9] : [0, 0, 0, 0], uLuzTraje: traje ? [...traje.luz, 0.9] : [0, 0, 0, 0], uReflA: NADA, uReflB: NADA });
       gl.viewport(...u.vista); gl.useProgram(prog.p); ponerPelo(gl, pelo); uniformes(gl, prog, u.u); gl.bindVertexArray(vacio); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null);
     },
   };

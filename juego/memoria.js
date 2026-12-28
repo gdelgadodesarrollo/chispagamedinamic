@@ -42,6 +42,9 @@ export function crearMemoria(almacen) {
     resultados: () => almacen.lista('*', 'RESULTADO').map((q) => ({ ...q.datos, id: q.id, perfil: q.perfil_id })),
     almacen, ajustes, ajustar, quien: () => yo, perfiles: () => almacen.lista('*', 'PERFIL').map((q) => ({ id: q.perfil_id, ...q.datos })), perfil: () => almacen.leer(yo, 'PERFIL'), entrar,
     crearPerfil(alias, avatar) { const id = nuevoId(); alias = String(alias).trim().slice(0, 16); if (!alias || !AVATARES[avatar] || !almacen.guardar(id, 'PERFIL', 'actual', { alias, avatar })) return null; almacen.guardar(id, 'PROGRESO', 'actual', DE_FABRICA); entrar(id); return id; }, renombrar(alias, avatar) { alias = String(alias).trim().slice(0, 16); return !!alias && !!AVATARES[avatar] && almacen.guardar(yo, 'PERFIL', 'actual', { alias, avatar }); },
+    hogar: () => ({ vistos: {}, traje: 'CLASICO', mascota: null, limite: 0, ...almacen.leer(yo, 'HOGAR') }), guardarHogar: (h) => almacen.guardar(yo, 'HOGAR', 'actual', h),
+    /** Olvida cómo juega este perfil: el enemigo deja de adaptarse hasta que haya partidas nuevas. */
+    olvidarEstilo() { for (const q of almacen.lista(yo, 'RESULTADO')) if (q.datos.estilo) { const { estilo: _, ...r } = q.datos; almacen.guardar(yo, 'RESULTADO', q.id, r); } },
     repeticion: (id) => almacen.leer(yo, 'REPETICION', id) || almacen.lista('*', 'REPETICION').find((q) => q.id === id)?.datos || null, guardarRepeticion(id, r) { almacen.guardar(yo, 'REPETICION', id, r); const L = almacen.lista(yo, 'REPETICION').filter((q) => !q.datos.fija); for (const q of L.slice(0, Math.max(0, L.length - REPETICIONES_MAX))) almacen.borrar(yo, 'REPETICION', q.id); },
     sinFin(d, olas) { const mejora = olas > (progreso.record[d] || 0); if (mejora) { progreso.record[d] = olas; apuntarProgreso(); } return mejora; },
     /** Un punto al que volver, al acabar cada oleada. Aguanta un corte de luz: se sigue desde ahí. */

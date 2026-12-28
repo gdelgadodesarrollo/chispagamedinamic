@@ -1,0 +1,21 @@
+// Prueba en Chrome el hogar, los trajes, las mascotas, el museo, las opciones y los momentos especiales. Uso: node herramientas/probar-hogar.mjs
+import { abrir } from './navegador.mjs';
+const n = await abrir('index.html', { ancho: 1600, alto: 900 }), fallos = [], exige = (si, que) => { console.log(si ? '  bien ' : '  MAL  ', que); if (!si) fallos.push(que); };
+const clic = (s) => n.hacer(`document.querySelector(${JSON.stringify(s)}).click()`), foto = (q) => n.foto(`capturas/hogar-${q}.png`), titulo = async () => { await n.hasta('window.juego && juego.ver().estado === "TITLE" && !!juego.partida', 60000); await n.hacer('window.__prueba=true'); await n.dormir(400); };
+try {
+  await titulo(); await clic('[data-pestana=hogar]'); await n.dormir(300);
+  exige(await n.hacer('document.querySelectorAll("#o-trajes .pieza:not(:disabled)").length===1&&document.querySelectorAll("#o-mascotas .pieza:not(:disabled)").length===0'), 'sin victorias solo se tiene el traje de siempre');
+  exige(await n.hacer('[...document.querySelectorAll("#o-museo b")].every(b=>b.textContent==="???")'), 'el museo empieza sin descubrir'); await foto('1-vacio');
+  const E = {}; for (let i = 3; i < 12; i++) E[`${i}-NORMAL`] = 3; E['7-PESADILLA'] = 1; await n.sembrar({ 'refugio-progreso': { estrellas: E, record: { NORMAL: 22 }, dificultad: 'NORMAL', ritmo: 1.2 } }); await titulo(); await clic('[data-pestana=hogar]'); await n.dormir(300);
+  exige(await n.hacer('document.querySelectorAll("#o-monumentos i").length>=3'), 'los picos, la Pesadilla y el modo sin fin dan monumentos');
+  await clic('[data-pieza=BRASA]'); await clic('[data-pieza=c_miga]'); await n.dormir(300); exige(await n.hacer('juego.memoria.hogar().traje==="BRASA"&&juego.memoria.hogar().mascota==="c_miga"&&document.querySelectorAll("#p-hogar .puesta").length===2'), 'se ponen traje y mascota'); exige(await n.hacer('document.querySelector("[data-pieza=ORO]").disabled'), 'lo no ganado sigue cerrado'); await foto('2-lleno');
+  await n.hacer('juego.empezar(4,null,{semilla:5,dificultad:"NORMAL"})'); await n.hasta('juego.ver().estado==="PLAYING"', 20000); await n.dormir(1500);
+  const huella = await n.hacer('juego.partida.huella()+""'); exige(!/BRASA|c_miga|mascota/.test(await n.hacer('JSON.stringify(juego.partida.capturar())')) && huella.length > 0, 'traje y mascota no entran en la partida'); await foto('3-juego');
+  await clic('#b-pausa, [data-pausa]').catch(() => n.hacer('juego.pausar(true)')); await n.hacer('document.querySelector("[data-opciones]").click()'); await n.dormir(200); exige(await n.hacer('!document.getElementById("opciones").classList.contains("oculto")'), 'las opciones se abren'); await foto('4-opciones');
+  await n.hacer('{const e=document.getElementById("q-musica");e.value=20;e.oninput();for(const k of ["q-calma","q-adapta"]){const c=document.getElementById(k);c.checked=k==="q-calma";c.oninput()}}'); exige(await n.hacer('juego.memoria.ajustes.musica===0.2&&juego.memoria.ajustes.calma===true&&juego.memoria.ajustes.adapta===false'), 'volumen, calma y adaptación se guardan'); await clic('#q-olvida'); await clic('#b-opciones-fin');
+  await n.hacer('juego.pausar(false)'); await n.hacer('{const p=juego.partida;p.est.peor=0.08;p.est.oleada=3;p.est.fase="GANADO";p.avisos.push({tipo:"GANA_NIVEL"})}'); await n.hasta('juego.ver().estado==="LEVEL_CLEAR"', 15000).catch(() => {}); await n.dormir(600);
+  const H = await n.hacer('JSON.stringify(juego.memoria.hogar())'); exige(Object.keys(JSON.parse(H).vistos).length > 0, 'la partida entra en el museo'); exige(JSON.parse(H).limite === 1, 'ganar al límite queda apuntado'); await foto('5-fin');
+  await n.hacer('juego.memoria.almacen.terminar?.()'); await n.pedir('Page.reload'); await n.dormir(800); await titulo(); exige(await n.hacer('juego.memoria.hogar().traje==="BRASA"&&juego.memoria.ajustes.musica===0.2'), 'al volver sigue todo');
+  const malos = n.avisos.filter((x) => /EXCEPCI|error/i.test(x)); exige(!malos.length, 'sin errores en la consola'); if (malos.length) console.log(malos.slice(0, 5).join('\n'));
+} catch (e) { console.log('  MAL   ERROR', e.message, n.avisos.slice(0, 5).join('\n')); await foto('error'); fallos.push(e.message); } finally { await n.cerrar(); }
+console.log(fallos.length ? `\n${fallos.length} FALLOS` : '\nTodo correcto'); process.exit(fallos.length ? 1 : 0);

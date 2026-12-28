@@ -61,3 +61,17 @@ Las funciones trigonométricas son propias ([mates.js](../motor/comun/mates.js))
 - En Normal todas las ofertas quedan entre el 61 % y el 81 %, y todos los niveles entre el 28 % (nivel 3) y el 100 % (nivel 18).
 - **Sin resolver**: en Pesadilla, el piloto solo gana el 6 % de los encuentros con la Colmena y ninguno de los pocos con el Coleccionista en el nivel 5. Antes tampoco pasaba ese nivel en esa dificultad.
 - **Mapas alternativos (03.4)**: lo que cambia del mapa es la mina de la «Veta remota» y el camino que abre el terremoto. Los dos buscan un sitio que no pise caminos ni círculos; si el camino no cabe, sale el puente. No hay trazados completos nuevos por nivel.
+
+## F08, F09 y F14 · Salón, rescates y hogar (2026-12-28)
+
+| Qué | Con qué | Resultado |
+|---|---|---|
+| Puntos con desglose, siete categorías, empates, marcas que no cuentan y por qué, rama de rescate, archivo de reto dañado o de otra versión | `node herramientas/probar-salon.mjs` | 20 comprobaciones, todo correcto |
+| En Chrome: perder, ver el final, rescatarse con Iria, ver los dos finales, perfiles separados, historial tras recargar | `node herramientas/probar-rescate.mjs` | 15 comprobaciones, todo correcto |
+| En Chrome: hogar vacío y lleno, trajes, mascotas, museo, opciones, victoria por los pelos, todo sigue al volver | `node herramientas/probar-hogar.mjs` | 12 comprobaciones, todo correcto |
+| Todo lo demás | `node herramientas/todo.mjs` | De seis en seis falló `probar-viaje.mjs` por saturación del equipo; sola pasó sus 18. Se volvió a cuatro a la vez |
+
+- La pantalla escribía en el estado de la partida (el pulso de los círculos, las grietas) y una repetición podía salir distinta. Corregido: el dibujo ya no toca nada que se guarde.
+- Trajes y mascotas no entran en la partida: no dan ventaja ni cambian una repetición. Desde la cámara del juego el traje se nota en botas y cuello, y por el rastro de color al correr.
+- «Ver la jugada» empieza doce segundos antes de que cayera el último jefe; sin jefe, enseña los últimos 45.
+- El museo cuenta los enemigos por las oleadas jugadas, no uno a uno.

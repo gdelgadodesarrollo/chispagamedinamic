@@ -7,7 +7,7 @@ import { decorar } from './mapa.js';
 
 const { CUBO, CILINDRO, ESFERA, CONO } = MALLA, TAU = Math.PI * 2;
 /** Si Chispa está al lado: solo sirve para dibujar, así que no entra en las capturas. */
-export const JUNTO = Symbol('junto');
+export const JUNTO = Symbol('junto'), TRAJE = Symbol('traje'), FIESTA = Symbol('fiesta');
 export const COLOR = Object.freeze({ oro: [0.86, 0.36, 0.015], comida: [0.88, 0.19, 0.03], hoja: [0.16, 0.55, 0.12], disco: [0.055, 0.065, 0.17], piedra: [0.27, 0.30, 0.38], libre: [0.40, 0.50, 0.74], hecho: [0.88, 0.42, 0.03], mejora: [0.25, 0.85, 0.55] });
 /** Cada clase de edificio, de un color: el círculo dice qué es antes de leerlo. */
 export const DE_TIPO = Object.freeze({ GRANJA: [0.20, 0.72, 0.16], MINA: [0.95, 0.55, 0.03], TORRE: [0.10, 0.34, 1.0], BARRERA: [0.95, 0.22, 0.05], CHOZA: [0.15, 0.75, 0.90], CASTILLO: [0.50, 0.20, 1.0] });
@@ -39,14 +39,14 @@ export function crearVista(modelos) {
 
   // ---------------------------------------------------------------- personajes
   function trabajador(w, t, vivas) {
-    const e = 1.22 * rebote(w.nace), bote = Math.abs(Math.sin(w.paso)) * 0.07 * w.anda, lleva = w.carga > 0, pega = w.estado === DE_TRABAJADOR.REPARA && w.anda < 0.3, sw = Math.sin(w.paso) * 0.85 * w.anda;
+    const e = 1.22 * rebote(w.nace), bote = Math.abs(Math.sin(w.paso)) * 0.07 * w.anda + (w[FIESTA] ? Math.abs(Math.sin(t * 7 + w.id)) * 0.35 * w[FIESTA] : 0), lleva = w.carga > 0, pega = w.estado === DE_TRABAJADOR.REPARA && w.anda < 0.3, sw = Math.sin(w.paso) * 0.85 * w.anda;
     const retoque = (n, l) => {
       if (n.startsWith('pierna_d')) l.r = giroDe([1, 0, 0], sw); else if (n.startsWith('pierna_i')) l.r = giroDe([1, 0, 0], -sw);
       else if (n.startsWith('brazo_d')) l.r = giroDe([1, 0, 0], pega ? -1.5 + Math.sin(t * 11) * 0.7 : lleva ? 0.7 : -sw * 0.9); else if (n.startsWith('brazo_i')) l.r = giroDe([1, 0, 0], lleva ? 0.7 : sw * 0.9);
       else if (n.startsWith('soplete') && !pega) l.s = [0.001, 0.001, 0.001]; else if (n.startsWith('cabeza')) l.r = giroDe([0, 0, 1], Math.sin(w.paso) * 0.07 * w.anda);
     };
     for (let i = 0; i < w.carga; i++) { const b = -0.36, l = w.carga > 3 ? (i % 2 - 0.5) * 0.34 : 0, x = w.x + Math.sin(w.rumbo) * b + Math.cos(w.rumbo) * l, z = w.z + Math.cos(w.rumbo) * b - Math.sin(w.rumbo) * l, y = 0.62 + (w.carga > 3 ? i >> 1 : i) * 0.2 + bote; if (w.que === MONEDA.ORO) vivas.pon(CILINDRO, [x, y, z], [0.40, 0.15, 0.40], COLOR.oro, { brillo: 0.6, emite: 0.03 }); else fruta(vivas, x, y, z, 0.30); }
-    return copia('w' + w.id, 'obrero', colocar(w.x, 0.46 * e + bote, w.z, w.rumbo, e), { retoque, nivel: 1 });
+    return copia('w' + w.id, 'obrero', colocar(w.x, 0.46 * e + bote, w.z, w.rumbo, e), { retoque, nivel: 1, color: pintar({ ...TINTE.obrero, traje: w[TRAJE] || TINTE.obrero.traje }) });
   }
   const fruta = (L, x, y, z, d) => { L.pon(ESFERA, [x, y, z], [d, d * 0.92, d], COLOR.comida, { brillo: 0.35, emite: 0.06 }); L.pon(CONO, [x, y + d * 0.55, z], [d * 0.34, d * 0.34, d * 0.34], COLOR.hoja); };
   function enemigo(m, t) {
