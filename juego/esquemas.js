@@ -21,5 +21,5 @@ export const DOCUMENTOS = Object.freeze({
   PARTIDA: obj({ v: ent(1, 2), perdida: si, puntos: { type: 'array', minItems: 1, maxItems: 8, items: PUNTO }, registro: FILAS }, ['v', 'perdida', 'puntos'], true),
   RESULTADO: obj({ dia: num, nivel: ent(1, 99), dificultad: DIF, gana: si, oleada: ent(0, 9999) }, ['dia', 'nivel', 'dificultad', 'gana', 'oleada'], true),
   REPETICION: obj({ v: ent(1, 1), reglas: txt(12), indice: ent(0, 99), semilla: ent(0, 4294967295), dificultad: DIF, crea: { type: 'object' }, filas: FILAS, pasos: ent(0, 4e6), huella: ent(0, 4294967295) }, ['v', 'reglas', 'indice', 'semilla', 'dificultad', 'crea', 'filas', 'pasos', 'huella'], true),
-  RESCATE: { type: 'object' }, HOGAR: { type: 'object' }, VARIANTE: { type: 'object' },
+  RESCATE: obj({ v: ent(1, 1), reglas: txt(12), original: { type: 'object' }, desde: ent(0, 4e6), filas: FILAS, pasos: ent(0, 4e6), huella: ent(0, 4294967295), gana: si, fase: txt(12) }, ['v', 'reglas', 'original', 'desde', 'filas', 'pasos', 'huella'], true), HOGAR: { type: 'object' }, VARIANTE: { type: 'object' },
 });

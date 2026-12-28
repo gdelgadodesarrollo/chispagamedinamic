@@ -26,7 +26,7 @@ export function crearVistaViva(vista) {
   }
   function suceso(p, t, vivas, pincel, copias) {
     const s = p.est.suceso; if (!s) return; const avisa = s.fase === 'AVISA', pulso = 0.6 + 0.4 * Math.sin(t * 7), aro = (x, z, r, c, k = 1) => pincel.aro([x, 0.08, z], ARRIBA, c, k, r, 0);
-    if (s.cual === 'TERREMOTO') { for (const q of s.puntos ||= tramos(s.camino)) { const k = 0.5 + 0.5 * Math.sin(t * 9 + q[0]); vivas.pon(CUBO, [q[0], 0.04, q[1]], [0.5, 0.06 + 0.1 * k, 1.1], [0.9, 0.35 * k, 0.08], { giro: q[2], emite: 0.5 * k }); } }
+    if (s.cual === 'TERREMOTO') { if (luz.anuncia !== s.camino) { luz.anuncia = s.camino; luz.grietas = tramos(s.camino); } for (const q of luz.grietas) { const k = 0.5 + 0.5 * Math.sin(t * 9 + q[0]); vivas.pon(CUBO, [q[0], 0.04, q[1]], [0.5, 0.06 + 0.1 * k, 1.1], [0.9, 0.35 * k, 0.08], { giro: q[2], emite: 0.5 * k }); } }
     else if (s.cual === 'PUENTE') { const g = Math.atan2(s.tx, s.tz); for (let i = -2; i <= 2; i++) { const x = s.x + s.tx * i * 0.55, z = s.z + s.tz * i * 0.55, cae = s.roto ? 0.03 : 0.12; vivas.pon(CUBO, [x + (s.roto ? Math.sin(i * 5) * 0.3 : 0), cae, z], [2.7, 0.12, 0.42], s.roto ? [0.12, 0.10, 0.16] : [0.45, 0.25, 0.10], { giro: g + (s.roto ? Math.sin(i * 3) * 0.7 : 0) }); } if (s.roto) aro(s.x, s.z, VIVO.orilla, [0.3, 0.5, 1.0], 0.5); else { aro(s.mx, s.mz, VIVO.junto * 0.75, ORO, 1.2 * pulso); vivas.pon(CONO, [s.mx, 1.5 + 0.15 * Math.sin(t * 5), s.mz], [0.5, 0.5, 0.5], ORO, { inclina: Math.PI, emite: 0.3 }); for (let i = 0; i < 12; i++) if (i / 12 < s.hecho / VIVO.hunde) { const a = i * TAU / 12; vivas.pon(CUBO, [s.mx + Math.sin(a), 0.1, s.mz + Math.cos(a)], [0.2, 0.15, 0.12], ORO, { giro: a, emite: 0.9 }); } } }
     else if (s.cual === 'ISLA') { const y = avisa ? 4 + s.t * 1.2 : 0.3 + 0.12 * Math.sin(t * 1.6); copias.push(copia('isla', 'isla_suelta', colocar(s.x, y, s.z, Math.atan2(s.bx - s.ax, s.bz - s.az), 0.62))); for (const [x, z] of [[s.ax, s.az], [s.bx, s.bz]]) aro(x, z, 1.1, HIELO, pulso); pincel.trazo([s.ax, 0.4, s.az], [s.bx, 0.4, s.bz], HIELO, avisa ? 0.3 : 0.7, 0.14, 0); }
     else if (s.cual === 'CRATER') { if (avisa) { aro(s.x, s.z, 3, ROJO, 1.2 * pulso); if (s.t < 1) { const k = s.t; vivas.pon(ESFERA, [s.x + k * 5, 0.5 + k * 13, s.z - k * 3], [1.3, 1.3, 1.3], [1, 0.35, 0.05], { emite: 1 }); } } else for (let i = 0; i < 9; i++) { const a = i * TAU / 9; vivas.pon(ESFERA, [s.x + Math.sin(a) * 1.25, 0, s.z + Math.cos(a) * 1.25], [0.7, 0.35, 0.7], [0.18, 0.12, 0.12]); } }
@@ -36,7 +36,7 @@ export function crearVistaViva(vista) {
   }
   /** Un camino como lista de baldosas: [x, z, rumbo]. */
   function tramos(P) { const L = []; for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], d = Math.hypot(bx - ax, bz - az), g = Math.atan2(bx - ax, bz - az); for (let k = 0; k < d; k += 0.8) L.push([ax + (bx - ax) * k / d, az + (bz - az) * k / d, g]); } return L; }
-  const luz = { camino: null, losas: [] };
+  const luz = { camino: null, losas: [], anuncia: null, grietas: [] };
   /** Todo junto. `ve(x, z, m)`: si cae en pantalla. */
   function dibujar(p, { t, vivas, pincel, copias, ve, jugando, fusion }) {
     const e = p.est.estrella; if (!e) return; const s = p.estrella.sitio();
