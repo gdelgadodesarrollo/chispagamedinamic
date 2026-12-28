@@ -55,6 +55,8 @@ export const PODER = Object.freeze({ RAYO: { nombre: 'Doble daño', dura: 18 }, 
 /** `espera`: segundos quieto en el círculo antes de que cobre. Si no alcanza no cobra, y si te vas a medias devuelve lo puesto. */
 /** Ritmo del juego: se cambia con V. La espera del círculo se mide siempre en segundos de reloj. */
 export const RITMOS = Object.freeze([1.2, 1.5, 1]);
+/** Vender o mover una torre, solo entre oleadas: qué parte de lo pagado vuelve, qué parte cuesta cambiarla de sitio y a qué distancia hay que estar. */
+export const MUDANZA = Object.freeze({ vuelve: 0.6, cuesta: 0.15, cerca: 2.6, alejate: -1000 });
 export const PAGO = Object.freeze({ espera: 1.5, minimo: 45, segundos: 0.8 });
 /** Golpear mucho rato lo mismo enfurece: así ninguna reparación aguanta para siempre. */
 export const FURIA = Object.freeze({ tras: 10, crece: 0.15 });

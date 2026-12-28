@@ -1,7 +1,7 @@
 // Las reglas del juego, sin gráficos ni sonido: se puede jugar entero desde una prueba. Lo que pasa se cuenta en `avisos`,
 // y quien dibuja decide cómo se ve y cómo suena. Cada entidad lleva su estado con nombre.
 import * as MT from '../motor/comun/mates.js';
-import { TIPO, MONEDA, EDIFICIOS, CASTILLO, JUGADOR, AMPARO, PULSO, TRABAJADOR, CUADRILLA, PAGO, FURIA, ENEMIGOS, ESCUDO, TESORO, PODER, SIN_TOPE, RAMAS, DEBIL, CARTAS, METEORO, FESTIN, PRESION, MUTACION, DIFICULTAD, mutacionesDe, val, trazar, oleadaSinFin, fuerzaSinFin, sortearOleadas } from './niveles.js';
+import { TIPO, MONEDA, EDIFICIOS, CASTILLO, JUGADOR, AMPARO, PULSO, TRABAJADOR, CUADRILLA, MUDANZA, PAGO, FURIA, ENEMIGOS, ESCUDO, TESORO, PODER, SIN_TOPE, RAMAS, DEBIL, CARTAS, METEORO, FESTIN, PRESION, MUTACION, DIFICULTAD, mutacionesDe, val, trazar, oleadaSinFin, fuerzaSinFin, sortearOleadas } from './niveles.js';
 import { mapaDe } from './mapa.js';
 import { TODOS, REGLAS } from './viaje.js';
 import { ORDENES, PASO } from './ordenes.js';
@@ -91,10 +91,24 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
     if (p.tipo === TIPO.CHOZA) { p.nivel = 1; p.estado = DE_PAD.EN_PIE; est.reclutados++; contratar(p.ex + 0.4, p.ez + 1.1); return avisar('RECLUTA', { x: p.ex, z: p.ez + 1 }); }
     acabarObra(p, costo);
   }
+  // ---------------------------------------------------------------- vender y mover torres, entre oleadas
+  /** Lo que daría y costaría esa torre ahora, o null si no se puede tocar: fundida, prestada, robada o con la estrella puesta. */
+  function mudable(p) {
+    if (!escenario?.mudanza || VS || est.fase !== FASE.ESPERA || p?.tipo !== TIPO.TORRE || !p.nivel || !(p.valor > 0) || p.estado === DE_PAD.ROTO || p.fusion || p.prestada || p.robada > 0 || p.poseida || (est.estrella.en === 'PAD' && est.estrella.pad === p.id)) return null;
+    return { vuelve: Math.round(p.valor * MUDANZA.vuelve), cuesta: Math.max(1, Math.round(p.valor * MUDANZA.cuesta)) };
+  }
+  const huecos = () => pads.filter((p) => p.tipo === TIPO.TORRE && !p.nivel && p.estado === DE_PAD.VACIO), vaciar = (p) => { if (p.pagado > 0) devolver(p); Object.assign(p, { nivel: 0, rama: null, estado: DE_PAD.VACIO, pagado: 0, encima: MUDANZA.alejate, pila: 0, hp: 0, maxHp: 0, queda: 0, seca: false, apagada: 0, nace: 0, valor: 0 }); };
+  function vender(j, id) {
+    const p = pads[id], q = mudable(p); if (!q || lejos(p, j) > MUDANZA.cerca) return; vaciar(p); ganar(MONEDA.ORO, q.vuelve, p.x, p.z, 'PREMIO', j); avisar('VENDE', { pad: p.id, x: p.ex, z: p.ez, cuanto: q.vuelve });
+  }
+  function mudar(j, de, a) {
+    const p = pads[de], b = pads[a], q = mudable(p); if (!q || !huecos().includes(b) || lejos(b, j) > MUDANZA.cerca) return; if (saldo(j, MONEDA.ORO) < q.cuesta) return avisar('FALTA', { pad: b.id, que: MONEDA.ORO });
+    if (b.pagado > 0) devolver(b); const { nivel, rama, estado, valor } = p; gastar(j, MONEDA.ORO, q.cuesta); vaciar(p); Object.assign(b, { nivel, rama, estado, valor, pagado: 0, encima: MUDANZA.alejate, nace: 0, apagada: 0 }); avisar('MUDA', { pad: b.id, x: b.ex, z: b.ez, dx: p.ex, dz: p.ez });
+  }
   function contratar(x, z) { trabajadores.push({ id: ++ids, estado: DE_TRABAJADOR.LIBRE, x, z, rumbo: 0, paso: azar.combate() * 6, anda: 0, carga: 0, que: null, meta: null, reloj: 0, nace: 0, lado: azar.combate() * Math.PI * 2 }); }
   function acabarObra(p, costo) {
     if (est.compras.length < 14) est.compras.push([est.paso, p.tipo, p.id, p.nivel + 1]);
-    const roto = p.estado === DE_PAD.ROTO; if (!roto) p.nivel++; est.construidos++; est.fue[roto ? 'REHACER' : p.tipo] += costo;
+    const roto = p.estado === DE_PAD.ROTO; if (escenario?.mudanza && p.tipo === TIPO.TORRE && !roto) p.valor = (p.nivel ? p.valor || 0 : 0) + costo; if (!roto) p.nivel++; est.construidos++; est.fue[roto ? 'REHACER' : p.tipo] += costo;
     p.estado = p.nivel >= maxNivel(p) ? DE_PAD.COMPLETO : DE_PAD.EN_PIE;
     if (p.tipo === TIPO.BARRERA) { p.maxHp = vidaBarrera(p); p.hp = p.maxHp; }
     if (p.tipo === TIPO.CASTILLO) { castillo.nivel = p.nivel; const antes = castillo.maxHp; castillo.maxHp = vidaRefugio(); castillo.hp = Math.min(castillo.maxHp, castillo.hp + (castillo.maxHp - antes) + 80); }
@@ -425,7 +439,7 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
     MUEVE: (j, [x, z]) => { mandos[j.n].x = x / 16; mandos[j.n].z = z / 16; }, PULSO: (j) => pulso(j), HABILIDAD: (j) => meteoro(j), RAMA: (j, [id, rama]) => j.eligiendo === id && elegirRama(id, rama), CARTA: (_, [i]) => tomar(i),
     ADELANTA: () => !VS && empezarOleada(true), PRISA: (_, [r]) => { est.prisa = r / 10; }, DIFICULTAD: (_, [d]) => yo.cambiarDificultad(d), SIN_FIN: () => est.fase === FASE.GANADO && yo.seguirSinFin(),
     APORTA: (j, [n]) => { const x = Math.min(n, Math.floor(j.oro)); if (!DUO || x <= 0) return; j.oro -= x; est.oro += x; avisar('APORTA', { j: j.n, cuanto: x }); }, DA: (j, [n]) => { const x = Math.min(n, Math.floor(j.oro)), o = jugadores[1 - j.n]; if (!DUO || x <= 0) return; j.oro -= x; o.oro += x; avisar('DA', { j: j.n, cuanto: x, x: o.x, z: o.z }); },
-    ESTRELLA: (j) => estrella.usar(j), FUSION: (j, [a, b, r]) => fusiones.fundir(j, a, b, r), DOBLE: () => doblar(), GASTO: (_, [id]) => { const p = pads[id]; if (p?.fusion === 'CANON_ORO') p.gasta = !p.gasta; }, TRATO: (_, [k]) => jefes.tratar(!!k),
+    ESTRELLA: (j) => estrella.usar(j), VENDER: (j, [id]) => vender(j, id), MUDAR: (j, [de, a]) => mudar(j, de, a), FUSION: (j, [a, b, r]) => fusiones.fundir(j, a, b, r), DOBLE: () => doblar(), GASTO: (_, [id]) => { const p = pads[id]; if (p?.fusion === 'CANON_ORO') p.gasta = !p.gasta; }, TRATO: (_, [k]) => jefes.tratar(!!k),
     ENVIA: (j, [k]) => versus?.enviar(j, k), SABOTAJE: (_, [k]) => versus?.recibir(k), POSESION: (_, [k]) => versus?.poseer(!!k), AUSENTE: (j, [k]) => { if (!DUO) return; if (!k) { delete j.ausente; return; } j.ausente = 1; j.eligiendo = -1; mandos[j.n].x = mandos[j.n].z = 0; }, LANZA: () => { if (!VS || !W.jugando()) return; if (est.cartas) tomar(0); if (est.fase === FASE.ESPERA) empezarOleada(false); else lanzar(); }, FIN: (_, [k]) => { if (!VS || !W.jugando()) return; est.fase = k ? FASE.GANADO : FASE.PERDIDO; avisar(k ? 'GANA_NIVEL' : 'PIERDE'); },
     SENAL: (j, [k]) => avisar('SENAL', { j: j.n, k, x: j.x, z: j.z }),
   };
@@ -439,7 +453,7 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
     while (entradas.length && entradas[0][0] < est.t - VENTANA_S) entradas.shift(); est.ritmo = entradas.reduce((a, q) => a + q[1], 0) * 60 / Math.min(VENTANA_S, Math.max(8, est.t)); jugadores.forEach((j) => moverJugador(j, dt, mandos[j.n])); if (est.fase === FASE.PERDIDO) return; cobrarPads(dt); trabajar(dt); moverTrabajadores(dt); moverTiros(dt); moverEnemigos(dt); moverSueltos(dt); if (V2) { estrella.mover(dt); fusiones.mover(dt); terreno.mover(dt); jefes.mover(dt); if (bando) tropa.mover(dt); versus?.mover(dt); andarEscenario(dt); } recogerTesoros(dt); if (est.fase !== FASE.PERDIDO) llevarOleadas(dt);
   }
   const yo = {
-    ordenar, atender, dar, registro, inicial, /** ¿Están todas las órdenes desde el principio? Sin eso no se puede repetir. */ entero: () => entero, capturar, restaurar, saldo, jugadores, mandos, plan, huella: () => MT.huella(capturar()),
+    ordenar, mudable, huecos, atender, dar, registro, inicial, /** ¿Están todas las órdenes desde el principio? Sin eso no se puede repetir. */ entero: () => entero, capturar, restaurar, saldo, jugadores, mandos, plan, huella: () => MT.huella(capturar()),
     estrella, fusiones, terreno, jefes, tropa, mente, bando, defensas, escenario, puedeDoblar, apuesta, asalto, vivos, enRuta, faltaFin,
     def, est, castillo, jugador, pads, trabajadores, enemigos, tiros, sueltos, tesoros, avisos, rutas, largo, caidas, torretas, regla, pide, maxNivel, pulso, meteoro, faltaRama, elegirRama, torreDe, vidaBarrera, tomar, proxima, guardar, fuerzaDe,
     /** De una a tres, según lo entero que siguió el refugio. Volver a una oleada anterior deja como mucho dos. */

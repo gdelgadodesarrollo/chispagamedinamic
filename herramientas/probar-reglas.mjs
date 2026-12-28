@@ -1,4 +1,5 @@
 // Prueba sin gráficos lo nuevo de la 2.0: ofertas, estrella, fusiones, sucesos, doble o nada y jefes. Uso: node herramientas/probar-reglas.mjs
+import { OBJETIVOS, cobroDe, objetivoDe } from '../juego/objetivos.js';
 import { calidadDe } from '../juego/graficos.js';
 import { crearPartida } from '../juego/nucleo.js'; import { TODOS, PRIMERO } from '../juego/viaje.js'; import { TIPO } from '../juego/niveles.js'; import { ESTRELLA } from '../juego/estrella.js'; import { RECETAS } from '../juego/fusiones.js'; import { JEFE } from '../juego/jefes.js'; import { VIVO } from '../juego/terreno-vivo.js';
 import { OFERTAS, RESPUESTAS, SUCESOS, escenarioValido, estiloDe, pronosticar, tendencia } from '../juego/escenarios.js';
@@ -43,6 +44,18 @@ for (const k of Object.keys(RECETAS)) {
   exige({ NUBE: () => p.est.zonas.some((z) => z.que === 'GAS'), METEORITOS: () => p.est.zonas.some((z) => z.que === 'HIELO'), CANON_ORO: () => p.est.gasto > 2 && antes > 0, FORTALEZA: () => p.tiros.length > 0, TORMENTA: () => vio(p, 'SALTA'), CERCA: () => vio(p, 'SALTA') }[k](), 'y hace lo suyo en combate');
   if (k === 'NUBE') { const z = p.est.zonas.find((q) => q.que === 'GAS'); p.jugador.x = z.x; p.jugador.z = z.z; p.jugador.pulso = 0; const n = p.avisos.length; p.ordenar('PULSO'); p.dar(); exige(p.avisos.slice(n).some((x) => x.tipo === 'METEORO'), 'el pulso prende el gas'); } if (k === 'CANON_ORO') { p.jugador.x = 16; p.jugador.z = 12; p.ordenar('GASTO', [A.id]); p.dar(); const o = p.est.gasto; pasa(p, 4); exige(p.est.gasto === o, 'y se puede apagar el gasto'); } igual(p, RECETAS[k].nombre);
 }
+
+// ------------------------------------------------------------------ objetivos extra
+{ const L = TODOS.map((_, i) => objetivoDe(i)); exige(L.slice(0, 3).every((o) => !o) && L.slice(3).every((o) => o?.texto && OBJETIVOS[o.id].vale?.(TODOS[L.indexOf(o)]) !== false), 'cada nivel del viaje tiene uno que se puede hacer'); exige(new Set(L.slice(3, 13).map((o) => o.id)).size >= 8, 'y al principio casi no se repiten'); exige(new Set(TODOS.map((_, i) => cobroDe(i))).size === TODOS.length && /^p:[\w-]{4,70}$/.test(cobroDe(3)), 'cada uno se cobra con su nombre');
+  const p = nueva(9), T = p.pads.filter((q) => q.tipo === 'TORRE'), m = (k) => OBJETIVOS[k].mira(p); exige(!m('MAESTRA').bien && !m('MURALLA').bien && m('FIRME').bien && m('SIN_Q').bien, 'al empezar, lo que toca'); Object.assign(T[0], { nivel: 5, rama: 'HIELO' }); p.est.meteoros = 1; p.est.peor = 0.5; exige(m('MAESTRA').bien && m('SIN_Q').falla && m('FIRME').falla, 'y sigue la partida'); T[0].prestada = true; exige(!m('MAESTRA').bien, 'las torres prestadas no cuentan'); }
+
+// ------------------------------------------------------------------ vender y mover torres
+{ const p = nueva(9, { mudanza: 1 }); eterno(p); const T = p.pads.filter((q) => q.tipo === 'TORRE'), [A, B] = T, J = p.jugador, pisa = (q) => { J.x = q.x; J.z = q.z; }; p.est.oro = 400; pisa(A); pasa(p, 12, () => A.nivel >= 1); const pagado = A.valor; exige(A.nivel === 1 && pagado > 0, 'la torre recuerda lo que costó');
+  pasa(p, 0.1); J.x = A.x + 9; p.est.oro = 100; p.ordenar('VENDER', [A.id]); p.dar(); exige(A.nivel === 1 && p.est.oro === 100, 'de lejos no se vende'); pisa(B); p.dar(); p.ordenar('MUDAR', [A.id, B.id]); p.dar(); const cuesta = Math.max(1, Math.round(pagado * 0.15));
+  exige(A.nivel === 0 && B.nivel === 1 && B.valor === pagado && Math.abs(p.est.oro - (100 - cuesta)) < 1e-6 && vio(p, 'MUDA'), 'se muda entera y cuesta poco'); p.est.oro = 300; pasa(p, 3); exige(B.nivel === 1 && B.pagado === 0 && p.est.oro === 300, 'quedarse encima no la mejora sin querer'); igual(p, 'tras mudar una torre');
+  p.est.oro = 0; p.ordenar('VENDER', [B.id]); p.dar(); exige(B.nivel === 0 && B.estado === 'VACIO' && Math.abs(p.est.oro - Math.round(pagado * 0.6)) < 1e-6, 'vender devuelve el 60 %'); p.ordenar('VENDER', [B.id]); p.dar(); exige(Math.abs(p.est.oro - Math.round(pagado * 0.6)) < 1e-6, 'y no se cobra dos veces');
+  p.est.oro = 400; J.x = B.x + 9; pasa(p, 0.2); pisa(B); pasa(p, 12, () => B.nivel >= 1); exige(B.nivel === 1, 'al salir y volver se construye otra vez'); p.ordenar('ADELANTA'); p.dar(); p.ordenar('VENDER', [B.id]); p.dar(); exige(B.nivel === 1, 'con la oleada en marcha no se vende');
+  const v = nueva(9); v.est.oro = 400; const q = v.pads.find((x) => x.tipo === 'TORRE'); v.jugador.x = q.x; v.jugador.z = q.z; pasa(v, 12, () => q.nivel >= 1); exige(q.valor === undefined && !v.mudable(q), 'las partidas de antes no cambian'); }
 
 // ------------------------------------------------------------------ sucesos
 for (const k of Object.keys(SUCESOS)) {

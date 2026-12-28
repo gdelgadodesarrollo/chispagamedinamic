@@ -31,7 +31,7 @@ export function crearMemoria(almacen) {
     /** Lo que lleva Chispa a la partida. */
     equipo: () => ({ q: progreso.q, talisman: progreso.talisman, ramas: progreso.compras.filter((k) => TALLER[k]?.tipo === 'rama') }),
     comprar(k) { if (!CATALOGO[k] || tiene(k) || progreso.cristales < precioDe(k)) return false; progreso.compras.push(k); cuadrar(); if (TALLER[k]?.tipo === 'q') progreso.q = k; if (TALLER[k]?.tipo === 'talisman') progreso.talisman = k; apuntarProgreso(); return true; },
-    /** Cuántos pisos tiene el Faro. */ pisos, abonar,
+    /** Cuántos pisos tiene el Faro. */ pisos, abonar, /** ¿Ya se cobró algo con ese nombre? */ cobrado: (clave) => progreso.movs.some((m) => m.k === clave),
     /** Lo que este aparato sabe de este perfil, para unirlo con su cuenta. */
     copiaCuenta: () => ({ estrellas: Object.entries(progreso.estrellas).filter(([, n]) => n > 0).map(([k, n]) => { const [i, d] = k.split('-'); return { nivel: +i + 1, dificultad: d, estrellas: n }; }), objetos: progreso.compras.filter((k) => CATALOGO[k]), movimientos: progreso.movs.filter((m) => m.k.startsWith('p:')).map((m) => ({ clave: m.k, cantidad: m.n })), herencia: progreso.herencia }),
     /** Trae lo de la cuenta. Solo añade: nada de lo que hay aquí se pierde. `todo`: false para traer solo lo ganado en partidas a dos. */

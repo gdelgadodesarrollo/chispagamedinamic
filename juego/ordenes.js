@@ -7,6 +7,7 @@ export const ORDENES = Object.freeze({
   MUEVE: (d) => d.length === 2 && d.every((v) => entero(v, -FINURA, FINURA)), PULSO: nada, HABILIDAD: nada, RAMA: (d) => d.length === 2 && entero(d[0], 0, 60) && clave(d[1]), CARTA: (d) => d.length === 1 && entero(d[0], 0, 5), ADELANTA: nada,
   PRISA: (d) => d.length === 1 && RITMOS.includes(d[0] / 10), DIFICULTAD: (d) => d.length === 1 && Object.hasOwn(DIFICULTAD, d[0]), SIN_FIN: nada, APORTA: (d) => d.length === 1 && entero(d[0], 1, 9999), DA: (d) => d.length === 1 && entero(d[0], 1, 9999), SENAL: (d) => d.length === 1 && entero(d[0], 0, 5),
   ESTRELLA: nada, FUSION: (d) => d.length === 3 && entero(d[0], 0, 60) && entero(d[1], 0, 60) && clave(d[2]), DOBLE: nada, GASTO: (d) => d.length === 1 && entero(d[0], 0, 60), TRATO: (d) => d.length === 1 && entero(d[0], 0, 1), ENVIA: (d) => d.length === 1 && entero(d[0], 0, 3),
+  VENDER: (d) => d.length === 1 && entero(d[0], 0, 60), MUDAR: (d) => d.length === 2 && entero(d[0], 0, 60) && entero(d[1], 0, 60),
   LANZA: nada, AUSENTE: (d) => d.length === 1 && entero(d[0], 0, 1), SABOTAJE: (d) => d.length === 1 && entero(d[0], 0, 3), POSESION: (d) => d.length === 1 && entero(d[0], 0, 1), FIN: (d) => d.length === 1 && entero(d[0], 0, 1),
 });
 /** Las que solo da el servicio (versus, y quién se ha ido de una partida a dos): si llegan de un jugador, se rechazan. */

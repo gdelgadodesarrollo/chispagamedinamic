@@ -214,3 +214,10 @@ Pedido tras probarlo en un i7 de tercera generación sin gráfica dedicada. Medi
 - Si ni así llega a 60, baja escalones y acaba en 30 FPS fijos.
 - Se elige solo por el nombre de la gráfica ([graficos.js](../juego/graficos.js)); si una desconocida no llega, se apunta y la próxima vez arranca en ligeros. A mano: Opciones → Gráficos.
 - Repetir: `node herramientas/medir-ligera.mjs ligera index.html 1080` y lo mismo con `alta`.
+
+## Vender y mover torres, y objetivo extra por nivel (28-12-2026)
+
+- Entre oleadas, junto a una torre: **vender** (B, dos toques) devuelve el 60 % de lo pagado; **mover** (T y pisar un círculo de torre libre) cuesta el 15 %. No se tocan las fundidas, prestadas, robadas ni la que lleva la estrella. En versus no está.
+- Cada nivel del viaje tiene un objetivo extra fijo que da 15 cristales una sola vez. Se ve en la ficha, en el pronóstico, durante la partida y al final.
+- Con qué frecuencia lo cumple el piloto **sin buscarlo**, en 119 victorias de 180 partidas en Normal (3 por nivel): barreras en pie 5 %, cuadrilla 6 %, refugio 16 %, torre alta 27 %, fundir 29 %, sin habilidad 33 %, tres clases 45 %, ahorro 61 %, refugio sano 62 %, pocas torres 80 %. No mide lo que cuesta buscándolo a propósito.
+- Pruebas: `node herramientas/probar-objetivos.mjs` y las secciones nuevas de `probar-reglas.mjs`.
