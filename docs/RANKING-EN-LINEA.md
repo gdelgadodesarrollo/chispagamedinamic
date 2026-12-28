@@ -1,6 +1,8 @@
 # Encender el ranking por internet
 
-El juego ya es público. Falta un sitio donde vivan los puntos: un **servicio** (el programa que los comprueba) y una **base de datos** (donde se guardan). Los dos tienen plan gratuito. Las cuentas tiene que crearlas el dueño del juego.
+**Encendido el 28-12-2026** en <https://refugio-estelar.onrender.com> (Render gratis, Virginia) con la base en Neon. Estado: <https://refugio-estelar.onrender.com/api/v1/salud>. Solo se conecta la página pública; las copias de casa no tocan el ranking. Lo de abajo queda por si hay que montarlo otra vez.
+
+El juego es público. Hace falta un sitio donde vivan los puntos: un **servicio** (el programa que los comprueba) y una **base de datos** (donde se guardan). Los dos tienen plan gratuito. Las cuentas tiene que crearlas el dueño del juego.
 
 Mientras no esté encendido no se pierde nada: cada partida ganada se queda en cola en el aparato y se envía cuando haya servicio.
 

@@ -1,8 +1,9 @@
 // El usuario sin contraseña ni correo y el ranking por internet. Todo funciona sin conexión: lo que falte por mandar espera en el aparato y sale solo cuando la haya.
 import { cabe } from './salon.js';
 import { cara } from './salon-vista.js';
-/** Dónde está el servicio público. Vacío: aún no está encendido, y el juego lo dice. */
-export const SERVICIO = '';
+/** La página publicada y el servicio que comprueba y guarda sus puntos. Solo se conectan entre sí: una copia en casa o una prueba no toca el ranking de verdad. */
+export const PUBLICA = 'https://gdelgadodesarrollo.github.io', SERVICIO = 'https://refugio-estelar.onrender.com';
+export const servicioDe = (origen) => (origen === PUBLICA ? SERVICIO : '');
 const $ = (id) => document.getElementById(id), el = (tag, clase = '', texto = '') => { const e = document.createElement(tag); e.className = clase; e.textContent = texto; return e; };
 /** En un alojamiento gratuito el servicio se duerme, y despertarlo lleva un rato. */
 const DESPIERTA_MS = 90000, ENVIO_MS = 150000, COLA_MAX = 40, PAGINA = 20, REINTENTO_MS = 5 * 60000;
@@ -13,7 +14,7 @@ export function totalPropio(resultados, perfil) { const M = new Map(); for (cons
 /** Añade a la cola sin repetir y sin pasar del tope: se van las más viejas. */
 export const encolar = (L, id) => [...L.filter((x) => x !== id), id].slice(-COLA_MAX);
 /** `linea`: { yo, entrar(respuesta, {unir}), salir() }. `alConectar()`: hay servicio nuevo. */
-export function crearRanking({ red, memoria, linea, alConectar = () => {}, servicio = SERVICIO }) {
+export function crearRanking({ red, memoria, linea, alConectar = () => {}, servicio = servicioDe(location.origin) }) {
   let mandando = false, conectando = null, ocupado = false, aviso = '', hoja = 1, ver = false, saliendo = false, reloj = 0;
   const de = (k, d) => memoria().ajustes[k]?.[memoria().quien()] ?? d, pon = (k, v) => { const L = { ...(memoria().ajustes[k] || {}) }; if (v == null) delete L[memoria().quien()]; else L[memoria().quien()] = v; memoria().ajustar({ [k]: L }); };
   const cola = () => de('cola', []), cuenta = () => de('enLinea', null), quiere = () => de('quiere', null), abierta = () => !$('p-ranking').classList.contains('oculto') && $('p-ranking').offsetParent !== null;
@@ -51,14 +52,14 @@ export function crearRanking({ red, memoria, linea, alConectar = () => {}, servi
   }
   function tabla() {
     const R = memoria().ajustes.ranking, mio = totalPropio(memoria().resultados(), memoria().quien()), n = cola().length, L = [], dia = R && new Date(R.dia).toLocaleString('es', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
-    L.push(texto('La mejor victoria de cada nivel, sumadas. El servicio vuelve a jugar cada partida para comprobarla: nadie puede inventarse los puntos.')); if (!servicio && !red.hay()) L.push(texto('El ranking por internet todavía no está encendido. Tus victorias quedan guardadas aquí y se mandarán cuando lo esté.'));
+    L.push(texto('La mejor victoria de cada nivel, sumadas. El servicio vuelve a jugar cada partida para comprobarla: nadie puede inventarse los puntos.')); if (!servicio && !red.hay()) L.push(texto('El ranking por internet está en la página pública: gdelgadodesarrollo.github.io/chispagamedinamic. Esta copia no se conecta a él.'));
     else if (!red.hay() || navigator.onLine === false) L.push(texto(conectando ? 'Conectando… si nadie lo ha usado en un rato, tarda cerca de un minuto en despertar.' : `Sin conexión${R ? `: esta es la tabla del ${dia}` : ''}. Se actualizará sola.`)); else if (R) L.push(texto(`Actualizado el ${dia}.`)); if (n && cuenta()) L.push(texto(`${n} ${n === 1 ? 'partida' : 'partidas'} por comprobar${mandando ? '…' : ': se mandarán solas'}.`));
     if (R?.filas.length) { const t = el('table'); t.id = 'r-tabla'; for (const q of R.filas) { const f = el('tr', q.mia ? 'mia' : ''), k = el('td'); k.append(cara(q.quien), document.createTextNode(' ' + q.quien.alias)); f.append(el('td', '', String(q.puesto)), k, el('td', '', `${q.puntos} puntos`), el('td', '', `${q.niveles} ${q.niveles === 1 ? 'nivel' : 'niveles'} · ★ ${q.estrellas}`)); t.append(f); } L.push(t); if (R.mia) L.push(texto(`Tu puesto: ${R.mia} de ${R.hay}`)); } else if (R) L.push(texto('Todavía no hay nadie. ¡Estrénalo!'));
     if (red.hay() && R && (hoja > 1 || R.hay > hoja * PAGINA)) L.push(fila(hoja > 1 ? boton('Anteriores', 'otro mini', () => traer(hoja - 1)) : null, R.hay > hoja * PAGINA ? boton('Siguientes', 'otro mini', () => traer(hoja + 1)) : null)); if (mio.niveles) L.push(texto(`En este aparato llevas ${mio.puntos} puntos en ${mio.niveles} ${mio.niveles === 1 ? 'nivel' : 'niveles'}.`)); return bloque('Ranking', ...L);
   }
   function dibujar() { const caja = $('p-ranking'), foco = document.activeElement; if (caja.contains(foco) && foco.tagName === 'INPUT' && !ocupado && foco.value && !aviso) return; const arriba = caja.scrollTop; caja.textContent = ''; if (aviso) { const p = el('p', 'aviso-red', aviso); p.setAttribute('role', 'status'); caja.append(p); } caja.append(...(cuenta() ? (ver ? [usuario(), tabla()] : [tabla(), usuario()]) : [sinUsuario(), tabla()])); caja.scrollTop = arriba; }
   addEventListener('online', () => { conectar(); });
-  return { conectar, dibujar, /** Al abrir la pestaña. */ abrir() { saliendo = false; dibujar(); conectar(); },
+  return { conectar, /** Al abrir el juego: quien no usa el ranking no despierta al servicio. */ arrancar() { if (red.hay() || cuenta() || quiere()) conectar(); }, dibujar, /** Al abrir la pestaña. */ abrir() { saliendo = false; dibujar(); conectar(); },
     /** Una partida acabada: las victorias esperan su turno para mandarse. */
-    apunta(id, gana) { if (gana && (cuenta() || quiere())) pon('cola', encolar(cola(), id)); conectar(); }, cola };
+    apunta(id, gana) { if (gana && (cuenta() || quiere())) pon('cola', encolar(cola(), id)); this.arrancar(); }, cola };
 }

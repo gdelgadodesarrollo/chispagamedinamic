@@ -244,4 +244,4 @@ Pedido: «1,5 segundos penaliza mucho» y «algunos trabajadores siguen quedánd
 
 ## Ranking por internet (28-12-2026)
 
-Usuario sin correo ni contraseña, con código privado para entrar en otro aparato. Las victorias se encolan y se envían al haber conexión; el servicio vuelve a jugar cada una antes de puntuarla. Rechazos probados: puntos inflados, partida recortada, copia de la de otra persona, nombre reservado. Pruebas: `probar-ranking.mjs` (servicio) y `probar-ranking-juego.mjs` (en Chrome, sin conexión y al volver). **Aún no se ha probado en un alojamiento real**: faltan las cuentas, ver [RANKING-EN-LINEA.md](RANKING-EN-LINEA.md).
+Usuario sin correo ni contraseña, con código privado para entrar en otro aparato. Las victorias se encolan y se envían al haber conexión; el servicio vuelve a jugar cada una antes de puntuarla. Rechazos probados: puntos inflados, partida recortada, copia de la de otra persona, nombre reservado. Pruebas: `probar-ranking.mjs` (servicio) y `probar-ranking-juego.mjs` (en Chrome, sin conexión y al volver). Encendido en Render y Neon el mismo día: [RANKING-EN-LINEA.md](RANKING-EN-LINEA.md).

@@ -10,6 +10,8 @@ try {
   exige(await n.hasta('juego.ver().estado==="PLAYING"&&juego.ver().est.t>1', 20000), 'se juega el primer nivel');
   await n.foto('capturas/web.jpg');
   exige(await n.hacer('(()=>{localStorage.setItem("prueba","1");const v=localStorage.getItem("prueba")==="1";localStorage.removeItem("prueba");return v})()'), 'puede guardar el progreso');
+  exige(await n.hacer("fetch('https://refugio-estelar.onrender.com/api/v1/clasificaciones/general').then((r)=>r.json()).then((r)=>Array.isArray(r.filas),()=>false)"), 'el ranking contesta a la página');
+  await n.hacer('document.querySelector("[data-pestana=ranking]").click()'); exige(await n.hasta('juego.red.hay()&&!!juego.memoria.ajustes.ranking', 95000), 'la pestaña Ranking se conecta y trae la tabla');
   const malos = n.avisos.filter((a) => /EXCEPCIÓN|^error/.test(a)); exige(!malos.length, 'sin errores ' + malos.slice(0, 3).join(' | '));
 } finally { await n.cerrar(); }
 console.log(fallos.length ? `\n${fallos.length} FALLOS` : '\nTodo correcto'); process.exit(fallos.length ? 1 : 0);
