@@ -1,5 +1,5 @@
 // Lo que el juego le cuenta al jugador: qué da cada mejora, qué conviene ahora y por qué se perdió. Sin gráficos: se puede probar solo.
-import { TIPO, EDIFICIOS, CASTILLO, CUADRILLA, ENEMIGOS, ESTILO, RAMAS, METEORO, val } from './niveles.js';
+import { TIPO, EDIFICIOS, CASTILLO, CUADRILLA, FESTIN, ENEMIGOS, ESTILO, RAMAS, METEORO, val } from './niveles.js';
 import { DE_PAD, FASE } from './nucleo.js';
 const T = TIPO, min = (e, n, k = 1) => Math.round(e.produce * k * 60 / e.cada[n]), de = (p, t) => p.pads.filter((q) => q.tipo === t), suma = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 export const nombreDe = (q, d) => (q.tipo === T.CHOZA ? d?.accion || 'Reclutar' : q.estado === DE_PAD.ROTO ? 'Reconstruir' : q.tipo === T.MINA && q.rica > 1 ? 'Mina doble' : RAMAS[q.tipo]?.[q.rama]?.nombre || EDIFICIOS[q.tipo].nombre);
@@ -11,7 +11,7 @@ export function explica(q, p) {
     case T.MINA: { const r = reserva ? ` · +${reserva[n] * e.produce * q.rica} de filón` : ''; return (n ? `${min(e, n - 1, q.rica)} → ${min(e, n, q.rica)} oro por minuto` : `${min(e, 0, q.rica)} oro por minuto`) + r; }
     case T.TORRE: { if (p.faltaRama(q)) return 'Elige su especialidad: ya no se podrá cambiar'; const d = (k) => { const f = p.torreDe(q, k + 1); return Math.round(f.dano / f.cada); }; return n ? `Daño ${d(n - 1)} → ${d(n)} por segundo` : `Daño ${d(0)} por segundo`; }
     case T.BARRERA: { if (!roto && p.faltaRama(q)) return 'Elige de qué tipo es: ya no se podrá cambiar'; const h = (k) => p.vidaBarrera({ nivel: k, rama: q.rama }); return roto ? `Vuelve con ${h(n)} de vida` : n ? `Aguanta ${h(n)} → ${h(n + 1)}. Los que la golpean reciben más daño` : `Los frena (${e.hp[0]} de vida) y los que la golpean reciben más daño`; }
-    case T.CHOZA: return p.trabajadores.length < p.def.topeTrabajadores ? 'Recoge, ayuda a construir y repara' : `Cuadrilla ${Math.round(CUADRILLA.cada * 100)} % más rápida (${p.est.cuadrilla}/${CUADRILLA.costos.length})`;
+    case T.CHOZA: return p.trabajadores.length < p.def.topeTrabajadores ? 'Recoge, ayuda a construir y repara' : p.est.cuadrilla < CUADRILLA.costos.length ? `Más rápidos y cargan un bulto más (${p.est.cuadrilla}/${CUADRILLA.costos.length})` : `${FESTIN.dura} s: trabajan y las torres disparan más rápido`;
     default: { const h = (k) => Math.round(val(CASTILLO.hp, k + 1, 1.22)), j = (k) => Math.round(val(CASTILLO.danoJugador, k + 1, 1.18)); return `${n ? '' : 'Consigue el METEORO (Q) · '}Vida ${h(n)} → ${h(n + 1)} · Chispa pega ${j(n)} → ${j(n + 1)}`; }
   }
 }

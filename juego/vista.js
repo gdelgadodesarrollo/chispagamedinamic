@@ -43,7 +43,7 @@ export function crearVista(modelos) {
       else if (n.startsWith('brazo_d')) l.r = giroDe([1, 0, 0], pega ? -1.5 + Math.sin(t * 11) * 0.7 : lleva ? 0.7 : -sw * 0.9); else if (n.startsWith('brazo_i')) l.r = giroDe([1, 0, 0], lleva ? 0.7 : sw * 0.9);
       else if (n.startsWith('soplete') && !pega) l.s = [0.001, 0.001, 0.001]; else if (n.startsWith('cabeza')) l.r = giroDe([0, 0, 1], Math.sin(w.paso) * 0.07 * w.anda);
     };
-    for (let i = 0; i < w.carga; i++) { const b = -0.36, x = w.x + Math.sin(w.rumbo) * b, z = w.z + Math.cos(w.rumbo) * b, y = 0.62 + i * 0.2 + bote; if (w.que === MONEDA.ORO) vivas.pon(CILINDRO, [x, y, z], [0.40, 0.15, 0.40], COLOR.oro, { brillo: 0.6, emite: 0.03 }); else fruta(vivas, x, y, z, 0.30); }
+    for (let i = 0; i < w.carga; i++) { const b = -0.36, l = w.carga > 3 ? (i % 2 - 0.5) * 0.34 : 0, x = w.x + Math.sin(w.rumbo) * b + Math.cos(w.rumbo) * l, z = w.z + Math.cos(w.rumbo) * b - Math.sin(w.rumbo) * l, y = 0.62 + (w.carga > 3 ? i >> 1 : i) * 0.2 + bote; if (w.que === MONEDA.ORO) vivas.pon(CILINDRO, [x, y, z], [0.40, 0.15, 0.40], COLOR.oro, { brillo: 0.6, emite: 0.03 }); else fruta(vivas, x, y, z, 0.30); }
     return copia('w' + w.id, 'obrero', colocar(w.x, 0.46 * e + bote, w.z, w.rumbo, e), { retoque, nivel: 1 });
   }
   const fruta = (L, x, y, z, d) => { L.pon(ESFERA, [x, y, z], [d, d * 0.92, d], COLOR.comida, { brillo: 0.35, emite: 0.06 }); L.pon(CONO, [x, y + d * 0.55, z], [d * 0.34, d * 0.34, d * 0.34], COLOR.hoja); };

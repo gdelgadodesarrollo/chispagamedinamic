@@ -9,7 +9,7 @@ export const EDIFICIOS = Object.freeze({
   // espinas: daño que devuelve la barrera a quien la golpea
   BARRERA: { nombre: 'Barrera', moneda: 'oro', costos: [25, 50, 90, 150, 240], hp: [130, 260, 460, 780, 1250], espinas: [2, 4, 7, 12, 18], rehacer: 1 / 3, radio: 0 },
   TORRE: { nombre: 'Torre', moneda: 'oro', costos: [50, 90, 170, 340, 620], dano: [8, 13, 20, 30, 44], cada: [0.95, 0.72, 0.72, 0.62, 0.56], alcance: [5.4, 5.9, 6.4, 6.8, 7.2], radio: 0.7 },
-  CHOZA: { nombre: 'Reclutar', moneda: 'comida', costoBase: 10, costoMas: 6, radio: 1.0 },
+  CHOZA: { nombre: 'Reclutar', moneda: 'comida', costoBase: 10, costoMas: 5, radio: 1.0 },
   CASTILLO: { nombre: 'Refugio', moneda: 'oro', costos: [80, 180, 360, 650], radio: 1.9 },
 });
 export const CASTILLO = Object.freeze({ hp: [650, 850, 1100, 1450, 1900], danoJugador: [7, 11, 16, 24, 34], reposa: 0.5 });
@@ -40,7 +40,9 @@ export const PULSO = Object.freeze({ radio: 4.6, espera: 14, menos: 1, veces: 3,
 export const METEORO = Object.freeze({ busca: 13, radio: 2.6, tarda: 0.8, espera: 30, veces: 7, base: 30, aturde: 1 });
 export const TRABAJADOR = Object.freeze({ vel: 3.1, carga: 3, ayuda: 0.35, cerca: 2.6, repara: 6, tarda: 0.45 });
 /** Con la cuadrilla completa, la comida la entrena: cada mejora la hace un poco más rápida. */
-export const CUADRILLA = Object.freeze({ costos: [40, 70, 110, 160, 220], cada: 0.12 });
+export const CUADRILLA = Object.freeze({ costos: [40, 70, 110, 160, 220], cada: 0.12, carga: 1 }); // carga: cuántos bultos más lleva cada uno por mejora
+/** Con la cuadrilla al máximo, la comida paga festines: un rato en el que todos trabajan y las torres disparan más rápido. */
+export const FESTIN = Object.freeze({ costo: 90, crece: 25, dura: 30, brio: 0.4, torres: 0.2 });
 /** Tesoros: aparecen por el mapa al empezar y tras cada oleada; hay que ir a por ellos. Cada oleada valen un poco más. */
 export const TESORO = Object.freeze({ oro: 14, comida: 8, crece: 0.14, max: 9, iman: 1.6 });
 export const PODER = Object.freeze({ RAYO: { nombre: 'Doble daño', dura: 18 }, BOTAS: { nombre: 'Pies ligeros', dura: 18 }, CURA: { nombre: 'Refugio reparado', cura: 0.15 } });
@@ -78,7 +80,7 @@ const T = TIPO;
 // Cada grupo de una oleada: [tipo, cuántos, segundos entre uno y otro, cuándo empiezan, por qué camino (-1: repartidos)]
 export const NIVELES = Object.freeze([
   {
-    id: 1, nombre: 'Paso del Valle', lema: 'Un camino… y un flanco que se abre a mitad de partida', clima: null, grande: 1, fuerza: [1, 1.1, 1.25, 1.5, 1.85, 2.4, 3.2, 4.3], dureza: { NORMAL: 1.85, DIFICIL: 2.15, PESADILLA: 2.45 }, topeTrabajadores: 6, oro: 140, comida: 16, tesoros: 3, primera: 28, espera: 20, zoom: 15.5,
+    id: 1, nombre: 'Paso del Valle', lema: 'Un camino… y un flanco que se abre a mitad de partida', clima: null, grande: 1, fuerza: [1, 1.1, 1.25, 1.5, 1.85, 2.4, 3.2, 4.3], dureza: { NORMAL: 1.85, DIFICIL: 2.15, PESADILLA: 2.45 }, topeTrabajadores: 8, oro: 140, comida: 16, tesoros: 3, primera: 28, espera: 20, zoom: 15.5,
     castillo: [0, 11.2], inicio: [-1.6, 8.0], flanco: { ruta: 1, desde: 5, parte: [0.25, 0.5] },
     rutas: [[[11, -17.6], [4.5, -13], [-7, -10.6], [-9.2, -5], [-1, -2.2], [7.6, 0.2], [6.6, 4.4], [0.6, 5.4], [0, 9.0]], [[-19, 2.6], [-14.6, 5.2], [-10.4, 5.0], [-6.2, 5.7], [-2.4, 6.0], [-0.3, 7.4], [0, 9.0]]], ancho: 1.15,
     pads: [
@@ -93,7 +95,7 @@ export const NIVELES = Object.freeze([
     ],
   },
   {
-    id: 2, nombre: 'Doble Muralla', lema: 'Dos caminos a la vez, y cada partida cambian de lado', clima: 'VELA', grande: 1.1, fuerza: [1, 1.1, 1.3, 1.6, 2.0, 2.5, 3.1, 3.7, 4.2, 4.7], dureza: { NORMAL: 1.58, DIFICIL: 1.68, PESADILLA: 1.76 }, topeTrabajadores: 9, oro: 280, comida: 30, tesoros: 4, primera: 34, espera: 22, zoom: 17,
+    id: 2, nombre: 'Doble Muralla', lema: 'Dos caminos a la vez, y cada partida cambian de lado', clima: 'VELA', grande: 1.1, fuerza: [1, 1.1, 1.3, 1.6, 2.0, 2.5, 3.1, 3.7, 4.2, 4.7], dureza: { NORMAL: 1.58, DIFICIL: 1.68, PESADILLA: 1.76 }, topeTrabajadores: 12, oro: 280, comida: 30, tesoros: 4, primera: 34, espera: 22, zoom: 17,
     castillo: [0, 11.8], inicio: [-1.6, 8.4], gira: true,
     rutas: [[[-12.4, -15], [-14.4, -10.4], [-7.6, -8.4], [-6.8, -4.6], [-13.2, -2.8], [-12.6, 2.2], [-6.5, 2.0], [-2, 4.8], [0, 9.6]], [[12.4, -15], [7, -11.8], [13.4, -8.8], [13.2, -4], [6.6, -2.4], [8, 1.7], [4.4, 4.1], [0.8, 5.6], [0, 9.6]]], ancho: 1.15,
     pads: [
@@ -110,7 +112,7 @@ export const NIVELES = Object.freeze([
   },
   {
     // La regla propia: las vetas se agotan. Cada mejora abre filón nuevo, pero al final hay que mudarse a otra mina.
-    id: 3, nombre: 'Cantera Helada', lema: 'El refugio en el centro, tres frentes y minas que se agotan', clima: 'NIVAL', grande: 1.1, reserva: [60, 80, 110, 150, 210], fuerza: [1, 1.1, 1.25, 1.5, 1.85, 2.25, 2.7, 3.2, 3.7, 4.2], dureza: { NORMAL: 0.93, DIFICIL: 1.04, PESADILLA: 1.16 }, topeTrabajadores: 9, oro: 320, comida: 30, tesoros: 4, primera: 42, espera: 22, zoom: 17,
+    id: 3, nombre: 'Cantera Helada', lema: 'El refugio en el centro, tres frentes y minas que se agotan', clima: 'NIVAL', grande: 1.1, reserva: [60, 80, 110, 150, 210], fuerza: [1, 1.1, 1.25, 1.5, 1.85, 2.25, 2.7, 3.2, 3.7, 4.2], dureza: { NORMAL: 0.93, DIFICIL: 1.04, PESADILLA: 1.16 }, topeTrabajadores: 12, oro: 320, comida: 30, tesoros: 4, primera: 42, espera: 22, zoom: 17,
     castillo: [0, 1.6], inicio: [-1.8, 4.6], gira: true,
     rutas: [[[3.5, -18.8], [7.4, -14.2], [1.0, -11.6], [-5.0, -9.8], [-3.4, -6.0], [0, -3.8], [0, -0.7]], [[-18.8, -4.6], [-14.0, -6.4], [-11.4, -1.6], [-14.0, 3.0], [-9.6, 5.0], [-5.6, 2.4], [-2.3, 1.6]], [[13.0, 14.6], [8.4, 12.8], [12.6, 8.4], [12.4, 3.8], [7.0, 4.8], [5.2, 1.8], [2.3, 1.6]]], ancho: 1.15,
     pads: [

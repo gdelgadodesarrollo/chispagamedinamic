@@ -1,6 +1,6 @@
 // Las reglas del juego, sin gráficos ni sonido: se puede jugar entero desde una prueba. Lo que pasa se cuenta en `avisos`,
 // y quien dibuja decide cómo se ve y cómo suena. Cada entidad lleva su estado con nombre.
-import { TIPO, MONEDA, EDIFICIOS, CASTILLO, JUGADOR, PULSO, TRABAJADOR, CUADRILLA, PAGO, FURIA, ENEMIGOS, ESCUDO, NIVELES, TESORO, PODER, SIN_TOPE, RAMAS, DEBIL, CARTAS, METEORO, val, trazar, oleadaSinFin, fuerzaSinFin, sortearOleadas } from './niveles.js';
+import { TIPO, MONEDA, EDIFICIOS, CASTILLO, JUGADOR, PULSO, TRABAJADOR, CUADRILLA, PAGO, FURIA, ENEMIGOS, ESCUDO, NIVELES, TESORO, PODER, SIN_TOPE, RAMAS, DEBIL, CARTAS, METEORO, FESTIN, val, trazar, oleadaSinFin, fuerzaSinFin, sortearOleadas } from './niveles.js';
 import { mapaDe } from './mapa.js';
 import { aCamino, costa, crearSorteo } from '../motor/escena/render/suelo/terreno.js';
 
@@ -29,7 +29,7 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
     else Object.assign(q, { ex: p.x, ez: p.z, x: p.x, z: p.z + DELANTE });
     return q;
   });
-  const est = { indice, def, fase: FASE.ESPERA, oleada: 0, reloj: def.primera, t: 0, oro: def.oro, comida: def.comida, sinFin: false, bajas: 0, construidos: 0, reclutados: 0, dificultad, cuadrilla: 0, pulso: 0, rayo: 0, botas: 0, peor: 1, reintento: false, ritmo: 0, vino: { MINAS: 0, BAJAS: 0, PREMIOS: 0, TESOROS: 0 }, fue: { GRANJA: 0, MINA: 0, TORRE: 0, BARRERA: 0, CASTILLO: 0, REHACER: 0 }, robado: 0, pulsos: 0, meteoros: 0, meteoro: 0, pulsoMax: PULSO.espera, meteoroMax: METEORO.espera, eligiendo: -1, cartas: null, mejoras: {}, golpes: def.rutas.map(() => 0) };
+  const est = { indice, def, fase: FASE.ESPERA, oleada: 0, reloj: def.primera, t: 0, oro: def.oro, comida: def.comida, sinFin: false, bajas: 0, construidos: 0, reclutados: 0, dificultad, cuadrilla: 0, festin: 0, festines: 0, pulso: 0, rayo: 0, botas: 0, peor: 1, reintento: false, ritmo: 0, vino: { MINAS: 0, BAJAS: 0, PREMIOS: 0, TESOROS: 0 }, fue: { GRANJA: 0, MINA: 0, TORRE: 0, BARRERA: 0, CASTILLO: 0, REHACER: 0 }, robado: 0, pulsos: 0, meteoros: 0, meteoro: 0, pulsoMax: PULSO.espera, meteoroMax: METEORO.espera, eligiendo: -1, cartas: null, mejoras: {}, golpes: def.rutas.map(() => 0) };
   let entradas = []; // lo que dieron las minas en los últimos segundos, para contar el oro por minuto
   const trabajadores = [], enemigos = [], tiros = [], sueltos = [], tesoros = [], caidas = [], mapa = mapaDe(def); let porSalir = [], ids = 0;
 
@@ -39,7 +39,7 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
   const faltaRama = (p) => !!RAMAS[p.tipo] && p.nivel >= RAMAS[p.tipo].en && !p.rama && p.estado !== DE_PAD.ROTO;
   function elegirRama(id, rama) { const p = pads[id]; if (!p || !faltaRama(p) || !RAMAS[p.tipo][rama]?.nombre) return false; p.rama = rama; est.eligiendo = -1; avisar('RAMA', { pad: id, x: p.x, z: p.z, rama }); return true; }
   /** Lo que hace una torre a ese nivel, con su especialidad y las cartas. */
-  function torreDe(p, n = p.nivel, rama = p.rama) { const e = EDIFICIOS.TORRE, r = RAMAS.TORRE[rama] || {}; return { dano: val(e.dano, n, SIN_TOPE.dano) * (r.dano || 1) * (1 + mas('FILO')), cada: val(e.cada, n) * (r.cada || 1) / (1 + mas('CADENCIA')), alcance: val(e.alcance, n) * (1 + mas('ALCANCE')) }; }
+  function torreDe(p, n = p.nivel, rama = p.rama) { const e = EDIFICIOS.TORRE, r = RAMAS.TORRE[rama] || {}; return { dano: val(e.dano, n, SIN_TOPE.dano) * (r.dano || 1) * (1 + mas('FILO')), cada: val(e.cada, n) * (r.cada || 1) / (1 + mas('CADENCIA') + (est.festin > 0 ? FESTIN.torres : 0)), alcance: val(e.alcance, n) * (1 + mas('ALCANCE')) }; }
   function sacarCartas() { const L = Object.keys(CARTAS).filter((k) => (est.mejoras[k] || 0) < (CARTAS[k].max ?? Infinity) && (!CARTAS[k].rama || pads.some((p) => p.rama === CARTAS[k].rama))), sale = []; while (sale.length < 3 && L.length) sale.push(L.splice(Math.floor(azar() * L.length), 1)[0]); est.cartas = sale; }
   function tomar(i) {
     const k = est.cartas?.[i]; if (!k) return false; est.mejoras[k] = (est.mejoras[k] || 0) + 1; est.cartas = null;
@@ -49,14 +49,14 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
   /** Qué pide ahora mismo ese pad: { moneda, costo, accion } o null si ya no se puede mejorar. */
   function pide(p) {
     const e = EDIFICIOS[p.tipo];
-    if (p.tipo === TIPO.CHOZA) return trabajadores.length < def.topeTrabajadores ? { moneda: e.moneda, costo: e.costoBase + e.costoMas * trabajadores.length, accion: 'Reclutar' } : est.cuadrilla < CUADRILLA.costos.length ? { moneda: e.moneda, costo: CUADRILLA.costos[est.cuadrilla], accion: 'Entrenar' } : null;
+    if (p.tipo === TIPO.CHOZA) return trabajadores.length < def.topeTrabajadores ? { moneda: e.moneda, costo: e.costoBase + e.costoMas * trabajadores.length, accion: 'Reclutar' } : est.cuadrilla < CUADRILLA.costos.length ? { moneda: e.moneda, costo: CUADRILLA.costos[est.cuadrilla], accion: 'Entrenar' } : est.festin > 0 ? null : { moneda: e.moneda, costo: FESTIN.costo + FESTIN.crece * est.festines, accion: 'Festín' };
     if (p.estado === DE_PAD.ROTO) return { moneda: e.moneda, costo: Math.round(val(e.costos, p.nivel, SIN_TOPE.costos) * e.rehacer), accion: 'Reconstruir' };
     if (p.nivel >= maxNivel(p)) return null;
     return { moneda: e.moneda, costo: Math.round(val(e.costos, p.nivel + 1, SIN_TOPE.costos)), accion: p.nivel || p.tipo === TIPO.CASTILLO ? 'Mejorar' : 'Construir' };
   }
   function terminar(p, costo) {
     p.pagado = 0; p.encima = 0; p.nace = 0;
-    if (p.tipo === TIPO.CHOZA && trabajadores.length >= def.topeTrabajadores) { est.cuadrilla++; return avisar('ENTRENA', { x: p.ex, z: p.ez + 1, nivel: est.cuadrilla }); }
+    if (p.tipo === TIPO.CHOZA && trabajadores.length >= def.topeTrabajadores) { if (est.cuadrilla >= CUADRILLA.costos.length) { est.festines++; est.festin = FESTIN.dura; return avisar('FESTIN', { x: p.ex, z: p.ez + 1 }); } est.cuadrilla++; return avisar('ENTRENA', { x: p.ex, z: p.ez + 1, nivel: est.cuadrilla }); }
     if (p.tipo === TIPO.CHOZA) { p.nivel = 1; p.estado = DE_PAD.EN_PIE; est.reclutados++; trabajadores.push({ id: ++ids, estado: DE_TRABAJADOR.LIBRE, x: p.ex + 0.4, z: p.ez + 1.1, rumbo: 0, paso: azar() * 6, anda: 0, carga: 0, que: null, meta: null, reloj: 0, nace: 0, lado: azar() * Math.PI * 2 }); return avisar('RECLUTA', { x: p.ex, z: p.ez + 1 }); }
     const roto = p.estado === DE_PAD.ROTO; if (!roto) p.nivel++; est.construidos++; est.fue[roto ? 'REHACER' : p.tipo] += costo;
     p.estado = p.nivel >= maxNivel(p) ? DE_PAD.COMPLETO : DE_PAD.EN_PIE;
@@ -151,24 +151,24 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
     const c = Math.hypot(peor.dx, peor.dz), abre = c <= peor.R ? Math.PI / 2 : Math.asin(peor.R / c); return Math.atan2(peor.dx, peor.dz) + w.rodea.lado * abre;
   }
   function moverTrabajadores(dt) {
-    const W = DE_TRABAJADOR, rotas = pads.filter((p) => p.tipo === TIPO.BARRERA && p.estado !== DE_PAD.ROTO && p.nivel && p.hp < p.maxHp * 0.92).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp), obra = pads.find((p) => p.pagando), brio = 1 + CUADRILLA.cada * est.cuadrilla + mas('CUADRILLA'), compra = pide(pads.find((p) => p.tipo === TIPO.CHOZA));
+    const W = DE_TRABAJADOR, rotas = pads.filter((p) => p.tipo === TIPO.BARRERA && p.estado !== DE_PAD.ROTO && p.nivel && p.hp < p.maxHp * 0.92).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp), obra = pads.find((p) => p.pagando), brio = 1 + CUADRILLA.cada * est.cuadrilla + mas('CUADRILLA') + (est.festin > 0 ? FESTIN.brio : 0), cabe = TRABAJADOR.carga + CUADRILLA.carga * est.cuadrilla, compra = pide(pads.find((p) => p.tipo === TIPO.CHOZA));
     const reparan = trabajadores.filter((w) => w.estado === W.REPARA).length, topeReparan = Math.max(1, Math.floor(trabajadores.length / 2));
     for (const w of trabajadores) {
       w.nace += dt; let ir = null, cerca = 0.35;
-      if (w.carga >= TRABAJADOR.carga || (w.carga && w.estado === W.A_ENTREGAR)) w.estado = W.A_ENTREGAR;
+      if (w.carga >= cabe || (w.carga && w.estado === W.A_ENTREGAR)) w.estado = W.A_ENTREGAR;
       else if (w.estado === W.REPARA) { if (!rotas.length) w.estado = W.LIBRE; }
       else if (obra && lejos(w, obra) < 7 && w.estado !== W.A_RECOGER) { w.estado = W.AYUDA; w.meta = obra.id; }
       else if (w.estado === W.AYUDA) w.estado = W.LIBRE;
       if (w.estado === W.LIBRE) {
         if (rotas.length && reparan < topeReparan && !w.carga) w.estado = W.REPARA;
         else { // el montón que más compensa: lleno, cerca y con pocos ya de camino
-          let mejor = null, nota = 0; const falta = !compra ? 0 : est.comida >= compra.costo ? 0.3 : compra.accion === 'Reclutar' ? 1.3 : 0.7;
-          for (const p of pads) if (p.pila > 0 && (!w.que || w.que === EDIFICIOS[p.tipo].da)) { const van = trabajadores.filter((o) => o !== w && o.estado === W.A_RECOGER && o.meta === p.id).length, queda = p.pila - van * TRABAJADOR.carga, n = queda <= 0 ? 0 : (Math.min(queda, 4) * (w.meta === p.id ? 1.25 : 1) * (EDIFICIOS[p.tipo].da === MONEDA.COMIDA ? falta : p.rica)) / (4 + lejos(w, p)); if (n > nota) { nota = n; mejor = p; } }
+          let mejor = null, nota = 0; const falta = !compra || est.comida >= compra.costo * 1.5 ? 0.45 : compra.accion === 'Reclutar' ? 1.4 : 0.9; // la comida siempre cuenta: nunca se queda olvidada
+          for (const p of pads) if (p.pila > 0 && (!w.que || w.que === EDIFICIOS[p.tipo].da)) { const van = trabajadores.filter((o) => o !== w && o.estado === W.A_RECOGER && o.meta === p.id).length, queda = p.pila - van * cabe, n = queda <= 0 ? 0 : (Math.min(queda, cabe) * (p.pila >= EDIFICIOS[p.tipo].tope ? 1.7 : 1) * (w.meta === p.id ? 1.25 : 1) * (EDIFICIOS[p.tipo].da === MONEDA.COMIDA ? falta : p.rica)) / (4 + lejos(w, p)); if (n > nota) { nota = n; mejor = p; } }
           if (mejor) { w.estado = W.A_RECOGER; w.meta = mejor.id; } else if (w.carga) w.estado = W.A_ENTREGAR;
         }
       }
       if (w.estado === W.A_RECOGER) {
-        const p = pads[w.meta]; ir = { x: p.ex + Math.sin(w.lado) * 0.6, z: p.ez + 1.45 }; if (!p.pila && (p.seca || p.ladrones || p.estado === DE_PAD.VACIO || (lejos(w, ir) < 0.6 && (w.aguarda = (w.aguarda || 0) + dt) > 2.5))) { w.aguarda = 0; w.estado = w.carga ? W.A_ENTREGAR : W.LIBRE; } else if (p.pila && lejos(w, ir) < 0.5) { w.aguarda = 0; w.reloj -= dt; if (w.reloj <= 0) { w.reloj = TRABAJADOR.tarda / brio; p.pila--; w.carga++; w.rica = p.rica; w.que = EDIFICIOS[p.tipo].da; avisar('CARGA', { x: w.x, z: w.z }); } }
+        const p = pads[w.meta]; ir = { x: p.ex + Math.sin(w.lado) * 0.6, z: p.ez + 1.45 }; if (!p.pila && (p.seca || p.ladrones || p.estado === DE_PAD.VACIO || (lejos(w, ir) < 0.6 && (w.aguarda = (w.aguarda || 0) + dt) > 2.5))) { w.aguarda = 0; w.estado = w.carga ? W.A_ENTREGAR : W.LIBRE; } else if (p.pila && lejos(w, ir) < 0.5) { w.aguarda = 0; w.reloj -= dt; if (w.reloj <= 0) { w.reloj = TRABAJADOR.tarda * TRABAJADOR.carga / cabe / brio; p.pila--; w.carga++; w.rica = p.rica; w.que = EDIFICIOS[p.tipo].da; avisar('CARGA', { x: w.x, z: w.z }); } }
       } else if (w.estado === W.A_ENTREGAR) {
         ir = castillo; cerca = EDIFICIOS.CASTILLO.radio + 0.75; if (lejos(w, castillo) < cerca + 0.15) { const e = w.que === MONEDA.ORO ? EDIFICIOS.MINA : EDIFICIOS.GRANJA; ganar(w.que, e.produce * w.carga * (w.rica || 1) * (w.que === MONEDA.ORO ? 1 + mas('ORO') : 1), w.x, w.z, 'TRABAJADOR'); w.carga = 0; w.que = null; w.estado = W.LIBRE; }
       } else if (w.estado === W.AYUDA) { const p = pads[w.meta]; ir = { x: p.x + Math.sin(w.lado) * 1.5, z: p.z + Math.cos(w.lado) * 1.5 }; }
@@ -295,6 +295,6 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
     estrellas: () => Math.min(est.reintento ? 2 : 3, est.peor >= 0.8 ? 3 : est.peor >= 0.4 ? 2 : 1),
     quedan: () => porSalir.length + enemigos.filter((e) => e.estado !== DE_ENEMIGO.MUERE).length, totalOleadas: total, adelantar: () => empezarOleada(true),
     seguirSinFin() { est.sinFin = true; est.fase = FASE.ESPERA; est.reloj = def.espera; sacarCartas(); },
-    avanzar(dt, mando = {}) { mandoRitmo = mando.ritmo || 1; est.t += dt; est.pulso = Math.max(0, est.pulso - dt); est.meteoro = Math.max(0, est.meteoro - dt); moverCaidas(dt); est.rayo = Math.max(0, est.rayo - dt); est.botas = Math.max(0, est.botas - dt); while (entradas.length && entradas[0][0] < est.t - VENTANA_S) entradas.shift(); est.ritmo = entradas.reduce((a, q) => a + q[1], 0) * 60 / Math.min(VENTANA_S, Math.max(8, est.t)); moverJugador(dt, mando); if (est.fase === FASE.PERDIDO) return; cobrarPads(dt); trabajar(dt); moverTrabajadores(dt); moverTiros(dt); moverEnemigos(dt); moverSueltos(dt); recogerTesoros(dt); llevarOleadas(dt); },
+    avanzar(dt, mando = {}) { mandoRitmo = mando.ritmo || 1; est.t += dt; est.pulso = Math.max(0, est.pulso - dt); est.meteoro = Math.max(0, est.meteoro - dt); moverCaidas(dt); est.rayo = Math.max(0, est.rayo - dt); est.botas = Math.max(0, est.botas - dt); est.festin = Math.max(0, est.festin - dt); while (entradas.length && entradas[0][0] < est.t - VENTANA_S) entradas.shift(); est.ritmo = entradas.reduce((a, q) => a + q[1], 0) * 60 / Math.min(VENTANA_S, Math.max(8, est.t)); moverJugador(dt, mando); if (est.fase === FASE.PERDIDO) return; cobrarPads(dt); trabajar(dt); moverTrabajadores(dt); moverTiros(dt); moverEnemigos(dt); moverSueltos(dt); recogerTesoros(dt); llevarOleadas(dt); },
   };
 }
