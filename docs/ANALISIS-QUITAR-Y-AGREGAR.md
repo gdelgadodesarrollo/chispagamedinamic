@@ -23,13 +23,12 @@ Análisis con partidas simuladas, lectura del código y comparación con juegos 
 
 ## Qué agregaría, por orden
 
-1. **Ver el alcance de una torre antes de pagarla.** Falta de verdad y es barato.
-2. **Vender o mover torres** recuperando parte del oro. Hoy un error se arrastra toda la partida.
-3. **Un objetivo extra por nivel** (por ejemplo, «sin perder barreras»): da motivos para volver.
-4. **Guardar cada partida por segundos.** Hoy solo hay totales, y sin eso no se sabe cuándo te aburres. Es lo que permitiría afinar con tus partidas y no con pilotos.
-5. **Cargar los modelos por partes.** Ahora se cargan todos antes de empezar y el juego pesa 15,6 MB.
-6. **Una decisión en los niveles 13 y 18.** La defensa aguantaba sola desde la oleada 4 en el 70–80 % de las partidas. El 13 ahora es una conquista, que obliga a salir; el 18 falta comprobarlo.
-7. **Versión en inglés**, si se quiere publicar en portales.
+1. **Vender o mover torres** recuperando parte del oro. Hoy un error se arrastra toda la partida.
+2. **Un objetivo extra por nivel** (por ejemplo, «sin perder barreras»): da motivos para volver.
+3. **Guardar cada partida por segundos.** Hoy solo hay totales, y sin eso no se sabe cuándo te aburres. Es lo que permitiría afinar con tus partidas y no con pilotos.
+4. **Cargar los modelos por partes.** Ahora se cargan todos antes de empezar y el juego pesa 15,6 MB.
+5. **Una decisión en los niveles 13 y 18.** La defensa aguantaba sola desde la oleada 4 en el 70–80 % de las partidas. El 13 ahora es una conquista, que obliga a salir; el 18 falta comprobarlo.
+6. **Versión en inglés**, si se quiere publicar en portales.
 
 ## Qué dejaría como está
 
@@ -40,6 +39,7 @@ Análisis con partidas simuladas, lectura del código y comparación con juegos 
 ## Lo que se desmintió
 
 - «Última guardia es la mejor oferta con diferencia» (+27 puntos): con otras semillas la ventaja fue cero.
+- «No se ve el alcance de una torre»: sí se ve. Al acercarse sale un círculo azul, también antes de pagarla, y otro verde con el del nivel siguiente.
 - «Pegamento es la peor barrera» y «poner la estrella en la granja perjudica»: no se repite.
 - Las cifras de carga atribuidas a Poki no se sostienen.
 
