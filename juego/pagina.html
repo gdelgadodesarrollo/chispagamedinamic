@@ -6,6 +6,7 @@
 <title>Chispa · Refugio Estelar</title>
 <meta name="claude:search" content="Videojuego 3D de defensa de torres y construcción de base en un asteroide, con la mascota Chispa. Se levantan torres, minas y barreras, se eligen cartas y se resisten oleadas. Tiene un viaje de 20 niveles cortos con reglas propias, un modo sin fin y un taller de mejoras. Se juega con teclado o con el dedo. También: tower defense, action defense.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l4 9 10 1-7 7 2 11-9-6-9 6 2-11-7-7 10-1z' fill='%23ffc93c'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="iconos/icono-180.png">
 <style>
 :root{--oro:#ffc93c;--comida:#ff8a4c;--tinta:#1b1a3d;--panel:rgba(24,22,58,.82);--borde:rgba(255,255,255,.16);--ok:#58d68d;--mal:#ff5a5f;--azul:#5cc8ff}
 *{box-sizing:border-box;margin:0}
@@ -71,6 +72,7 @@ h1{font-size:clamp(40px,6.6vw,88px);line-height:.98;font-weight:900;text-shadow:
 .tactil #b-pulso,.tactil #b-meteoro{width:112px;height:112px}.tactil #b-pulso span,.tactil #b-meteoro span{width:88px;height:88px;font-size:30px}.tactil #b-pulso small,.tactil #b-meteoro small{font-size:17px;opacity:1}.tactil #b-pulso{right:calc(20px + env(safe-area-inset-right));bottom:20px}.tactil #b-meteoro{right:calc(146px + env(safe-area-inset-right));bottom:20px}
 .tactil #inicio h1,.tactil .teclas{display:none}.tactil #inicio .dentro{width:min(1040px,calc(96vw / var(--z)));max-height:calc(98vh / var(--z))}.tactil .caja{max-height:calc(97vh / var(--z));padding:16px 22px}.tactil .cabeza{margin-top:8px}.tactil .panel{padding:10px 14px;margin-top:8px}.tactil #mapa{height:calc(41vh / var(--z))}.tactil #ficha{margin-top:16px;padding-top:8px}.tactil .acciones{margin-top:12px}.tactil #retomar{margin-top:6px}.tactil #retomar #b-continuar{padding:12px 22px;font-size:17px}.tactil h2{font-size:28px}.tactil .grande{padding:11px 26px}.tactil .carta{min-height:160px;padding:18px 12px}.tactil .cartas{margin-top:14px}
 .tactil #fin .caja{width:min(960px,calc(95vw / var(--z)));display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,auto) auto;column-gap:26px;align-items:start}.tactil #fin .caja>*{grid-column:1}.tactil #fin #f-motivos{grid-column:2;grid-row:1/4;margin-top:0}.tactil #fin #f-reparto{grid-column:2;grid-row:4/6}.tactil #fin .acciones{grid-column:1/-1}.tactil #fin .resumen{margin-top:10px}.tactil #f-estrellas{font-size:40px;margin-top:2px}.tactil #f-motivos li{font-size:14px;padding:6px 10px}.tactil .grande:active,.tactil .otro:active,.tactil .carta:active,.tactil .rama:active{filter:brightness(1.25)}
+#b-instalar.oculto{display:none}#pasos-lista{text-align:left;margin:16px 0 0;padding-left:26px;font-size:18px;font-weight:600;line-height:1.5}#pasos-lista li{margin-top:8px}
 @media (prefers-reduced-motion:reduce){.chapa.salta,.chapa.falta{animation:none}}
 </style>
 </head>
@@ -96,13 +98,14 @@ h1{font-size:clamp(40px,6.6vw,88px);line-height:.98;font-weight:900;text-shadow:
 <div class="panel" id="p-viaje"><div id="mapa"></div><div id="ficha"></div></div>
 <div class="panel" id="p-clasicos"><div class="niveles" data-niveles></div></div>
 <div class="panel" id="p-taller"><p class="sub">Opciones nuevas para tus partidas. Los cristales se ganan jugando, también al perder.</p><div class="niveles" id="estante"></div></div>
-<div class="fila cabeza"><span class="sub">Dificultad</span><div class="dificultad" data-dificultad></div><button class="otro" id="b-historial">Mis partidas</button></div>
+<div class="fila cabeza"><span class="sub">Dificultad</span><div class="dificultad" data-dificultad></div><button class="otro" id="b-historial">Mis partidas</button><button class="otro oculto" id="b-instalar">Instalar</button></div>
 <div id="retomar"><button class="grande oculto" id="b-continuar"></button><div class="fila"><span class="sub">Seguirla en</span><div class="dificultad" data-partida></div></div></div>
 <p class="teclas"><kbd>W A S D</kbd> moverte · Chispa ataca sola · <kbd>E</kbd> pulso · <kbd>Q</kbd> habilidad · párate 1,5 s en un círculo para construir</p></div></div>
 <div id="pausa" class="pantalla oculto"><div class="caja"><h2>En pausa</h2><p class="sub" id="p-regla"></p><div class="acciones"><button class="grande" id="b-seguir">Seguir</button><button class="otro" id="b-reiniciar">Reiniciar nivel</button><button class="otro" id="b-inicio">Salir al inicio</button></div><div><p class="sub" style="font-size:14px;margin-top:14px">Dificultad de esta partida</p><div class="dificultad" style="margin-top:4px" data-partida></div></div><p class="sub" id="p-equipo" style="font-size:12px;margin-top:10px"></p><p class="teclas"><kbd>P</kbd> pausa · <kbd>R</kbd> reiniciar · <kbd>M</kbd> sonido · <kbd>V</kbd> velocidad · <kbd>Espacio</kbd> siguiente oleada · <kbd>E</kbd> pulso · <kbd>Q</kbd> habilidad</p></div></div>
 <div id="fin" class="pantalla oculto"><div class="caja"><h2 id="f-titulo"></h2><div id="f-estrellas"></div><div id="f-cristales"></div><p class="sub" id="f-texto"></p><div class="resumen"><div><b id="f-olas"></b>oleadas</div><div><b id="f-bajas"></b>enemigos derrotados</div><div><b id="f-obras"></b>obras</div></div><ul id="f-motivos"></ul><div id="f-reparto"></div><div class="acciones" id="f-acciones"></div></div></div>
 <div id="cartas" class="pantalla oculto"><div class="caja"><h2>Elige una mejora</h2><p class="sub" id="c-texto"></p><div class="cartas" id="c-lista"></div></div></div>
 <div id="historial" class="pantalla oculto"><div class="caja"><h2>Mis partidas</h2><div id="h-lista"></div><div class="acciones"><button class="grande" id="b-cerrar">Cerrar</button></div></div></div>
+<div id="pasos" class="pantalla oculto"><div class="caja"><h2>Guardar en la pantalla de inicio</h2><ol id="pasos-lista"></ol><div class="acciones"><button class="grande" id="b-pasos">Entendido</button></div></div></div>
 <div id="gira" class="pantalla oculto"><div class="caja"><h2>Se juega en horizontal</h2><p class="sub">Gira el móvil, o toca el botón.</p><div class="acciones"><button class="grande" id="b-gira">Poner en horizontal</button></div></div></div>
 <div id="carga" class="pantalla"><div style="text-align:center"><h2>Refugio Estelar</h2><div id="barra"><i></i></div><p class="sub" id="carga-texto">Preparando el asteroide…</p></div></div>
 <!--CODIGO-->

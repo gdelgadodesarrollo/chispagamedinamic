@@ -16,6 +16,7 @@ import { crearVista, COLOR, DE_PODER } from './vista.js';
 import { afinarLetras, crearEfectos, aPantalla, letrero, barraDe, icono } from './efectos.js';
 import { crearSonido } from './sonido.js';
 import { TACTIL, alTocar, aPantallaCompleta, crearPalanca, sinTeclas } from './tactil.js';
+import { instalar, prepararInstalacion, sePuedeInstalar } from './instalar.js';
 import MODELOS from './modelos-usados.js';
 
 const ESTADO = Object.freeze({ CARGA: 'CARGA', TITLE: 'TITLE', PLAYING: 'PLAYING', LEVEL_CLEAR: 'LEVEL_CLEAR', GAME_OVER: 'GAME_OVER', VICTORY: 'VICTORY' });
@@ -148,6 +149,7 @@ addEventListener('keydown', (ev) => {
 addEventListener('keyup', (ev) => teclas.delete(ev.code)); addEventListener('blur', () => { teclas.clear(); palanca.soltar(); pausar(true); }); for (const e of ['pointerdown', 'pointerup']) addEventListener(e, () => sonido.despertar()); // con el dedo, el sonido solo se puede abrir al levantarlo
 document.addEventListener('fullscreenchange', () => { if (TACTIL && !document.fullscreenElement) pausar(true); }); if (TACTIL) { document.body.classList.add('tactil'); addEventListener('contextmenu', (ev) => ev.preventDefault()); } $('b-gira').onclick = aPantallaCompleta;
  document.addEventListener('visibilitychange', () => { if (document.hidden) { teclas.clear(); pausar(true); } });
+prepararInstalacion(() => ver('b-instalar', sePuedeInstalar())); ver('b-instalar', sePuedeInstalar()); $('b-instalar').onclick = async () => { const L = await instalar(); if (!L) return; $('pasos-lista').innerHTML = L.map((s) => `<li>${s}</li>`).join(''); ver('pasos', true); }; $('b-pasos').onclick = () => ver('pasos', false);
 alTocar($('b-pausa'), () => pausar()); $('b-seguir').onclick = () => { aPantallaCompleta(); pausar(false); }; $('b-reiniciar').onclick = () => { pausar(false); empezar(partida.est.indice); }; alTocar($('b-sonido'), () => { sonido.alternar(); dibujarSonido(); }); alTocar($('b-ritmo'), cambiarRitmo); verRitmo(); $('b-inicio').onclick = aInicio; $('b-historial').onclick = dibujarHistorial; $('b-cerrar').onclick = () => ver('historial', false); alTocar($('b-meteoro'), () => partida?.meteoro()); alTocar($('b-pulso'), () => partida?.pulso()); alTocar($('siguiente'), () => partida?.adelantar());
 const mando = () => { if (palanca.activa()) return { x: palanca.x(), z: palanca.z() }; let x = 0, z = 0; for (const k of teclas) { x += DIR[k][0]; z += DIR[k][1]; } return { x: Math.sign(x), z: Math.sign(z), ...(window.__mando || {}) }; };
 

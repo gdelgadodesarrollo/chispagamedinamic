@@ -1,8 +1,10 @@
-// Sirve el juego a los aparatos de la misma wifi, para jugarlo en el móvil. Solo entrega index.html, nada más de la carpeta. Uso: node herramientas/servir.mjs [puerto]
+// Sirve el juego a los aparatos de la misma wifi, para jugarlo en el móvil. Solo entrega index.html y lo necesario para instalarlo, nada más de la carpeta. Uso: node herramientas/servir.mjs [puerto]
 import fs from 'node:fs'; import http from 'node:http'; import os from 'node:os'; import { fileURLToPath } from 'node:url'; import { gzipSync } from 'node:zlib';
 const PUERTO = Number(process.argv[2] || 8750), pagina = fileURLToPath(new URL('../index.html', import.meta.url)); let hecho = null;
+const PIEZAS = { '/manifest.webmanifest': 'application/manifest+json', '/sw.js': 'text/javascript', '/iconos/icono-180.png': 'image/png', '/iconos/icono-192.png': 'image/png', '/iconos/icono-512.png': 'image/png', '/iconos/mascara-512.png': 'image/png' };
 const dame = () => { const { mtimeMs } = fs.statSync(pagina); if (hecho?.mtimeMs !== mtimeMs) hecho = { mtimeMs, datos: gzipSync(fs.readFileSync(pagina), { level: 6 }) }; return hecho.datos; };
 const s = http.createServer((q, r) => {
+  const pieza = PIEZAS[q.url.split('?')[0]]; if (['GET', 'HEAD'].includes(q.method) && pieza) { try { const d = fs.readFileSync(new URL('..' + q.url.split('?')[0], import.meta.url)); r.writeHead(200, { 'Content-Type': pieza, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' }); return r.end(q.method === 'HEAD' ? undefined : d); } catch { r.writeHead(404); return r.end(); } }
   if (!['GET', 'HEAD'].includes(q.method) || !['/', '/index.html'].includes(q.url.split('?')[0])) { r.writeHead(404); return r.end(); }
   try { const d = dame(); r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Encoding': 'gzip', 'Content-Length': d.length, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' }); r.end(q.method === 'HEAD' ? undefined : d); } catch { r.writeHead(500); r.end('Falta index.html'); }
 });
