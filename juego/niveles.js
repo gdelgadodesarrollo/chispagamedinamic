@@ -26,7 +26,7 @@ export const PODER = Object.freeze({ RAYO: { nombre: 'Doble daño', dura: 18 }, 
 export const PAGO = Object.freeze({ espera: 1.5, minimo: 45, segundos: 0.8 });
 /** Golpear mucho rato lo mismo enfurece: así ninguna reparación aguanta para siempre. */
 export const FURIA = Object.freeze({ tras: 10, crece: 0.15 });
-export const DIFICULTAD = Object.freeze({ NORMAL: { nombre: 'Normal', fuerza: 1 }, DIFICIL: { nombre: 'Difícil', fuerza: 1.25 }, PESADILLA: { nombre: 'Pesadilla', fuerza: 1.5 } });
+export const DIFICULTAD = Object.freeze({ NORMAL: { nombre: 'Normal' }, DIFICIL: { nombre: 'Difícil' }, PESADILLA: { nombre: 'Pesadilla' } });
 
 export const ENEMIGOS = Object.freeze({
   SOLDADO: { nombre: 'Varano', plural: 'varanos', hp: 24, vel: 1.75, dano: 5, cada: 1.0, oro: 4, tam: 1, radio: 0.34, alcance: 0.55 },
@@ -53,7 +53,7 @@ const T = TIPO;
 // Cada grupo de una oleada: [tipo, cuántos, segundos entre uno y otro, cuándo empiezan, por qué camino (-1: repartidos)]
 export const NIVELES = Object.freeze([
   {
-    id: 1, nombre: 'Paso del Valle', lema: 'Un camino… y un flanco que se abre a mitad de partida', clima: null, grande: 1, fuerza: [1, 1.1, 1.25, 1.5, 1.85, 2.4, 3.2, 4.3], topeTrabajadores: 6, oro: 140, comida: 16, tesoros: 3, primera: 28, espera: 20, zoom: 15.5,
+    id: 1, nombre: 'Paso del Valle', lema: 'Un camino… y un flanco que se abre a mitad de partida', clima: null, grande: 1, fuerza: [1, 1.1, 1.25, 1.5, 1.85, 2.4, 3.2, 4.3], dureza: { NORMAL: 1, DIFICIL: 1.75, PESADILLA: 2.05 }, topeTrabajadores: 6, oro: 140, comida: 16, tesoros: 3, primera: 28, espera: 20, zoom: 15.5,
     castillo: [0, 11.2], inicio: [-1.6, 8.0], flanco: { ruta: 1, desde: 5, parte: [0.25, 0.5] },
     rutas: [[[11, -17.6], [4.5, -13], [-7, -10.6], [-9.2, -5], [-1, -2.2], [7.6, 0.2], [6.6, 4.4], [0.6, 5.4], [0, 9.0]], [[-19, 2.6], [-14.6, 5.2], [-10.4, 5.0], [-6.2, 5.7], [-2.4, 6.0], [-0.3, 7.4], [0, 9.0]]], ancho: 1.15,
     pads: [
@@ -68,7 +68,7 @@ export const NIVELES = Object.freeze([
     ],
   },
   {
-    id: 2, nombre: 'Doble Muralla', lema: 'Dos caminos a la vez, y cada partida cambian de lado', clima: 'VELA', grande: 1.1, fuerza: [1, 1.1, 1.3, 1.6, 2.0, 2.5, 3.1, 3.7, 4.2, 4.7], topeTrabajadores: 9, oro: 280, comida: 30, tesoros: 4, primera: 34, espera: 22, zoom: 17,
+    id: 2, nombre: 'Doble Muralla', lema: 'Dos caminos a la vez, y cada partida cambian de lado', clima: 'VELA', grande: 1.1, fuerza: [1, 1.1, 1.3, 1.6, 2.0, 2.5, 3.1, 3.7, 4.2, 4.7], dureza: { NORMAL: 1, DIFICIL: 1.32, PESADILLA: 1.42 }, topeTrabajadores: 9, oro: 280, comida: 30, tesoros: 4, primera: 34, espera: 22, zoom: 17,
     castillo: [0, 11.8], inicio: [-1.6, 8.4], gira: true,
     rutas: [[[-12.4, -15], [-14.4, -10.4], [-7.6, -8.4], [-6.8, -4.6], [-13.2, -2.8], [-12.6, 2.2], [-6.5, 2.0], [-2, 4.8], [0, 9.6]], [[12.4, -15], [7, -11.8], [13.4, -8.8], [13.2, -4], [6.6, -2.4], [8, 1.7], [4.4, 4.1], [0.8, 5.6], [0, 9.6]]], ancho: 1.15,
     pads: [
@@ -85,7 +85,7 @@ export const NIVELES = Object.freeze([
   },
   {
     // La regla propia: las vetas se agotan. Cada mejora abre filón nuevo, pero al final hay que mudarse a otra mina.
-    id: 3, nombre: 'Cantera Helada', lema: 'El refugio en el centro, tres frentes y minas que se agotan', clima: 'NIVAL', grande: 1.1, reserva: [60, 80, 110, 150, 210], fuerza: [1, 1.1, 1.25, 1.5, 1.85, 2.25, 2.7, 3.2, 3.7, 4.2], topeTrabajadores: 9, oro: 320, comida: 30, tesoros: 4, primera: 42, espera: 22, zoom: 17,
+    id: 3, nombre: 'Cantera Helada', lema: 'El refugio en el centro, tres frentes y minas que se agotan', clima: 'NIVAL', grande: 1.1, reserva: [60, 80, 110, 150, 210], fuerza: [1, 1.1, 1.25, 1.5, 1.85, 2.25, 2.7, 3.2, 3.7, 4.2], dureza: { NORMAL: 1, DIFICIL: 1.12, PESADILLA: 1.22 }, topeTrabajadores: 9, oro: 320, comida: 30, tesoros: 4, primera: 42, espera: 22, zoom: 17,
     castillo: [0, 1.6], inicio: [-1.8, 4.6], gira: true,
     rutas: [[[3.5, -18.8], [7.4, -14.2], [1.0, -11.6], [-5.0, -9.8], [-3.4, -6.0], [0, -3.8], [0, -0.7]], [[-18.8, -4.6], [-14.0, -6.4], [-11.4, -1.6], [-14.0, 3.0], [-9.6, 5.0], [-5.6, 2.4], [-2.3, 1.6]], [[13.0, 14.6], [8.4, 12.8], [12.6, 8.4], [12.4, 3.8], [7.0, 4.8], [5.2, 1.8], [2.3, 1.6]]], ancho: 1.15,
     pads: [
