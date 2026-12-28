@@ -39,3 +39,25 @@ En «Dos frentes», Difícil: 90 / 20 / 20 / 50 %. Economía es la mejor apertur
 - **Guardado**: trae lo antiguo sin tocarlo, repetirlo no duplica, un documento dañado se recupera de su generación anterior, y con el disco lleno o prohibido se avisa y se puede jugar.
 
 Las funciones trigonométricas son propias ([mates.js](../motor/comun/mates.js)) para que den lo mismo en cualquier navegador. Solo se ha comprobado entre Node y Chrome, que comparten motor; Safari y Firefox quedan sin comprobar.
+
+## F02–F07 · Partidas distintas, estrella, fusiones, terreno vivo y jefes (2026-12-28)
+
+| Qué | Con qué | Resultado |
+|---|---|---|
+| Reglas sin gráficos: 8 ofertas, 6 destinos de la estrella, robo, escape y recuperación, 6 fusiones, 8 sucesos, doble o nada ganado y perdido, 8 jefes, adaptación, guardar a mitad de cada cosa | `node herramientas/probar-reglas.mjs` | 178 comprobaciones, todo correcto |
+| Lo que se ve y se toca en PC: pronóstico con teclado, estrella (F), fusión (G/X), doble (N), trato, repetir condiciones, nueva variante, Relámpago y Reto de jefe | `node herramientas/probar-vivo.mjs` | 24 comprobaciones, todo correcto |
+| Móvil simulado, incluido el pronóstico con el dedo | `node herramientas/probar-movil.mjs` | 26 comprobaciones, todo correcto |
+| 4000 pronósticos (20 niveles × 200 semillas) | `probar-reglas.mjs` | Todos válidos y repetibles; la nueva variante nunca repite la pareja |
+
+**Equilibrio** (`node herramientas/equilibrio.mjs semillas dificultad`, un piloto automático con tres aperturas, no personas):
+
+| Dificultad | Partidas | Gana | Atascos | Minutos |
+|---|---|---|---|---|
+| Normal | 360 | 68 % | 0 | 3,4 |
+| Difícil | 240 | 55 % | 0 | 3,3 |
+| Pesadilla | 360 | 46 % | 0 | 3,3 |
+
+- Antes del ajuste el piloto ganaba un 42 % en Normal, con tres jefes sin ninguna victoria. Se bajó la vida de las oleadas un 8 %, la última un 10 % y la de los jefes un 28 % (`ALIVIO` en `juego/escenarios.js`), y la Colmena pasó de tres nidos a dos.
+- En Normal todas las ofertas quedan entre el 61 % y el 81 %, y todos los niveles entre el 28 % (nivel 3) y el 100 % (nivel 18).
+- **Sin resolver**: en Pesadilla, el piloto solo gana el 6 % de los encuentros con la Colmena y ninguno de los pocos con el Coleccionista en el nivel 5. Antes tampoco pasaba ese nivel en esa dificultad.
+- **Mapas alternativos (03.4)**: lo que cambia del mapa es la mina de la «Veta remota» y el camino que abre el terremoto. Los dos buscan un sitio que no pise caminos ni círculos; si el camino no cabe, sale el puente. No hay trazados completos nuevos por nivel.

@@ -188,12 +188,12 @@ Orden sugerido de commits. Marcar cada casilla al pasar su prueba, con el identi
 
 **Depende de F01**. Para empezar, mantener la geometría del nivel 2 y variar los desafíos que llegan por cada camino.
 
-- [ ] **02.1** Crear el generador de pronósticos. Fijar para toda la partida las dos primeras oleadas, el flanco afectado, la regla ambiental, dos oportunidades compatibles y el anticipo del final. No consumir azar de combate al consultar la vista previa.
-- [ ] **02.2** Dibujar el mapa previo con rutas, amenazas, beneficio, coste y duración. Al señalar cada opción, resaltar lo que cambiaría. Esperar la confirmación antes de arrancar reloj y cobros. Permitir teclado y toque.
-- [ ] **02.3** Implementar «Pacto del mercader» con oro inicial extra y minas cerradas durante las dos primeras oleadas. Mostrar cuándo se reabren. Comprobar que se puede sobrevivir sin depender de una mina bloqueada.
-- [ ] **02.4** Implementar «Última guardia» con una torre legendaria prestada que se pierde al ser destruida. Definir cómo recibe daño y cómo vuelve a quedar disponible el espacio. Probar que la torre no reaparece al recargar.
-- [ ] **02.5** Añadir «Repetir condiciones» y «Nueva variante» al final. La primera reproduce mapa, oferta y amenazas y permite otra decisión. La segunda cambia el pronóstico y evita repetir la pareja cuando existen alternativas. Guardar la elección antes de gastar.
-- [ ] **02.6** Adaptar consejos y avisos. Comparar en idénticas condiciones las cuatro aperturas de F00. Registrar las diferencias de gasto, daño, victoria y duración, y probar ambas oportunidades en pantalla pequeña.
+- [x] **02.1** Crear el generador de pronósticos. Fijar para toda la partida las dos primeras oleadas, el flanco afectado, la regla ambiental, dos oportunidades compatibles y el anticipo del final. No consumir azar de combate al consultar la vista previa.
+- [x] **02.2** Dibujar el mapa previo con rutas, amenazas, beneficio, coste y duración. Al señalar cada opción, resaltar lo que cambiaría. Esperar la confirmación antes de arrancar reloj y cobros. Permitir teclado y toque.
+- [x] **02.3** Implementar «Pacto del mercader» con oro inicial extra y minas cerradas durante las dos primeras oleadas. Mostrar cuándo se reabren. Comprobar que se puede sobrevivir sin depender de una mina bloqueada.
+- [x] **02.4** Implementar «Última guardia» con una torre legendaria prestada que se pierde al ser destruida. Definir cómo recibe daño y cómo vuelve a quedar disponible el espacio. Probar que la torre no reaparece al recargar.
+- [x] **02.5** Añadir «Repetir condiciones» y «Nueva variante» al final. La primera reproduce mapa, oferta y amenazas y permite otra decisión. La segunda cambia el pronóstico y evita repetir la pareja cuando existen alternativas. Guardar la elección antes de gastar.
+- [x] **02.6** Adaptar consejos y avisos. Comparar en idénticas condiciones las cuatro aperturas de F00. Registrar las diferencias de gasto, daño, victoria y duración, y probar ambas oportunidades en pantalla pequeña.
 
 **Salida** · Jugar el nivel entero por ambas ramas. Debe haber escenarios en los que compense abrir con economía y otros con defensa o Chispa. Si una sola secuencia domina todas las alternativas, revisar costes, posición y amenazas antes de multiplicar el contenido.
 
@@ -201,11 +201,11 @@ Orden sugerido de commits. Marcar cada casilla al pasar su prueba, con el identi
 
 **Depende de F02**.
 
-- [ ] **03.1** Asignar a cada variante requisitos de nivel, caminos, edificios y dificultad. Validar combinaciones antes de ofrecerlas. Ejemplos incompatibles son bloquear las minas en «Sin minas» o exigir una compra del Taller que el jugador no posee.
-- [ ] **03.2** Añadir la veta remota con urracas, la tormenta anunciada sobre el norte y la caravana que concede trabajadores si llega. Mostrar objetivo, ruta, peligro, premio y alternativa si se pierde. Respetar el límite de trabajadores.
-- [ ] **03.3** Variar composición, llegada y dirección desde la primera oleada y el apoyo del combate final. Conservar las reglas características de cada nivel, los respiros y los picos 5, 10, 15 y 20. Mantener un aprendizaje gradual en «Primer paso».
-- [ ] **03.4** Habilitar mapas alternativos validados donde aporten decisiones. Verificar caminos transitables, círculos accesibles, alcance defensivo inicial, ausencia de solapamientos y límites de representación. Si falla el sorteo, usar un mapa válido conocido y registrar la causa.
-- [ ] **03.5** Ejecutar la matriz por nivel, variante, dificultad, apertura y equipo. Guardar resultados por semilla, con y sin ventajas del Taller. Revisar las combinaciones imposibles y los premios que permiten acumular recursos sin límite.
+- [x] **03.1** Asignar a cada variante requisitos de nivel, caminos, edificios y dificultad. Validar combinaciones antes de ofrecerlas. Ejemplos incompatibles son bloquear las minas en «Sin minas» o exigir una compra del Taller que el jugador no posee.
+- [x] **03.2** Añadir la veta remota con urracas, la tormenta anunciada sobre el norte y la caravana que concede trabajadores si llega. Mostrar objetivo, ruta, peligro, premio y alternativa si se pierde. Respetar el límite de trabajadores.
+- [x] **03.3** Variar composición, llegada y dirección desde la primera oleada y el apoyo del combate final. Conservar las reglas características de cada nivel, los respiros y los picos 5, 10, 15 y 20. Mantener un aprendizaje gradual en «Primer paso».
+- [x] **03.4** Habilitar mapas alternativos validados donde aporten decisiones. Verificar caminos transitables, círculos accesibles, alcance defensivo inicial, ausencia de solapamientos y límites de representación. Si falla el sorteo, usar un mapa válido conocido y registrar la causa.
+- [x] **03.5** Ejecutar la matriz por nivel, variante, dificultad, apertura y equipo. Guardar resultados por semilla, con y sin ventajas del Taller. Revisar las combinaciones imposibles y los premios que permiten acumular recursos sin límite.
 
 **Salida** · Toda variante ofertada coincide con el mapa jugado. Las semillas repetidas conservan condiciones. Cada nivel tiene alternativas significativas y las partidas v1 mantienen sus rutas.
 
@@ -213,11 +213,11 @@ Orden sugerido de commits. Marcar cada casilla al pasar su prueba, con el identi
 
 **Depende de F02**. Integrar con F03 antes de completar el Viaje.
 
-- [ ] **04.1** Introducir una estrella única con estados de transporte, instalación, tránsito, caída, robo y recuperación. Una transición atómica cambia portador y efecto. Destacar la estrella y los enemigos marcados incluso fuera de cámara.
-- [ ] **04.2** Implementar recoger y colocar por proximidad y confirmación contextual. Mostrar el efecto al acercarse, respetar pagos y evitar otra fila permanente de botones. Usar una recarga visible de traslado para evitar distracciones infinitas.
-- [ ] **04.3** Programar los seis destinos de la tabla. Probar individualmente la activación, retirada, destrucción y carga de partida en cada destino.
-- [ ] **04.4** Añadir el robo. Los enemigos marcados persiguen la estrella y el resto mantiene la presión sobre el refugio. Mostrar la ruta de huida, el portal y la ventana para interceptar. Al derrotar al ladrón se recupera la estrella.
-- [ ] **04.5** Resolver el escape. Como regla inicial, perder la bonificación hasta terminar la oleada y devolver la estrella al refugio al comenzar la siguiente. Eliminar bloqueos al acabar el nivel o destruir el destino mientras viaja. Probar que nunca existen dos estrellas.
+- [x] **04.1** Introducir una estrella única con estados de transporte, instalación, tránsito, caída, robo y recuperación. Una transición atómica cambia portador y efecto. Destacar la estrella y los enemigos marcados incluso fuera de cámara.
+- [x] **04.2** Implementar recoger y colocar por proximidad y confirmación contextual. Mostrar el efecto al acercarse, respetar pagos y evitar otra fila permanente de botones. Usar una recarga visible de traslado para evitar distracciones infinitas.
+- [x] **04.3** Programar los seis destinos de la tabla. Probar individualmente la activación, retirada, destrucción y carga de partida en cada destino.
+- [x] **04.4** Añadir el robo. Los enemigos marcados persiguen la estrella y el resto mantiene la presión sobre el refugio. Mostrar la ruta de huida, el portal y la ventana para interceptar. Al derrotar al ladrón se recupera la estrella.
+- [x] **04.5** Resolver el escape. Como regla inicial, perder la bonificación hasta terminar la oleada y devolver la estrella al refugio al comenzar la siguiente. Eliminar bloqueos al acabar el nivel o destruir el destino mientras viaja. Probar que nunca existen dos estrellas.
 
 | Destino | Poder y contraparte |
 |---|---|
@@ -234,10 +234,10 @@ Orden sugerido de commits. Marcar cada casilla al pasar su prueba, con el identi
 
 **Depende de F04**.
 
-- [ ] **05.1** Definir recetas, ubicación válida de los dos componentes, coste, resultado y posición final. Previsualizar alcance y edificios consumidos. Confirmar o cancelar sin gastar. Proteger el refugio, las rutas y los pagos activos.
-- [ ] **05.2** Implementar hielo con rayo, veneno con fuego y mortero con hielo. El fuego puede proceder de una barrera ígnea. Fijar las condiciones de cada reacción y limitar las cadenas a los blancos válidos.
-- [ ] **05.3** Implementar mina con torre, barrera con torre y dos torres de rayo. Mostrar el consumo de oro y permitir desactivar el gasto del cañón. Conservar los dos anclajes de la cerca como una sola estructura.
-- [ ] **05.4** Resolver la estrella instalada antes de consumir los componentes. Guardar la estructura resultante y el estado de ambos espacios. Actualizar trabajadores, cartas, consejos, reparaciones, ventas si existen y contadores de construcciones.
+- [x] **05.1** Definir recetas, ubicación válida de los dos componentes, coste, resultado y posición final. Previsualizar alcance y edificios consumidos. Confirmar o cancelar sin gastar. Proteger el refugio, las rutas y los pagos activos.
+- [x] **05.2** Implementar hielo con rayo, veneno con fuego y mortero con hielo. El fuego puede proceder de una barrera ígnea. Fijar las condiciones de cada reacción y limitar las cadenas a los blancos válidos.
+- [x] **05.3** Implementar mina con torre, barrera con torre y dos torres de rayo. Mostrar el consumo de oro y permitir desactivar el gasto del cañón. Conservar los dos anclajes de la cerca como una sola estructura.
+- [x] **05.4** Resolver la estrella instalada antes de consumir los componentes. Guardar la estructura resultante y el estado de ambos espacios. Actualizar trabajadores, cartas, consejos, reparaciones, ventas si existen y contadores de construcciones.
 
 | Combinación | Resultado visible |
 |---|---|
@@ -254,12 +254,12 @@ Orden sugerido de commits. Marcar cada casilla al pasar su prueba, con el identi
 
 **Depende de F03 y F05**.
 
-- [ ] **06.1** Crear la secuencia anuncio → zona señalada → decisión → efecto → resolución. Arbitrar prioridades con cartas, jefes y ayudas. Añadir iconos, contraste y señal sonora opcional. Evitar daños inevitables al aparecer.
-- [ ] **06.2** Añadir terremoto que abre una ruta, puente reparable o sacrificable e isla flotante que conecta caminos. Recalcular recorridos y objetivos sin teletransportar grupos, encerrar enemigos ni aislar al jugador.
-- [ ] **06.3** Añadir cráter con cristales, nave con tecnología recuperable y mercader en territorio peligroso. Definir cuándo se puede recoger cada premio y evitar que reaparezca al recargar.
-- [ ] **06.4** Añadir criatura neutral que aplasta ambos bandos y eclipse que desbloquea poderes temporales. Probar su retirada y la restauración exacta de efectos previos.
-- [ ] **06.5** Distinguir «Adelantar» en espera de «Doble o nada» durante el combate. Mostrar próxima amenaza y premio antes de solapar dos oleadas. Bloquear nuevos solapes hasta resolver ambas. Entregar una vez los premios y las cartas pendientes en orden. Desactivar en finales incompatibles.
-- [ ] **06.6** Incorporar Relámpago con objetivos condensados. Medir tiempos por modalidad, intervalos sin decisiones, duración de avisos y carga de pantalla. Ajustar la frecuencia de eventos y pausas, preservando el modo sin fin.
+- [x] **06.1** Crear la secuencia anuncio → zona señalada → decisión → efecto → resolución. Arbitrar prioridades con cartas, jefes y ayudas. Añadir iconos, contraste y señal sonora opcional. Evitar daños inevitables al aparecer.
+- [x] **06.2** Añadir terremoto que abre una ruta, puente reparable o sacrificable e isla flotante que conecta caminos. Recalcular recorridos y objetivos sin teletransportar grupos, encerrar enemigos ni aislar al jugador.
+- [x] **06.3** Añadir cráter con cristales, nave con tecnología recuperable y mercader en territorio peligroso. Definir cuándo se puede recoger cada premio y evitar que reaparezca al recargar.
+- [x] **06.4** Añadir criatura neutral que aplasta ambos bandos y eclipse que desbloquea poderes temporales. Probar su retirada y la restauración exacta de efectos previos.
+- [x] **06.5** Distinguir «Adelantar» en espera de «Doble o nada» durante el combate. Mostrar próxima amenaza y premio antes de solapar dos oleadas. Bloquear nuevos solapes hasta resolver ambas. Entregar una vez los premios y las cartas pendientes en orden. Desactivar en finales incompatibles.
+- [x] **06.6** Incorporar Relámpago con objetivos condensados. Medir tiempos por modalidad, intervalos sin decisiones, duración de avisos y carga de pantalla. Ajustar la frecuencia de eventos y pausas, preservando el modo sin fin.
 
 **Salida** · Probar los ocho sucesos del terreno y la apuesta tanto ganada como perdida. Ninguna ruta queda sin resolución ni se pueden duplicar premios o saltar el desenlace.
 
@@ -267,13 +267,13 @@ Orden sugerido de commits. Marcar cada casilla al pasar su prueba, con el identi
 
 **Depende de F06**.
 
-- [ ] **07.1** Registrar por perfil y nivel las primeras compras, el reparto del gasto, las especialidades, el tiempo cerca del refugio y el oro acumulado. Usar una ventana reciente limitada y permitir borrar o desactivar la adaptación.
-- [ ] **07.2** Elegir una respuesta legible según la tendencia anterior. Economía temprana atrae saboteadores, muchas torres traen interferencias, hielo repetido encuentra protección térmica, permanecer en casa arriesga edificios remotos y acumular oro atrae ladrones. Anticipar el cambio y dar una contramedida accesible. Congelar la respuesta en el pronóstico y excluirla de retos oficiales, versus y rescates históricos.
-- [ ] **07.3** Crear reglas comunes de entrada, señal, ataque, oportunidad de respuesta y recuperación para jefes. Conservar a la Reina Devoradora de las partidas antiguas. Distribuir los nuevos encuentros entre los picos y desafíos alternativos, sin exigir siete zonas nuevas.
-- [ ] **07.4** Incorporar al Coleccionista y a la Reina Espejo. Probar robo de una torre con estrella, devolución al terminar y copia con poderes limitados.
-- [ ] **07.5** Incorporar al Devoramundos y al Relojero. Separar los estados físicos reversibles de las compras, decisiones, premios y tiempo competitivo que se conservan.
-- [ ] **07.6** Incorporar al Mercader Oscuro y a la Colmena. Probar pactos rechazados y cierres de nidos, incluso si cae el último enemigo mientras se resuelve una invocación.
-- [ ] **07.7** Incorporar a la Reina Estelar. Combinar poderes anunciados según el historial o, en retos iguales para todos, mediante un guion predefinido. Verificar un desenlace posible con equipo base.
+- [x] **07.1** Registrar por perfil y nivel las primeras compras, el reparto del gasto, las especialidades, el tiempo cerca del refugio y el oro acumulado. Usar una ventana reciente limitada y permitir borrar o desactivar la adaptación.
+- [x] **07.2** Elegir una respuesta legible según la tendencia anterior. Economía temprana atrae saboteadores, muchas torres traen interferencias, hielo repetido encuentra protección térmica, permanecer en casa arriesga edificios remotos y acumular oro atrae ladrones. Anticipar el cambio y dar una contramedida accesible. Congelar la respuesta en el pronóstico y excluirla de retos oficiales, versus y rescates históricos.
+- [x] **07.3** Crear reglas comunes de entrada, señal, ataque, oportunidad de respuesta y recuperación para jefes. Conservar a la Reina Devoradora de las partidas antiguas. Distribuir los nuevos encuentros entre los picos y desafíos alternativos, sin exigir siete zonas nuevas.
+- [x] **07.4** Incorporar al Coleccionista y a la Reina Espejo. Probar robo de una torre con estrella, devolución al terminar y copia con poderes limitados.
+- [x] **07.5** Incorporar al Devoramundos y al Relojero. Separar los estados físicos reversibles de las compras, decisiones, premios y tiempo competitivo que se conservan.
+- [x] **07.6** Incorporar al Mercader Oscuro y a la Colmena. Probar pactos rechazados y cierres de nidos, incluso si cae el último enemigo mientras se resuelve una invocación.
+- [x] **07.7** Incorporar a la Reina Estelar. Combinar poderes anunciados según el historial o, en retos iguales para todos, mediante un guion predefinido. Verificar un desenlace posible con equipo base.
 
 | Jefe | Decisión característica |
 |---|---|
@@ -451,5 +451,6 @@ Actualizar este bloque en el mismo commit de cada tarea. Para evitar perder trab
 | 2026-12-28 | Documento completo. F00–F15 pendientes | En `da5d7be` ya figuran los cambios del marco web y un análisis competitivo complementario. Se recogieron sus alternativas al inicio de esta guía. | Comenzar por 00.1. Primera entrega jugable al completar F02. |
 | 2026-12-28 | F00 cerrada | [EVIDENCIA.md](EVIDENCIA.md), etiqueta `version-1`, `aperturas.mjs`, `ejemplos/v1.json` | 01.1 |
 | 2026-12-28 | F01 cerrada | [EVIDENCIA.md](EVIDENCIA.md), `probar-nucleo.mjs`, `probar-guardado.mjs` | 02.1 |
+| 2026-12-28 | F02–F07 cerradas | [EVIDENCIA.md](EVIDENCIA.md), `probar-reglas.mjs`, `probar-vivo.mjs`, `equilibrio.mjs` | 08.1 |
 
 **Formato para nuevas entradas** · Fecha, tarea, revisión de referencia, archivos de evidencia, pruebas ejecutadas y resultado, decisión de equilibrio, trabajo pendiente y siguiente tarea exacta. Mantener las casillas pendientes hasta haber verificado la entrega correspondiente.

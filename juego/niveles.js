@@ -71,7 +71,7 @@ export const ENEMIGOS = Object.freeze({
   DEVORAMUNDOS: { nombre: 'Devoramundos', plural: 'devoramundos', pista: 'marca un edificio: ponte al lado para salvarlo', hp: 1550, vel: 0.62, dano: 75, cada: 2.8, oro: 260, tam: 3.2, radio: 1.25, alcance: 1.5, empuja: true, area: 3.4, jefe: { cada: 11 } },
   RELOJERO: { nombre: 'El Relojero', plural: 'relojeros', pista: 'hace retroceder a los suyos', hp: 1350, vel: 0.7, dano: 60, cada: 2.4, oro: 260, tam: 2.8, radio: 1.1, alcance: 1.4, empuja: true, area: 3, jefe: { cada: 12 } },
   MERCADER: { nombre: 'Mercader Oscuro', plural: 'mercaderes oscuros', pista: 'ofrece tratos que también lo fortalecen', hp: 1400, vel: 0.66, dano: 60, cada: 2.6, oro: 260, tam: 2.9, radio: 1.1, alcance: 1.4, empuja: true, area: 3, jefe: { cada: 14 } },
-  COLMENA: { nombre: 'La Colmena', plural: 'colmenas', pista: 'sus nidos la curan: sal a romperlos', hp: 1250, vel: 0.6, dano: 60, cada: 2.6, oro: 260, tam: 3.0, radio: 1.2, alcance: 1.4, empuja: true, area: 3, jefe: { cada: 9 } },
+  COLMENA: { nombre: 'La Colmena', plural: 'colmenas', pista: 'sus nidos la curan: sal a romperlos', hp: 1150, vel: 0.6, dano: 60, cada: 2.6, oro: 260, tam: 3.0, radio: 1.2, alcance: 1.4, empuja: true, area: 3, jefe: { cada: 9 } },
   ESTELAR: { nombre: 'Reina Estelar', plural: 'reinas estelares', pista: 'junta dos poderes', hp: 1650, vel: 0.66, dano: 75, cada: 2.6, oro: 320, tam: 3.3, radio: 1.25, alcance: 1.5, empuja: true, area: 3.4, jefe: { cada: 10 } },
   NIDO: { nombre: 'Nido', plural: 'nidos', hp: 130, vel: 0, dano: 0, cada: 9, oro: 0, tam: 1.3, radio: 0.6, alcance: 0 },
 });

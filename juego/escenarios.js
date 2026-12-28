@@ -59,6 +59,8 @@ function cambiar(grupos, tipo, parte) {
   let quita = 0; const sale = []; for (const g of grupos) { if (!TROPA.includes(g[0]) || g[0] === tipo) { sale.push([...g]); continue; } const c = Math.max(tipo === 'SOLDADO' ? 0 : 1, Math.round(g[1] * (1 - parte))); quita += (g[1] - c) * pesa(g[0]); if (c) sale.push([g[0], c, g[2] * g[1] / c, g[3] || 0, g[4] ?? -1]); }
   const n = Math.round(quita / pesa(tipo)); if (n > 0) sale.push([tipo, n, Math.max(0.35, Math.min(3.5, 14 / n)), 2, -1]); return sale;
 }
+/** Lo que se quita de vida a cambio de lo que añaden sucesos, ofertas y jefes. Medido con herramientas/equilibrio.mjs. */
+const ALIVIO = Object.freeze({ oleada: 0.92, final: 0.9, jefe: 0.72 });
 /** Las oleadas de verdad: { estilo, grupos, ajuste }. `ajuste` compensa los redondeos para que la vida total sea la del nivel. */
 export function componer(def, e, azar) {
   const plan = sortearOleadas(def, azar), caminos = def.rutas.length, ultima = plan.length, A = AMENAZAS[e.amenaza]; return plan.map(({ estilo, grupos }, i) => {
@@ -67,7 +69,7 @@ export function componer(def, e, azar) {
     if (caminos > 1) { const manda = n < 4 ? e.flanco : (e.flanco + 1) % caminos, k = n === ultima ? 0.5 : 0.75; L = L.flatMap(([tipo, c, cada, desde = 0]) => { const a = Math.round(c * k), resto = c - a, M = []; if (a) M.push([tipo, a, cada * c / a, desde, manda]); for (let r = 0, van = 0, otros = caminos - 1; r < caminos; r++) if (r !== manda) { const q = Math.floor(resto * (van + 1) / otros) - Math.floor(resto * van / otros); van++; if (q) M.push([tipo, q, cada * c / q, desde + 2, r]); } return M; }); } else L = L.map(([tipo, c, cada, desde = 0]) => [tipo, c, cada, desde, 0]);
     if (e.llegada === 'GOLPES' && n < ultima) L = L.flatMap(([tipo, c, cada, desde, r]) => { if (c < 6) return [[tipo, c, cada, desde, r]]; const M = [], por = 5; for (let k = 0; k < c; k += por) M.push([tipo, Math.min(por, c - k), cada * 0.35, desde + k * cada, r]); return M; }); if (e.final === 'ESTAMPIDA' && n === ultima) L = L.map(([tipo, c, cada, desde, r]) => [tipo, c, cada * 0.5, desde * 0.5, r]);
     if (n === ultima && e.jefe) L.push([e.jefe, 1, 1, 7, Math.floor(azar() * caminos)]); if (OFERTAS[e.elegida]?.urracas && n < ultima) L.push(['LADRON', OFERTAS[e.elegida].urracas + (n > 3 ? 1 : 0), 3, 6, 0]); if (e.respuesta === 'LADRONES' && (n === 2 || n === 4)) L.push(['LADRON', 2, 3, 5, 0]);
-    const extra = L.filter((g) => ENEMIGOS[g[0]].jefe || g[0] === 'LADRON'), tropa = L.filter((g) => !extra.includes(g)), quiere = antes - vidaDe(grupos.filter((g) => ENEMIGOS[g[0]].jefe)); return { estilo: null, grupos: L, ajuste: n < ultima && tropa.length ? Math.max(0.75, Math.min(1.3, quiere / vidaDe(tropa))) : 1 };
+    const extra = L.filter((g) => ENEMIGOS[g[0]].jefe || g[0] === 'LADRON'), tropa = L.filter((g) => !extra.includes(g)), quiere = antes - vidaDe(grupos.filter((g) => ENEMIGOS[g[0]].jefe)); return { estilo: null, grupos: L, ajuste: n < ultima && tropa.length ? Math.max(0.75, Math.min(1.3, quiere / vidaDe(tropa))) * ALIVIO.oleada : e.jefe ? ALIVIO.jefe : ALIVIO.final };
   });
 }
 /** Lo que se sabe del estilo de quien juega, por sus últimas partidas en el nivel: devuelve la respuesta del enemigo, o null. */

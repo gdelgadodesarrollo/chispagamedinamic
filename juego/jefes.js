@@ -1,7 +1,7 @@
 // Los jefes nuevos. Todos avisan (`senal`) antes de actuar y todos tienen una respuesta que está al alcance de cualquiera.
 import * as MT from '../motor/comun/mates.js';
 import { EDIFICIOS, ENEMIGOS, TIPO } from './niveles.js';
-export const JEFE = Object.freeze({ avisa: 2.2, junto: 2.1, roba: 9, suelta: 1.1, muerde: 11, tropieza: 2.6, debil: 0.5, atras: 4, trato: 8, tratoOro: 150, tratoRayo: 16, tratoVida: 1.22, nidos: 3, nidoCada: 6.5, nidoTope: 14, nidoCura: 0.006, imita: 8, descansa: 7 });
+export const JEFE = Object.freeze({ avisa: 2.2, junto: 2.1, roba: 9, suelta: 1.1, muerde: 11, tropieza: 2.6, debil: 0.5, atras: 4, trato: 8, tratoOro: 150, tratoRayo: 16, tratoVida: 1.22, nidos: 2, nidoCada: 7, nidoTope: 10, nidoCura: 0.004, imita: 8, descansa: 7 });
 const PODERES = ['COLECCIONISTA', 'ESPEJO', 'DEVORAMUNDOS', 'RELOJERO', 'MERCADER_OSCURO', 'COLMENA'];
 export const CONSEJO_JEFE = Object.freeze({
   JEFE: 'Llama refuerzos y apaga las torres cercanas: que no dependan todas del mismo sitio', COLECCIONISTA: 'Roba una torre: párate junto a ella y la recuperas', ESPEJO: 'Cuando brilla, copia tus poderes: guárdalos hasta que se apague', DEVORAMUNDOS: 'Marca un edificio: ponte al lado y falla el bocado', RELOJERO: 'Hace retroceder a los suyos: aprovecha para volver a pegarles',
