@@ -1,5 +1,5 @@
 // Lo que el juego le cuenta al jugador: qué da cada mejora, qué conviene ahora y por qué se perdió. Sin gráficos: se puede probar solo.
-import { TIPO, EDIFICIOS, CASTILLO, CUADRILLA, FESTIN, ENEMIGOS, ESTILO, RAMAS, METEORO, MUTACION, val } from './niveles.js';
+import { PUESTO, TIPO, EDIFICIOS, CASTILLO, CUADRILLA, FESTIN, ENEMIGOS, ESTILO, RAMAS, METEORO, MUTACION, val } from './niveles.js';
 import { DE_PAD, FASE } from './nucleo.js';
 import { RECETAS } from './fusiones.js';
 import { CONSEJO_JEFE } from './jefes.js';
@@ -19,8 +19,8 @@ export function explica(q, p) {
   }
 }
 /** Los primeros pasos del nivel 1. */
-const PASOS = [[T.GRANJA, 1, 'Párate 1,5 segundos en el círculo para construir una granja: da comida'], [T.CHOZA, 1, 'Recluta un trabajador con comida: recogerá los recursos por ti'], [T.TORRE, 1, 'Levanta una torre junto al camino'], [T.MINA, 1, 'Construye una mina: da oro sin parar y paga todo lo demás'], [T.MINA, 2, 'Haz también la segunda mina: con una sola no llega']];
-const PASOS_VIAJE = [[T.CHOZA, 1, 'Párate 1,5 segundos en el círculo para reclutar a un trabajador: recogerá los recursos por ti'], [T.TORRE, 1, 'Levanta una torre junto al camino'], [T.MINA, 1, 'Construye una mina: da oro sin parar y paga todo lo demás'], [T.MINA, 2, 'Haz también la segunda mina: con una sola no llega']];
+const PASOS = [[T.GRANJA, 1, 'Párate un momento en el círculo para construir una granja: da comida'], [T.CHOZA, 1, 'Recluta un trabajador con comida: recogerá los recursos por ti'], [T.TORRE, 1, 'Levanta una torre junto al camino'], [T.MINA, 1, 'Construye una mina: da oro sin parar y paga todo lo demás'], [T.MINA, 2, 'Haz también la segunda mina: con una sola no llega']];
+const PASOS_VIAJE = [[T.CHOZA, 1, 'Párate un momento en el círculo para reclutar a un trabajador: recogerá los recursos por ti'], [T.TORRE, 1, 'Levanta una torre junto al camino'], [T.MINA, 1, 'Construye una mina: da oro sin parar y paga todo lo demás'], [T.MINA, 2, 'Haz también la segunda mina: con una sola no llega']];
 export function guia(p) {
   const viaje = p.def.viaje === 1; if ((p.est.indice && !viaje) || p.est.oleada > 1 || p.est.fase === FASE.PERDIDO) return null;
   for (const [tipo, cuantos, texto] of viaje ? PASOS_VIAJE : PASOS) { if (tipo === T.MINA && p.est.cerradas > 0) continue; if (tipo === T.CHOZA && p.trabajadores.length) continue; const L = de(p, tipo); if (L.filter((q) => q.nivel).length < cuantos) return { id: 'guia', pad: L.find((q) => !q.nivel), texto }; } return null;
@@ -35,6 +35,7 @@ export function* consejos(p) {
     if (E.en === 'REFUGIO' && E.espera <= 0 && espera && e.oleada >= 1 && (hechas.length || torres.some((q) => q.nivel))) yield { id: 'estrella', texto: 'Coge la estrella del refugio y ponla en una mina (doble de oro) o en una torre (pega más)', pad: p.castillo };
     if (e.oleada >= 3) for (const q of p.pads) { const R = p.fusiones.deEste(q)[0]; if (R && e.oro >= R.costo * 1.3) { yield { id: 'fundir', texto: `Puedes fundir: ${RECETAS[R.receta].nombre}. ${RECETAS[R.receta].texto}`, pad: q }; break; } }
   }
+  const paran = p.trabajadores.filter((w) => w.estado === 'LIBRE'), dan = p.pads.some((q) => EDIFICIOS[q.tipo].da && q.nivel && !q.seca); if (paran.length && paran.length === p.trabajadores.length && !dan && e.t > PUESTO.aviso && !e.cerradas) yield { id: 'ociosos', texto: hechas.length ? 'Tus trabajadores no tienen qué recoger: el filón se acabó. Mejora esa mina, abre otra o haz una granja' : 'Tus trabajadores no tienen qué recoger: construye una mina o una granja', pad: barata([...minas, ...de(p, T.GRANJA)]) };
   const llena = p.pads.find((q) => q.tipo === T.MINA && q.pila >= EDIFICIOS.MINA.tope); if (llena) yield { id: 'llena', texto: p.trabajadores.length < 3 ? 'Una mina está llena y parada: pasa a recoger o contrata a alguien más' : 'Una mina está llena y parada: pasa a recoger', pad: llena };
   if (p.def.reserva && !e.sinFin && hechas.some((q) => q.queda < 15)) yield { id: 'seca', texto: 'Un filón se acaba: mejora esa mina o abre otra', pad: hechas.find((q) => q.queda < 15) };
   if (espera && !e.oleada && p.def.viaje === 2) yield { id: 'frentes', texto: 'Aquí vienen por dos caminos: mira por dónde llegan más y reparte las torres' };
@@ -60,7 +61,7 @@ const PARTES = [['TORRE', 'Torres', '#5b8cff'], ['MINA', 'Minas', '#ffc93c'], ['
 /** El parte de la partida: { ritmo, reparto: [[nombre, %, color]], motivos: [texto] }. */
 export function parte(p) {
   const e = p.est, gasto = suma(e.fue), reparto = PARTES.map(([k, n, c]) => [n, gasto ? Math.round(100 * e.fue[k] / gasto) : 0, c]).filter((q) => q[1] > 0), ritmo = Math.round(suma(e.vino) * 60 / Math.max(30, e.t)), nv = (t) => de(p, t).map((q) => q.nivel), tope = Math.min(...nv(T.TORRE)) >= 4, motivos = [], pc = (...k) => (gasto ? 100 * k.reduce((a, q) => a + e.fue[q], 0) / gasto : 0);
-  if (!gasto) return { ritmo, reparto, motivos: ['No llegaste a construir nada. Párate 1,5 segundos en un círculo y empezará la obra.'] };
+  if (!gasto) return { ritmo, reparto, motivos: ['No llegaste a construir nada. Párate un momento en un círculo y empezará la obra.'] };
   const minas = nv(T.MINA).filter(Boolean); if (!nv(T.MINA).length) { /* nivel sin minas */ } else if (minas.length < 2) motivos.push(`Tenías ${minas.length ? 'una sola mina' : 'cero minas'}. Son las que pagan todo lo demás: haz las dos pronto.`); else if (!p.def.reserva && suma(minas) < Math.min(7, e.oleada + 1)) motivos.push(`Tus minas sumaban solo ${suma(minas)} niveles. Súbelas a la vez que las torres.`);
   const freno = pc('BARRERA', 'REHACER'); if (freno > 25 && !tope) motivos.push(`El ${Math.round(freno)} % del oro se fue en barreras. Frenan, pero sin torres fuertes detrás no bastan.`); if (pc('GRANJA') > 22) motivos.push(`El ${Math.round(pc('GRANJA'))} % del oro se fue en granjas. Con una basta al principio.`);
   if (e.estrella?.robos > 1) motivos.push(`Te quitaron la estrella ${e.estrella.robos} veces. Si van a por ella, ponla cerca de tus torres o déjala en el refugio.`); if (p.escenario?.jefe && e.oleada >= p.totalOleadas()) motivos.push(`Caíste ante ${ENEMIGOS[p.escenario.jefe].nombre}. ${CONSEJO_JEFE[p.escenario.jefe]}.`); if (p.escenario?.elegida && e.oleada <= 2) motivos.push(`Elegiste «${OFERTAS[p.escenario.elegida].nombre}»: ${OFERTAS[p.escenario.elegida].pide.toLowerCase()}. Prueba la otra oferta con «Repetir condiciones».`);

@@ -1,6 +1,6 @@
 // La pantalla que se ve antes de cada partida del viaje: el mapa, qué viene, y dos ofertas de las que se elige una. Nada corre ni cuesta hasta confirmar.
 import { crearPartida } from './nucleo.js';
-import { ENEMIGOS, TIPO, trazar } from './niveles.js';
+import { AFINADO, ENEMIGOS, TIPO, trazar } from './niveles.js';
 import { AMBIENTES, AMENAZAS, FINALES, LADO, LLEGADAS, MODO, OFERTAS, RESPUESTAS, SUCESOS, pronosticar } from './escenarios.js';
 import { CONSEJO_JEFE } from './jefes.js';
 import { ASALTOS } from './asaltos.js';
@@ -13,7 +13,7 @@ import { costa } from '../motor/escena/render/suelo/terreno.js';
 const $ = (id) => document.getElementById(id), COLOR_PAD = { GRANJA: '#58d68d', MINA: '#ffc93c', TORRE: '#5b8cff', BARRERA: '#ff8a4c', CHOZA: '#5cc8ff', CASTILLO: '#b48cff' };
 const PODER = { COLECCIONISTA: 'roba torres', DEVORAMUNDOS: 'muerde edificios', RELOJERO: 'hace retroceder a los suyos', COLMENA: 'planta nidos' };
 /** Una partida sin empezar con esa oferta: sirve para enseñar exactamente lo que pasará. */
-const previa = (q, elegida) => crearPartida(q.indice, { semilla: q.semilla, dificultad: q.dificultad, equipo: q.equipo, escenario: { ...q.escenario, elegida } });
+const previa = (q, elegida) => crearPartida(q.indice, { semilla: q.semilla, dificultad: q.dificultad, equipo: q.equipo, afinado: AFINADO, escenario: { ...q.escenario, elegida } });
 const tropa = (o) => Object.entries(o.tipos).map(([k, n]) => ENEMIGOS[k].jefe ? `¡${ENEMIGOS[k].nombre}!` : `${n} ${(n === 1 ? ENEMIGOS[k].nombre : ENEMIGOS[k].plural).toLowerCase()}`).join(', ');
 function mapa(q, elegida) {
   const p = previa(q, elegida), def = p.def, borde = Array.from({ length: 72 }, (_, i) => { const a = i / 72 * 6.2832, r = costa(a); return `${(Math.sin(a) * r).toFixed(1)},${(Math.cos(a) * r).toFixed(1)}`; }).join(' '), f = q.escenario.flanco, uno = p.proxima(1), total = uno.caminos.reduce((a, b) => a + b, 0), via = (P) => trazar(P).map((k, i) => `${i ? 'L' : 'M'}${k.x.toFixed(1)} ${k.z.toFixed(1)}`).join(''), marca = [];

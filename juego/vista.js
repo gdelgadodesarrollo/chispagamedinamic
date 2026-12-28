@@ -110,9 +110,9 @@ export function crearVista(modelos) {
   /** La torreta que planta Chispa con la Q: pequeña, y parpadea cuando le queda poco. */
   const torreta = (q, t) => copia('tb' + q.nace.toFixed(0) + q.x.toFixed(1), 'torreta_casco', colocar(q.x, 0.42, q.z, q.giro, Math.max(0.01, 0.55 * rebote(q.nace) * (q.t < 0.4 ? q.t / 0.4 : 1))), { color: pintar({ tor_g: [0.10, 0.55, 0.75], tor_v: [1.0, 0.72, 0.15] }, { flash: q.t < 3 && Math.sin(t * 14) > 0 ? 0.4 : 0 }) });
   /** El círculo del suelo: cuentas del color de lo que se construye. En blanco, la espera antes de cobrar; en dorado, lo pagado. */
-  function pad(p, pide, vivas, t, alcanza) {
+  function pad(p, pide, vivas, t, alcanza, espera = PAGO.espera) {
     if (!pide || (p.tipo === TIPO.BARRERA && p.nivel && p.estado !== DE_PAD.ROTO && !p.pagando && !p[JUNTO])) return;
-    const paga = p.pagado > 0, hecho = paga ? p.pagado / pide.costo : Math.max(0, Math.min(1, p.encima / PAGO.espera)), N = 22, late = alcanza ? 0.5 + 0.5 * Math.sin(t * 4 + p.id) : 0, suyo = DE_TIPO[p.tipo], base = alcanza ? suyo : suyo.map((q) => q * 0.35 + 0.05);
+    const paga = p.pagado > 0, hecho = paga ? p.pagado / pide.costo : Math.max(0, Math.min(1, p.encima / espera)), N = 22, late = alcanza ? 0.5 + 0.5 * Math.sin(t * 4 + p.id) : 0, suyo = DE_TIPO[p.tipo], base = alcanza ? suyo : suyo.map((q) => q * 0.35 + 0.05);
     vivas.pon(CILINDRO, [p.x, 0.012, p.z], [1.72, 0.035, 1.72], COLOR.disco, { brillo: 0.25 }); if (p.rica > 1 && !p.nivel) for (let i = 0; i < 5; i++) { const a = i * 1.3 + 0.4, h = 0.5 + (i % 3) * 0.24; vivas.pon(CONO, [p.ex + Math.sin(a) * 0.5, h / 2, p.ez + Math.cos(a) * 0.4], [0.32, h, 0.32], COLOR.oro, { brillo: 0.7, emite: 0.18 }); }
     for (let i = 0; i < N; i++) { const a = Math.PI - (i / N) * TAU, on = i / N < hecho, r = 0.95 + (on && p.pagando ? 0.03 * Math.sin(t * 20 + i) : 0); vivas.pon(CUBO, [p.x + Math.sin(a) * r, on ? 0.09 : 0.045, p.z + Math.cos(a) * r], [0.20, on ? 0.15 : 0.07, 0.12], !on ? base : paga ? COLOR.hecho : [0.85, 0.92, 1.0], { giro: a, emite: on ? 0.85 : 0.12 + 0.40 * late }); }
   }

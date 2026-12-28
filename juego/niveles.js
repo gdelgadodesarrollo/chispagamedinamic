@@ -44,6 +44,8 @@ export const AMPARO = Object.freeze({ radio: 5.2, dura: 4.5, para: 0.65, repara:
 export const PULSO = Object.freeze({ radio: 4.6, espera: 14, menos: 1, veces: 3, base: 10, aturde: 1.6, empuja: 1.8 });
 /** La segunda habilidad: cae donde más juntos están. Se consigue con la primera mejora del refugio. */
 export const METEORO = Object.freeze({ busca: 13, radio: 2.6, tarda: 0.8, espera: 30, veces: 7, base: 30, aturde: 1 });
+/** Con AFINADO, dónde espera quien no tiene nada que recoger: junto a una mina o granja o, si no hay, cerca del refugio pero fuera del camino. */
+export const PUESTO = Object.freeze({ delante: 1.75, ancho: 1.1, corro: 3.5, sitios: 16, camino: 1.5, aviso: 6 });
 export const TRABAJADOR = Object.freeze({ vel: 3.1, carga: 3, ayuda: 0.35, cerca: 2.6, repara: 6, tarda: 0.45 });
 /** Con la cuadrilla completa, la comida la entrena: cada mejora la hace un poco más rápida. */
 export const CUADRILLA = Object.freeze({ costos: [40, 70, 110, 160, 220], cada: 0.12, carga: 1 }); // carga: cuántos bultos más lleva cada uno por mejora
@@ -57,7 +59,9 @@ export const PODER = Object.freeze({ RAYO: { nombre: 'Doble daño', dura: 18 }, 
 export const RITMOS = Object.freeze([1.2, 1.5, 1]);
 /** Vender o mover una torre, solo entre oleadas: qué parte de lo pagado vuelve, qué parte cuesta cambiarla de sitio y a qué distancia hay que estar. */
 export const MUDANZA = Object.freeze({ vuelve: 0.6, cuesta: 0.15, cerca: 2.6, alejate: -1000 });
-export const PAGO = Object.freeze({ espera: 1.5, minimo: 45, segundos: 0.8 });
+/** Los ajustes de ritmo con los que nacen las partidas nuevas. Se guarda en cada una: las grabadas antes, que no lo llevan, se siguen repitiendo con los suyos. */
+export const AFINADO = 1;
+export const PAGO = Object.freeze({ espera: 1.5, /** Con AFINADO. */ agil: 0.6, minimo: 45, segundos: 0.8 });
 /** Golpear mucho rato lo mismo enfurece: así ninguna reparación aguanta para siempre. */
 export const FURIA = Object.freeze({ tras: 10, crece: 0.15 });
 /** `aprieta` y `doble`, para el modo sin fin: cuánto más sube cada oleada y cuándo llegan las mutaciones de dos en dos. */

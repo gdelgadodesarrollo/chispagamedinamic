@@ -1,6 +1,6 @@
 // Partidas que se juegan en casa y se comprueban aquí: marcas libres y reto diario. El resultado sale de repetir las órdenes; lo que diga el jugador no cuenta.
 import { createHash, createHmac } from 'node:crypto';
-import { PRIMERO, TODOS } from '../../juego/viaje.js'; import { RITMOS } from '../../juego/niveles.js'; import { escenarioValido, MODO, pronosticar } from '../../juego/escenarios.js'; import { SOLO_EN_CASA, DE_SISTEMA } from '../../juego/ordenes.js'; import { REGLAMENTO } from '../../juego/repeticion.js';
+import { PRIMERO, TODOS } from '../../juego/viaje.js'; import { AFINADO, RITMOS } from '../../juego/niveles.js'; import { escenarioValido, MODO, pronosticar } from '../../juego/escenarios.js'; import { SOLO_EN_CASA, DE_SISTEMA } from '../../juego/ordenes.js'; import { REGLAMENTO } from '../../juego/repeticion.js';
 import { AVANCE } from '../../juego/avance.js'; import { PUNTOS } from '../../juego/salon.js'; import { LIMITES } from '../config.js'; import { conflicto, noExiste, prohibido, regla } from '../errores.js'; import { juego, marcaDe } from '../repositorios/juego.js'; import { retos } from '../repositorios/retos.js'; import { rescates } from '../repositorios/rescates.js';
 export const EQUIPO_BASE = Object.freeze({ q: 'METEORO', talisman: null, ramas: [] }), MODO_RETO = 'RETO';
 export const huellaEscenario = (d) => createHash('sha256').update(JSON.stringify([d.indice, d.reglas, d.semilla, d.modo, d.dificultad, d.condiciones])).digest('hex');
@@ -12,7 +12,7 @@ export function crearPartidas({ bd, P, sistema, cfg, verificador, reloj = Date.n
   async function guardar(c, actor, id, equipo, r, clase, m) { if (!await juego.cerrar(c, P, id, 'ACABADA', r.pasos, r.huella)) return false; await juego.cerrarEquipo(c, P, equipo, r.pasos, r.huella); await juego.ordenes(c, P, actor, equipo, r.filas); await juego.resultado(c, P, actor, equipo, clase, m); return true; }
   async function delDia(dia = hoy(reloj())) {
     const ya = await retos.delDia(bd, P, dia); if (ya) return ya; const h = createHmac('sha256', cfg.secreto).update('reto:' + dia).digest(), indice = PRIMERO + h.readUInt32LE(0) % (TODOS.length - PRIMERO), semilla = h.readUInt32LE(4) % 1e6, dificultad = h[8] % 3 ? 'NORMAL' : 'DIFICIL';
-    await bd.tx(async (c) => { const e = await escenario(c, sistema, { indice, reglas: REGLAMENTO, semilla, modo: MODO_RETO, dificultad, condiciones: { equipo: EQUIPO_BASE, heroes: ['CHISPA'], amenaza: 1, escenario: { ...pronosticar(TODOS[indice], { semilla }), elegida: null } } }); await retos.crear(c, P, sistema, dia, e); }); return retos.delDia(bd, P, dia);
+    await bd.tx(async (c) => { const e = await escenario(c, sistema, { indice, reglas: REGLAMENTO, semilla, modo: MODO_RETO, dificultad, condiciones: { equipo: EQUIPO_BASE, heroes: ['CHISPA'], amenaza: 1, afinado: AFINADO, escenario: { ...pronosticar(TODOS[indice], { semilla }), elegida: null } } }); await retos.crear(c, P, sistema, dia, e); }); return retos.delDia(bd, P, dia);
   }
   /** Las repeticiones de los demás se pueden ver, así que alguien podría presentar una como suya, tal cual o retocada. Dos personas no dan las mismas órdenes en el mismo cuarentavo de segundo. */
   async function noEsCopia(yo, r) {
@@ -21,7 +21,7 @@ export function crearPartidas({ bd, P, sistema, cfg, verificador, reloj = Date.n
   const yaHecha = async (id, yo) => { const [q] = await juego.equipos(bd, P, id); return q?.quienes.some((x) => x.perfil === yo.id) ? marcaDe(q) : null; };
   return {
     guardar, escenario, fuera, delDia,
-    async reto(yo) { const r = await delDia(), o = await retos.oficial(bd, P, r.id, yo.id); return { id: r.id, dia: r.dia, fin: new Date(r.fin_utc).toISOString(), reglas: r.reglas, indice: r.nivel - 1, semilla: r.semilla, dificultad: r.dificultad, equipo: r.condiciones.equipo, escenario: r.condiciones.escenario, oficial: o ? { partida: o.partida_id, estado: o.estado, oferta: o.oferta, marca: marcaDe(o) } : null }; },
+    async reto(yo) { const r = await delDia(), o = await retos.oficial(bd, P, r.id, yo.id); return { id: r.id, dia: r.dia, fin: new Date(r.fin_utc).toISOString(), reglas: r.reglas, indice: r.nivel - 1, semilla: r.semilla, dificultad: r.dificultad, equipo: r.condiciones.equipo, escenario: r.condiciones.escenario, ...(r.condiciones.afinado ? { afinado: r.condiciones.afinado } : {}), oficial: o ? { partida: o.partida_id, estado: o.estado, oferta: o.oferta, marca: marcaDe(o) } : null }; },
     /** Reserva el intento. El oficial es uno por reto y perfil: pedirlo otra vez devuelve el mismo. */
     async inscribir(yo, { oferta, clase }) {
       const r = await delDia(); if (r.reglas !== REGLAMENTO) throw regla('El reto de hoy es de otra versión del juego.'); if (!r.condiciones.escenario.oferta.includes(oferta)) throw regla('Esa oferta no está en el reto de hoy.');

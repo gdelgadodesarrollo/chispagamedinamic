@@ -221,3 +221,27 @@ Pedido tras probarlo en un i7 de tercera generación sin gráfica dedicada. Medi
 - Cada nivel del viaje tiene un objetivo extra fijo que da 15 cristales una sola vez. Se ve en la ficha, en el pronóstico, durante la partida y al final.
 - Con qué frecuencia lo cumple el piloto **sin buscarlo**, en 119 victorias de 180 partidas en Normal (3 por nivel): barreras en pie 5 %, cuadrilla 6 %, refugio 16 %, torre alta 27 %, fundir 29 %, sin habilidad 33 %, tres clases 45 %, ahorro 61 %, refugio sano 62 %, pocas torres 80 %. No mide lo que cuesta buscándolo a propósito.
 - Pruebas: `node herramientas/probar-objetivos.mjs` y las secciones nuevas de `probar-reglas.mjs`.
+
+## Espera de 0,6 s y trabajadores con puesto (28-12-2026)
+
+Pedido: «1,5 segundos penaliza mucho» y «algunos trabajadores siguen quedándose sin nada que hacer en el camino».
+
+**Por qué se paraban.** 40 partidas del viaje con el piloto «economía». Parados, cerca del 35 % del tiempo, y casi nunca por atasco (menos del 0,5 %): sobre todo porque nada producía (sin minas ni granjas, o filón agotado) o porque lo que había ya lo recogía otro. Además esperaban junto al refugio, muchas veces en pleno camino.
+
+| Las mismas 40 partidas | Antes | Ahora |
+|---|---|---|
+| Tiempo parados en el camino | 6,89 % | 0,13 % |
+| Entregas | 2270 | 2566 |
+| Parados porque nada produce | 20,5 % | 18,9 % |
+| Partidas que gana el piloto (720 en Normal, `calibrar.mjs 0 12`) | 73 % | 80 % |
+
+- Quien está libre espera en la mina o granja con menos gente; si nada produce, cerca del refugio y fuera del camino. Si toda la cuadrilla está así, un consejo dice qué construir.
+- Seguirá habiendo trabajadores parados si faltan minas: eso es del jugador, no un fallo.
+- El juego queda **algo más fácil** (7 puntos con el piloto). No se ha compensado la dureza.
+- Excepción: si la torre se puede fundir, o Chispa le trae la estrella, siguen siendo 1,5 s. Con 0,6 empezaba a pagarse la mejora y ya no dejaba fundir ni poner la estrella (lo cazaron las pruebas en Chrome).
+- Las cifras de la tabla son de antes de esa excepción.
+- Cuelga de `crea.afinado`: partidas guardadas, repeticiones y retos de antes conservan sus 1,5 s y se repiten igual. Comparar: `AFINADO=0 node herramientas/calibrar.mjs 0 12`.
+
+## Ranking por internet (28-12-2026)
+
+Usuario sin correo ni contraseña, con código privado para entrar en otro aparato. Las victorias se encolan y se envían al haber conexión; el servicio vuelve a jugar cada una antes de puntuarla. Rechazos probados: puntos inflados, partida recortada, copia de la de otra persona, nombre reservado. Pruebas: `probar-ranking.mjs` (servicio) y `probar-ranking-juego.mjs` (en Chrome, sin conexión y al volver). **Aún no se ha probado en un alojamiento real**: faltan las cuentas, ver [RANKING-EN-LINEA.md](RANKING-EN-LINEA.md).

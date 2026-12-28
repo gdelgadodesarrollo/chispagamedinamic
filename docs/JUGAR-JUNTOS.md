@@ -1,6 +1,6 @@
 # Jugar juntos
 
-El juego normal no necesita nada de esto. Hace falta solo para el reto diario, la campaña a dos, el versus, los amigos y los rescates de otra persona.
+El juego normal no necesita nada de esto. El ranking por internet va aparte: [RANKING-EN-LINEA.md](RANKING-EN-LINEA.md). Hace falta solo para el reto diario, la campaña a dos, el versus, los amigos y los rescates de otra persona.
 
 ## Empezar
 

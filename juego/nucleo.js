@@ -1,7 +1,7 @@
 // Las reglas del juego, sin gráficos ni sonido: se puede jugar entero desde una prueba. Lo que pasa se cuenta en `avisos`,
 // y quien dibuja decide cómo se ve y cómo suena. Cada entidad lleva su estado con nombre.
 import * as MT from '../motor/comun/mates.js';
-import { TIPO, MONEDA, EDIFICIOS, CASTILLO, JUGADOR, AMPARO, PULSO, TRABAJADOR, CUADRILLA, MUDANZA, PAGO, FURIA, ENEMIGOS, ESCUDO, TESORO, PODER, SIN_TOPE, RAMAS, DEBIL, CARTAS, METEORO, FESTIN, PRESION, MUTACION, DIFICULTAD, mutacionesDe, val, trazar, oleadaSinFin, fuerzaSinFin, sortearOleadas } from './niveles.js';
+import { TIPO, MONEDA, EDIFICIOS, CASTILLO, JUGADOR, AMPARO, PULSO, TRABAJADOR, CUADRILLA, MUDANZA, PAGO, PUESTO, FURIA, ENEMIGOS, ESCUDO, TESORO, PODER, SIN_TOPE, RAMAS, DEBIL, CARTAS, METEORO, FESTIN, PRESION, MUTACION, DIFICULTAD, mutacionesDe, val, trazar, oleadaSinFin, fuerzaSinFin, sortearOleadas } from './niveles.js';
 import { mapaDe } from './mapa.js';
 import { TODOS, REGLAS } from './viaje.js';
 import { ORDENES, PASO } from './ordenes.js';
@@ -35,8 +35,8 @@ const SUERTES = ['combate', 'oleadas', 'cartas', 'botin', 'suceso'];
 /** Un claro lejos del refugio para la veta remota: ni en un camino ni encima de nada. */
 function sitioVeta(def, azar) { const mapa = mapaDe(def), [cx, cz] = def.castillo; let mejor = null, nota = 0; for (let v = 0; v < 500; v++) { const a = azar() * 6.283, r = costa(a) * Math.sqrt(azar()), x = MT.sin(a) * r, z = MT.cos(a) * r, d = MT.hypot(x - cx, z - cz); if (d < 9 || d < nota || costa(MT.atan2(x, z + DELANTE)) - MT.hypot(x, z + DELANTE) < 2 || costa(a) - r < 2 || aCamino(mapa, x, z) < 0.8 || aCamino(mapa, x, z + DELANTE) < 0.3) continue; nota = d; mejor = { x: +x.toFixed(2), z: +z.toFixed(2) }; } return mejor; }
 /** `guardado`: lo que devolvió guardar() o capturar(). Con el formato antiguo (v1) la partida sigue en la oleada en la que estaba; con el nuevo (v2), en el mismo instante. */
-export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', guardado = null, equipo = {}, version = 2, heroes = ['CHISPA'], amenaza = 1, registro: previo = [], escenario = null, dureza: prueba = 0 } = {}) {
-  if (guardado) { ({ indice, semilla, dificultad } = guardado); version = guardado.v; if (version === 2) ({ equipo, heroes, amenaza, escenario = null } = guardado.crea); } const V2 = version === 2, VS = V2 && escenario?.modo === 'VERSUS', crea = { equipo, heroes, amenaza, escenario }, inicial = guardado?.inicial || dificultad;
+export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', guardado = null, equipo = {}, version = 2, heroes = ['CHISPA'], amenaza = 1, registro: previo = [], escenario = null, afinado = 0, dureza: prueba = 0 } = {}) {
+  if (guardado) { ({ indice, semilla, dificultad } = guardado); version = guardado.v; if (version === 2) ({ equipo, heroes, amenaza, escenario = null, afinado = 0 } = guardado.crea); } const V2 = version === 2, VS = V2 && escenario?.modo === 'VERSUS', crea = { equipo, heroes, amenaza, escenario, ...(afinado ? { afinado } : {}) }, espera = afinado ? PAGO.agil : PAGO.espera, inicial = guardado?.inicial || dificultad;
   const ofe = OFERTAS[escenario?.elegida] || {}, amb = AMBIENTES[escenario?.ambiente] || {}, resp = escenario?.respuesta || null, bando = escenario?.bando || null, cicatrices = cicatriz(escenario), defensas = Object.keys(DEFENSAS).filter((k) => CIVILIZACIONES[bando]?.defensa === k), def = ajustarNivel(TODOS[indice], escenario, MT.crearAzar(MT.semillaDe(semilla, indice, 'veta')), sitioVeta); const DUREZA = bando && def.civ || def.dureza; let dureza = prueba || DUREZA[dificultad]; const regla = REGLAS[def.regla] || {}, unico = MT.crearAzar(semilla + indice * 101 + (guardado ? guardado.est.oleada * 977 : 0)), azar = Object.fromEntries(SUERTES.map((k) => [k, V2 ? MT.crearAzar(MT.semillaDe(semilla, indice, k)) : unico])), plan = escenario ? componer(def, escenario, azar.oleadas) : sortearOleadas(def, V2 ? azar.oleadas : crearSorteo(semilla * 31 + indice * 17 + 5)), rutas = def.rutas.map((p) => trazar(p));
   const enRuta = (r, s) => { const L = rutas[r]; let a = 0, b = L.length - 1; if (s <= 0) b = 1; else if (s >= L[b].s) a = b - 1; else while (b - a > 1) { const m = (a + b) >> 1; if (L[m].s <= s) a = m; else b = m; } const A = L[a], B = L[a + 1], d = B.s - A.s || 1, k = (s - A.s) / d, tx = (B.x - A.x) / d, tz = (B.z - A.z) / d; return { x: A.x + (B.x - A.x) * k, z: A.z + (B.z - A.z) * k, tx, tz }; };
   const largo = rutas.map((L) => L[L.length - 1].s), avisos = [], avisar = (tipo, datos = {}) => { avisos.push({ tipo, ...datos }); };
@@ -185,6 +185,8 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
     if (cerca && !cerca.fijo && !ENEMIGOS[cerca.tipo].vuela && d < 0.55 && j.aturdido <= -0.8 + dt) { const a = MT.atan2(j.x - cerca.x, j.z - cerca.z); j.vx = MT.sin(a) * 9; j.vz = MT.cos(a) * 9; j.aturdido = 0.28; avisar('EMPUJON', { x: j.x, z: j.z, j: j.n }); lastimar(j, 18); } else if (j.aturdido <= 0) j.aturdido = Math.max(-0.8, j.aturdido - dt);
     for (const p of pads) if (p.pila > 0 && EDIFICIOS[p.tipo].da && MT.hypot(p.ex - j.x, p.ez + 0.9 - j.z) < JUGADOR.iman) { p.recoge = (p.recoge || 0) - dt; if (p.recoge <= 0) { p.recoge = 0.09; p.pila--; ganar(EDIFICIOS[p.tipo].da, EDIFICIOS[p.tipo].produce * p.rica * (p.tipo === TIPO.MINA ? (1 + mas('ORO')) * (amb.mina || 1) : amb.granja || 1), p.ex, p.ez + 0.9, 'JUGADOR', j); } }
   }
+  /** Cuánto hay que quedarse en el círculo antes de que cobre. Si ese edificio se puede fundir o alguien le trae la estrella, lo de siempre: que dé tiempo a decidir antes de que se mejore solo. */
+  const traen = (p) => est.estrella?.en === 'HEROE' && estrella.vale(p) && lejos(p, jugadores[est.estrella.j]) < PAD_R, esperaDe = (p) => (afinado && ((p.nivel >= 3 && fusiones.deEste(p).length) || traen(p)) ? PAGO.espera : espera);
   function cobrarPads(dt) {
     const duenos = new Map(); for (const j of jugadores) { j.eligiendo = -1; if (j.caido || j.ausente || (est.fase !== FASE.ESPERA && est.fase !== FASE.OLEADA)) continue; let mejor = null, d = PAD_R; for (const p of pads) { const q = lejos(p, j); if (q < d) { d = q; mejor = p; } } if (mejor && !duenos.has(mejor.id)) duenos.set(mejor.id, j); }
     for (const p of pads) {
@@ -192,7 +194,7 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
       p.nace += dt; p.sacude = Math.max(0, p.sacude - dt * 4); p.pagando = false;
       if (!j) { p.encima = 0; p.ayudan = 0; if (p.pagado > 0) { devolver(p); avisar('DEVUELVE', { pad: p.id, que: EDIFICIOS[p.tipo].moneda, x: p.x, z: p.z }); p.pagado = 0; } p.avisoFalta = false; continue; }
       const q = pide(p); if (!q) continue; if (faltaRama(p)) { j.eligiendo = p.id; p.encima = 0; continue; }
-      if (p.encima < PAGO.espera) { if (j.quieto > 0 && !(p.pila > 0 && EDIFICIOS[p.tipo].da)) p.encima += dt / est.prisa; continue; } // andando o recogiendo no cuenta
+      if (p.encima < esperaDe(p)) { if (j.quieto > 0 && !(p.pila > 0 && EDIFICIOS[p.tipo].da)) p.encima += dt / est.prisa; continue; } // andando o recogiendo no cuenta
       if (saldo(j, q.moneda) + p.pagado < q.costo - 1e-6) { if (!p.avisoFalta) { p.avisoFalta = true; avisar('FALTA', { pad: p.id, que: q.moneda }); } continue; }
       p.ayudan = trabajadores.filter((w) => lejos(w, p) < TRABAJADOR.cerca).length + jugadores.filter((o) => o !== j && !o.caido && !o.ausente && lejos(o, p) < TRABAJADOR.cerca).length; const ritmo = Math.max(PAGO.minimo, q.costo / PAGO.segundos) * (1 + TRABAJADOR.ayuda * p.ayudan), pone = Math.min(ritmo * dt, q.costo - p.pagado);
       p.avisoFalta = false; gastar(j, q.moneda, pone); p.paga = j.n; p.pagado += pone; p.pagando = true; p.goteo = (p.goteo || 0) + pone; const salto = Math.max(3, q.costo / 14); if (p.goteo >= salto) { p.goteo = 0; avisar('PAGA', { pad: p.id, que: q.moneda, hecho: p.pagado / q.costo }); }
@@ -232,6 +234,14 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
     if (!peor) { w.rodea = null; return recto; } if (w.rodea?.id !== peor.id) w.rodea = { id: peor.id, lado: peor.lado > 0 ? -1 : 1 };
     const c = MT.hypot(peor.dx, peor.dz), abre = c <= peor.R ? Math.PI / 2 : MT.asin(peor.R / c); return MT.atan2(peor.dx, peor.dz) + w.rodea.lado * abre;
   }
+  let corro = null; // los sitios alrededor del refugio por donde no pasa nadie; se rehace si se abre un camino nuevo
+  /** Dónde espera quien está libre: en la mina o granja con menos gente esperando, para cargar en cuanto salga algo. Conserva su sitio mientras siga dando. */
+  function puestoDe(w) {
+    const da = (p) => EDIFICIOS[p.tipo].da && p.nivel && p.estado !== DE_PAD.ROTO && !p.seca && !p.ladrones; let p = pads[w.puesto]; if (!p || !da(p)) { p = null; let menos = 99; for (const q of pads) if (da(q)) { const n = trabajadores.filter((o) => o !== w && o.puesto === q.id).length + lejos(w, q) * 0.01; if (n < menos) { menos = n; p = q; } } w.puesto = p ? p.id : null; }
+    if (p) return { x: p.ex + MT.sin(w.lado) * PUESTO.ancho, z: p.ez + PUESTO.delante + MT.cos(w.lado) * 0.3 };
+    if (corro?.rutas !== rutas.length) { const L = Array.from({ length: PUESTO.sitios }, (_, i) => { const a = i * Math.PI * 2 / PUESTO.sitios, x = castillo.x + MT.sin(a) * PUESTO.corro, z = castillo.z + MT.cos(a) * PUESTO.corro; let d = 99; for (const R of rutas) for (const u of R) d = Math.min(d, MT.hypot(u.x - x, u.z - z)); return { x, z, d }; }), libres = L.filter((q) => q.d > PUESTO.camino); corro = { rutas: rutas.length, L: libres.length ? libres : [L.reduce((a, q) => (q.d > a.d ? q : a))] }; }
+    return corro.L[trabajadores.indexOf(w) * 3 % corro.L.length];
+  }
   function moverTrabajadores(dt) {
     const W = DE_TRABAJADOR, rotas = pads.filter((p) => p.tipo === TIPO.BARRERA && p.estado !== DE_PAD.ROTO && p.nivel && p.hp < p.maxHp * 0.92).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp), obra = pads.find((p) => p.pagando), brio = 1 + CUADRILLA.cada * est.cuadrilla + mas('CUADRILLA') + (est.festin > 0 ? FESTIN.brio : 0), cabe = TRABAJADOR.carga + CUADRILLA.carga * est.cuadrilla, compra = pide(pads.find((p) => p.tipo === TIPO.CHOZA));
     const reparan = trabajadores.filter((w) => w.estado === W.REPARA).length, topeReparan = Math.max(1, Math.floor(trabajadores.length / 2));
@@ -257,6 +267,7 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
       } else if (w.estado === W.AYUDA) { const p = pads[w.meta]; ir = { x: p.x + MT.sin(w.lado) * 1.5, z: p.z + MT.cos(w.lado) * 1.5 }; }
       else if (w.estado === W.REPARA && rotas.length) { const p = rotas[0], atras = { x: p.x - MT.sin(p.giro + MT.sin(w.lado) * 0.7) * 1.0, z: p.z - MT.cos(p.giro + MT.sin(w.lado) * 0.7) * 1.0 }; ir = atras; if (lejos(w, atras) < 0.6) { p.hp = Math.min(p.maxHp, p.hp + TRABAJADOR.repara * dt); w.reloj -= dt; w.mira = MT.atan2(p.x - w.x, p.z - w.z); if (w.reloj <= 0) { w.reloj = 0.55; avisar('REPARA', { x: p.x, z: p.z, pad: p.id }); } } }
       else if (w.estado === 'MILICIA' && enemigos.some((m) => m.estado !== DE_ENEMIGO.MUERE && lejos(m, castillo) < 13)) { const m = enemigos.filter((q) => q.estado !== DE_ENEMIGO.MUERE).reduce((a, q) => (!a || lejos(q, w) < lejos(a, w) ? q : a), null), d = lejos(m, w); ir = d > 3.4 ? m : w; }
+      else if (afinado) ir = puestoDe(w);
       else ir = { x: castillo.x + MT.sin(w.lado) * 3.4, z: castillo.z - 0.6 + MT.cos(w.lado) * 3.2 };
       let v = 0; if (ir && ir !== w) { const d = lejos(w, ir); if (d > cerca) { v = Math.min(TRABAJADOR.vel * brio, d * 5); const a = rodear(w, ir), x = w.x, z = w.z; w.x += MT.sin(a) * v * dt; w.z += MT.cos(a) * v * dt; w.rumbo = girar(w.rumbo, a, 1 - MT.exp(-10 * dt)); if (w.pasa > 0) w.pasa -= dt; else topar(w, 0.2, false); w.trabado = MT.hypot(w.x - x, w.z - z) < v * dt * 0.35 ? (w.trabado || 0) + dt : 0; if (w.trabado > 0.6) { w.trabado = 0; if (w.rodea) w.rodea.lado *= -1; if ((w.vueltas = (w.vueltas || 0) + 1) > 1) { w.vueltas = 0; w.pasa = 0.9; } } } else if (w.mira != null && w.estado === W.REPARA) w.rumbo = girar(w.rumbo, w.mira, 0.2); }
       w.anda += (v / TRABAJADOR.vel - w.anda) * Math.min(1, dt * 10); w.paso += v * dt * 3.6;
@@ -453,7 +464,7 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
     while (entradas.length && entradas[0][0] < est.t - VENTANA_S) entradas.shift(); est.ritmo = entradas.reduce((a, q) => a + q[1], 0) * 60 / Math.min(VENTANA_S, Math.max(8, est.t)); jugadores.forEach((j) => moverJugador(j, dt, mandos[j.n])); if (est.fase === FASE.PERDIDO) return; cobrarPads(dt); trabajar(dt); moverTrabajadores(dt); moverTiros(dt); moverEnemigos(dt); moverSueltos(dt); if (V2) { estrella.mover(dt); fusiones.mover(dt); terreno.mover(dt); jefes.mover(dt); if (bando) tropa.mover(dt); versus?.mover(dt); andarEscenario(dt); } recogerTesoros(dt); if (est.fase !== FASE.PERDIDO) llevarOleadas(dt);
   }
   const yo = {
-    ordenar, mudable, huecos, atender, dar, registro, inicial, /** ¿Están todas las órdenes desde el principio? Sin eso no se puede repetir. */ entero: () => entero, capturar, restaurar, saldo, jugadores, mandos, plan, huella: () => MT.huella(capturar()),
+    esperaDe, ordenar, mudable, huecos, atender, dar, registro, inicial, /** ¿Están todas las órdenes desde el principio? Sin eso no se puede repetir. */ entero: () => entero, capturar, restaurar, saldo, jugadores, mandos, plan, huella: () => MT.huella(capturar()),
     estrella, fusiones, terreno, jefes, tropa, mente, bando, defensas, escenario, puedeDoblar, apuesta, asalto, vivos, enRuta, faltaFin,
     def, est, castillo, jugador, pads, trabajadores, enemigos, tiros, sueltos, tesoros, avisos, rutas, largo, caidas, torretas, regla, pide, maxNivel, pulso, meteoro, faltaRama, elegirRama, torreDe, vidaBarrera, tomar, proxima, guardar, fuerzaDe,
     /** De una a tres, según lo entero que siguió el refugio. Volver a una oleada anterior deja como mucho dos. */

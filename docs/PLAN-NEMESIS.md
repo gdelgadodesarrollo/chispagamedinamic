@@ -39,6 +39,8 @@ Meta: perder el teléfono, cambiar de equipo o reinstalar, y recuperar cuenta, r
 | 8.4 El propio juego | Minificar, reglas competitivas en el servidor, proteger credenciales, quitar la depuración en producción, separar partidas libres y verificadas | El código ya sale minificado, las credenciales van por entorno y las partidas libres no cuentan | Revisar qué ayudas de prueba quedan en la versión publicada |
 | 8.5 Administración | Panel privado: jugadores, récords sospechosos, invalidar, suspender, estadísticas, copias | Nada | Todo, con acceso propio de administración |
 
+**Hecho (28-12-2026):** identidad con código privado, cerrar otros aparatos, clasificación general, cola sin conexión y comprobación contra copias. Pendiente: alojarlo ([RANKING-EN-LINEA.md](RANKING-EN-LINEA.md)) y el panel de administración.
+
 Modelo: jugador → perfil, sesiones y aparatos, progreso, inventario, partidas (resultados y repeticiones), memoria de Némesis. Un juego de navegador siempre se puede copiar o modificar; lo que se garantiza es que eso no dé ventajas oficiales. Por eso la memoria de Némesis se diseña desde ahora pequeña, exportable y con versión.
 
 ## Lo que queda fuera por ahora
