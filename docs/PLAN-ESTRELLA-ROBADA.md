@@ -166,10 +166,10 @@ Orden sugerido de commits. Marcar cada casilla al pasar su prueba, con el identi
 
 **Inicio** · Sin dependencias. Revisar modificaciones de terceros antes de editar. Conservarlas y limitar cada commit a los archivos de su tarea.
 
-- [ ] **00.1** Registrar revisión, estado del árbol y pruebas actuales en un entorno de navegador aislado. Documentar qué funciona sin conexión, en móvil simulado y con almacenamiento denegado.
-- [ ] **00.2** Convertir la comprobación de las 100 semillas en una prueba repetible. Registrar grupos, rutas, primer y último ataque, oro, compras permitidas y valores de la versión anterior.
-- [ ] **00.3** Añadir al simulador estrategias con primeras compras distintas, al menos economía, barreras, torres y refugio con Chispa. Registrar cada compra con su paso y comparar las mismas semillas para todos los planes.
-- [ ] **00.4** Preparar ejemplos anónimos de progreso v1, partida a mitad de Viaje, derrota reintentable, historial y récord de supervivencia. Comprobar que los ejemplos se restauran en la versión inicial.
+- [x] **00.1** Registrar revisión, estado del árbol y pruebas actuales en un entorno de navegador aislado. Documentar qué funciona sin conexión, en móvil simulado y con almacenamiento denegado.
+- [x] **00.2** Convertir la comprobación de las 100 semillas en una prueba repetible. Registrar grupos, rutas, primer y último ataque, oro, compras permitidas y valores de la versión anterior.
+- [x] **00.3** Añadir al simulador estrategias con primeras compras distintas, al menos economía, barreras, torres y refugio con Chispa. Registrar cada compra con su paso y comparar las mismas semillas para todos los planes.
+- [x] **00.4** Preparar ejemplos anónimos de progreso v1, partida a mitad de Viaje, derrota reintentable, historial y récord de supervivencia. Comprobar que los ejemplos se restauran en la versión inicial.
 
 **Salida** · Informe repetible con resultados por estrategia y escenario. Una derrota o un fallo previo se conserva como evidencia. Trabajar por lotes reanudables y con concurrencia limitada.
 
@@ -449,5 +449,6 @@ Actualizar este bloque en el mismo commit de cada tarea. Para evitar perder trab
 |---|---|---|---|
 | 2026-12-28 | Documento inicial. Implementación pendiente | Base `3d535f0`. Análisis de grupos en 100 semillas por nivel y divergencia de restauración v1 con semilla 21. Durante la redacción aparecieron cambios ajenos en `juego/pagina.html`, `index.html` y `herramientas/probar-nube.mjs`. | Revisar el árbol actual y comenzar 00.1. No sobrescribir trabajo concurrente. |
 | 2026-12-28 | Documento completo. F00–F15 pendientes | En `da5d7be` ya figuran los cambios del marco web y un análisis competitivo complementario. Se recogieron sus alternativas al inicio de esta guía. | Comenzar por 00.1. Primera entrega jugable al completar F02. |
+| 2026-12-28 | F00 cerrada | [EVIDENCIA.md](EVIDENCIA.md), etiqueta `version-1`, `aperturas.mjs`, `ejemplos/v1.json` | 01.1 |
 
 **Formato para nuevas entradas** · Fecha, tarea, revisión de referencia, archivos de evidencia, pruebas ejecutadas y resultado, decisión de equilibrio, trabajo pendiente y siguiente tarea exacta. Mantener las casillas pendientes hasta haber verificado la entrega correspondiente.

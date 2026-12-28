@@ -33,6 +33,12 @@ export const PLANES = {
   'primero barreras': () => plan([B(0, 2), B(1, 2), B(2, 2), B(3, 2), M(0, 1), M(1, 1), O(0, 3), O(1, 3), M(0, 2), M(1, 2), B(0, 3), B(1, 3), O(0, 5), O(1, 5)], { rehace: true }),
   'primero granjas': (i) => plan([G(0, 3), G(1, 3), ...RECETA[Math.min(i, 2)]]),
 };
+/** Cuatro formas de abrir, para compararlas con la misma semilla. Después de la apertura todas siguen igual. */
+const LUEGO = [O(0, 2), M(0, 1), O(1, 2), M(1, 1), O(0, 3), O(1, 3), M(0, 2), M(1, 2), B(0, 2), R(1), O(0, 4), O(1, 4), M(0, 3), B(1, 2), O(2, 3), R(2), O(0, 5), O(1, 5), O(2, 5), O(3, 4), R(4)];
+export const APERTURAS = {
+  economía: [M(0, 1), M(1, 1), M(0, 2), O(0, 1), O(0, 2)], barreras: [B(0, 1), B(1, 1), B(0, 2), M(0, 1), O(0, 1)], torres: [O(0, 1), O(0, 2), O(1, 1), O(1, 2), M(0, 1)], 'refugio y Chispa': [R(1), M(0, 1), O(0, 1), R(2)],
+};
+for (const [k, L] of Object.entries(APERTURAS)) PLANES['abre: ' + k] = () => plan([...L, ...LUEGO], { rehace: k === 'barreras' });
 /** Las especialidades se reparten; quien juega a su aire, al azar. */
 export function elegir(p, azar, conCabeza) { const e = p.est; if (e.cartas) p.tomar(conCabeza ? Math.max(0, e.cartas.findIndex((c) => ['FILO', 'CADENCIA', 'CHISPA', 'ESCARCHA', 'METRALLA'].includes(c))) : Math.floor(azar() * e.cartas.length)); if (e.eligiendo >= 0) { const q = p.pads[e.eligiendo], L = q.tipo === T.TORRE ? ['HIELO', 'CANON', 'RAYO'] : ['PEGA', 'MURO', 'FUEGO'], k = p.pads.filter((x) => x.tipo === q.tipo && x.rama).length; p.elegirRama(q.id, L[conCabeza ? k % 3 : Math.floor(azar() * 3)]); } }
 export function mover(p, o, semilla = 1) {
@@ -63,12 +69,12 @@ export function mover(p, o, semilla = 1) {
   };
 }
 /** Una partida entera. `quieto`: no toca nada. */
-export function jugar({ nivel = 0, semilla = 1, plan: cual = 'a su aire', dificultad = 'NORMAL', quieto = false, cambia = {}, sinFin = false, guardado = null }) {
-  const p = crearPartida(nivel, { semilla, dificultad, guardado }), o = { ...alguien(semilla), ...cambia }; if (guardado) { o.receta = SUBIR; o.recluta = 99; } if (PLANES[cual]) { o.receta = PLANES[cual](nivel); o.recluta = 99; } const b = quieto ? () => ({}) : mover(p, o, semilla), malas = []; let primero = null;
+export function jugar({ nivel = 0, semilla = 1, plan: nombre = 'a su aire', dificultad = 'NORMAL', quieto = false, cambia = {}, sinFin = false, guardado = null }) {
+  const cual = APERTURAS[nombre] ? 'abre: ' + nombre : nombre, compras = [], p = crearPartida(nivel, { semilla, dificultad, guardado }), o = { ...alguien(semilla), ...cambia }; if (guardado) { o.receta = SUBIR; o.recluta = 99; } if (PLANES[cual]) { o.receta = PLANES[cual](nivel); o.recluta = 99; } const b = quieto ? () => ({}) : mover(p, o, semilla), malas = []; let primero = null;
   while (p.est.t < (sinFin ? 5400 : 2400) && p.est.fase !== FASE.PERDIDO) {
     if (p.est.fase === FASE.GANADO) { if (!sinFin) break; p.seguirSinFin(); o.receta = SUBIR; }
-    p.avanzar(DT, b(DT)); for (const a of p.avisos.splice(0)) if (a.tipo === 'GOLPE_CASTILLO' && primero?.ola !== p.est.oleada) primero = { ola: p.est.oleada, t: p.est.t };
+    p.avanzar(DT, b(DT)); for (const a of p.avisos.splice(0)) { if (a.tipo === 'CONSTRUYE' && compras.length < 12) compras.push([Math.round(p.est.t / DT), a.de, a.pad, a.nivel]); if (a.tipo === 'GOLPE_CASTILLO' && primero?.ola !== p.est.oleada) primero = { ola: p.est.oleada, t: p.est.t }; }
     for (const q of [p.jugador, ...p.trabajadores, ...p.enemigos]) if (!Number.isFinite(q.x + q.z)) { malas.push('posición rota'); p.est.fase = FASE.PERDIDO; } if (p.est.oro < -1e-6 || p.est.comida < -1e-6) malas.push('recursos negativos');
   }
-  const gano = p.est.fase === FASE.GANADO; return { gano, atascada: p.est.t >= 2400, ola: p.est.oleada, t: p.est.t, caida: gano || !primero ? null : p.est.t - primero.t, peor: p.est.peor, estrellas: gano ? p.estrellas() : 0, vino: p.est.vino, fue: p.est.fue, robado: p.est.robado, sobra: p.est.oro, trab: p.trabajadores.length, cuadrilla: p.est.cuadrilla, malas, torres: p.pads.filter((q) => q.tipo === T.TORRE).map((q) => q.nivel), refugio: p.castillo.nivel };
+  const gano = p.est.fase === FASE.GANADO; return { gano, compras, atascada: p.est.t >= 2400, ola: p.est.oleada, t: p.est.t, caida: gano || !primero ? null : p.est.t - primero.t, peor: p.est.peor, estrellas: gano ? p.estrellas() : 0, vino: p.est.vino, fue: p.est.fue, robado: p.est.robado, sobra: p.est.oro, trab: p.trabajadores.length, cuadrilla: p.est.cuadrilla, malas, torres: p.pads.filter((q) => q.tipo === T.TORRE).map((q) => q.nivel), refugio: p.castillo.nivel };
 }
