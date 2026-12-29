@@ -266,3 +266,7 @@ Pedido: con 0,6 s, Pesadilla se pasaba fácilmente; y una dificultad nueva que c
 ## Disfraces de jefe (28-12-2026)
 
 `node herramientas/construir.mjs familia` hace una versión particular con jefes, estandartes, frases y color de marea propios, leídos de la carpeta `familia/` (fuera del repositorio). Solo cambia el aspecto y los textos: las reglas y las repeticiones son las mismas. La versión pública lleva la lista vacía.
+
+## ¿A ×1,5 es más fácil? (29-12-2026)
+
+Medido en Chrome: con el botón en ×1, ×1,2 y ×1,5, el juego y los enemigos van a ×1,00, ×1,19 y ×1,50. Piloto en Pesadilla, niveles 1 a 30, las mismas 240 partidas: gana el 33 % a ×1 y el 31 % a ×1,5. La velocidad no regala nada; lo único que no se acelera es la espera de 0,6 s para construir, que a ×1,5 perjudica un poco. No mide cómo juega una persona. Repetir: `PRISA=1.5 NIVELES=1-30 node herramientas/calibrar.mjs 0 8 PESADILLA`.

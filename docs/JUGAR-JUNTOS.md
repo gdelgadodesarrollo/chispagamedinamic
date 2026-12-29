@@ -37,9 +37,11 @@ node servicio/copia.js recuperar "D:\copias\juntos.tgz"
 
 Al recuperar, la base que había queda al lado, con «-antes-» en el nombre. Todo vive en `servicio/datos`, que no se sube a GitHub.
 
-## Ponerlo en internet
+## Por internet
 
-Está preparado, no hecho: pide un alojamiento con https y una base PostgreSQL. Los ajustes están en [servicio/.env.ejemplo](../servicio/.env.ejemplo) (`DATABASE_URL`, `SESSION_SECRET`, `ALLOWED_ORIGINS`). Hasta ahora solo se ha probado con la base local; con un PostgreSQL de verdad, no.
+Encendido el 29-12-2026 en https://refugio-estelar.onrender.com, sin PC de por medio: los dos abren esa dirección, pestaña **Juntos**, y siguen los pasos 3 y 4 de arriba. Se apaga poniendo `SALAS: "0"` en [render.yaml](../render.yaml).
+
+Medido con una sala cada vez, 35 segundos por modo (`node herramientas/probar-salas-real.mjs`): el servidor lleva el paso previsto (×1,2) a dos y en versus, ida y vuelta de unos 114 ms, el 95 % de los envíos cada 52 ms o menos y ninguno se descuadra. **Sin medir:** varias salas a la vez, oleadas largas y teléfonos con datos móviles. El plan gratis se duerme si nadie entra: la primera carga tarda.
 
 ## Volver a la versión anterior
 
