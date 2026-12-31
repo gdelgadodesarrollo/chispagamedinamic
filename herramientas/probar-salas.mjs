@@ -72,6 +72,12 @@ try {
       await hasta(() => L.every(x => x.sala));
       L.forEach(x => x.manda({ t: 'LISTO', si: true }));
       exige(await hasta(() => L.every(x => x.partida)), tipo + ' arranca en todos los aparatos');
+      if (tipo !== 'DUO') {
+        for (const u of L.slice(1)) u.manda({ t:'ANTICIPAR', ronda:0 });
+        exige(await hasta(()=>L[0].rival?.votos===L.length-1 && L[0].rival.falta>0,3000),tipo+' espera todos los votos');
+        L[0].manda({t:'ANTICIPAR',ronda:0});
+        exige(await hasta(()=>L.every(x=>x.partida.est.oleada===1),3000),tipo+' adelanta por unanimidad');
+      }
       if (grupo.length === 4) exige((await pide('POST', '/salas/amistades', ta, { sala: lista[0], alias: 'Caro' })).estado === 'PENDIENTE', 'amistad entre participantes');
       L.forEach(x => x.corta());
     }

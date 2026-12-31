@@ -1,5 +1,7 @@
 import { plazas, lado, personaje } from '../../juego/parejas.js';
-const opciones = v => ({ nivel: v.nivel, dificultad: v.dificultad, parejas: v.parejas, aliado: v.aliado });
+import { inicio, obrasDe } from '../../juego/preparativos.js';
+const parejaDe = v => v.miembros.map(m=>m.perfil).sort().join('.');
+const opciones = v => ({ ...(v.legado ? {legado:v.legado} : {}), nivel: v.nivel, dificultad: v.dificultad, parejas: v.parejas, aliado: v.aliado });
 // Las salas en marcha. El servicio lleva la única partida que vale: numera los pasos, pone cada orden en el suyo y manda a todos lo mismo; los aparatos repiten esos pasos.
 import { crearPartida, FASE } from '../../juego/nucleo.js'; import { ORDENES, DE_SISTEMA, SOLO_EN_CASA, PASOS_S } from '../../juego/ordenes.js'; import { MODO, OFERTAS, pronosticar } from '../../juego/escenarios.js'; import { PRIMERO, premio, TODOS } from '../../juego/viaje.js'; import { REGLAMENTO } from '../../juego/repeticion.js'; import { medir } from '../../juego/salon.js'; import { resumir } from '../../juego/versus.js';
 import { randomInt } from 'node:crypto'; import { AFINADO } from '../../juego/niveles.js'; import { LIMITES, SALA as PLAZOS } from '../config.js'; import { conflicto, noExiste, prohibido, regla } from '../errores.js'; import { juego } from '../repositorios/juego.js'; import { salas } from '../repositorios/salas.js'; import { cuentas } from '../repositorios/cuentas.js'; import { codigoAlAzar } from './sesiones.js'; import { EQUIPO_BASE } from './partidas.js'; import { acabar, arbitrar, cuenta, FINAL, nuevoArbitro } from './versus.js';
@@ -13,7 +15,7 @@ export function crearVivas({ bd, P, sistema, partidas, sesiones, plazos = {}, re
   const estado = (v) => ({ t: 'SALA', parejas: v.parejas, aliado: v.aliado, id: v.id, codigo: v.codigo, modo: v.modo, clasificatoria: v.clasificatoria, nivel: v.nivel, dificultad: v.dificultad, tope: v.tope, oferta: v.oferta, ofertas: v.modo === MODO.DUO ? previa(v).escenario.oferta : [], jugando: !!v.juego, pausa: v.juego?.pausa || null, miembros: v.miembros.map((m) => ({ puesto: m.puesto, alias: m.alias, avatar: m.avatar, listo: m.listo, aqui: !!m.ws })) }), contar = (v) => todos(v, estado(v));
   async function tope(v) { v.tope = v.modo === MODO.VERSUS ? TODOS.length : PRIMERO + 1; if (v.modo === MODO.DUO && v.miembros.length === 2) v.tope = Math.min(TODOS.length, Math.max(PRIMERO, await juego.pareja(bd, P, v.miembros[0].perfil, v.miembros[1].perfil)) + 1); }
   async function cargar(id) {
-    const s = await salas.leer(bd, P, id); if (!s || s.estado === 'CERRADA') throw noExiste('Esa sala'); const v = { parejas: !!s.opciones.parejas, aliado: s.opciones.aliado || 1, id, codigo: s.codigo, modo: s.modo, clasificatoria: s.clasificatoria, nivel: s.opciones.nivel, dificultad: s.opciones.dificultad, oferta: 0, miembros: (s.miembros || []).map((m) => ({ ...m, listo: false, ws: null, ausente: 0 })), juego: null, vacia: 0 }; await tope(v);
+    const s = await salas.leer(bd, P, id); if (!s || s.estado === 'CERRADA') throw noExiste('Esa sala'); const v = { legado: s.opciones.legado, parejas: !!s.opciones.parejas, aliado: s.opciones.aliado || 1, id, codigo: s.codigo, modo: s.modo, clasificatoria: s.clasificatoria, nivel: s.opciones.nivel, dificultad: s.opciones.dificultad, oferta: 0, miembros: (s.miembros || []).map((m) => ({ ...m, listo: false, ws: null, ausente: 0 })), juego: null, vacia: 0 }; await tope(v);
     const viva = await salas.viva(bd, P, id); if (viva) await retomar(v, viva); V.set(id, v); return v;
   }
   const abrir = (id) => { if (V.has(id)) return Promise.resolve(V.get(id)); if (!abriendo.has(id)) abriendo.set(id, cargar(id).finally(() => abriendo.delete(id))); return abriendo.get(id); };
@@ -24,12 +26,15 @@ export function crearVivas({ bd, P, sistema, partidas, sesiones, plazos = {}, re
   }
   const nuevo = (id, equipos, islas, arbitro) => ({ id, equipos, islas, arbitro, reglas: REGLAMENTO, enviado: islas.map((p) => p.registro.length), guardado: islas.map((p) => p.registro.length), acumula: 0, carta: 0, pausa: null, solo: islas[0].registro.some((f) => f[3] === 'AUSENTE'), captura: Date.now(), huella: 0, rival: 0, cerrando: false, guardando: null });
   async function empezar(v) {
-    const indice = v.nivel - 1, { semilla, escenario: e } = previa(v), duo = v.modo === MODO.DUO, escenario = { ...e, elegida: duo ? e.oferta[v.oferta] : null }, crea = { equipo: { ...EQUIPO_BASE }, heroes: duo || v.parejas ? HEROES : ['CHISPA'], amenaza: duo || v.parejas ? SALA.presion : 1, afinado: AFINADO, escenario }, hacer = () => crearPartida(indice, { semilla, dificultad: v.dificultad, ...copia(crea) }), islas = duo ? [hacer()] : [hacer(), hacer()], arbitro = duo ? null : nuevoArbitro(), M = [...v.miembros].sort((a, b) => a.puesto - b.puesto);
+    const legado = v.legado?.nivel === v.nivel && v.legado?.dificultad === v.dificultad && v.legado?.pareja === parejaDe(v) ? v.legado.obras : [];
+    const plan = v.modo === MODO.DUO ? inicio(v.nivel-PRIMERO,{},legado) : null;
+    const indice = v.nivel - 1, { semilla, escenario: e } = previa(v), duo = v.modo === MODO.DUO, escenario = { ...e, ...(plan ? {inicio:plan} : {}), elegida: duo ? e.oferta[v.oferta] : null }, crea = { equipo: { ...EQUIPO_BASE }, heroes: duo || v.parejas ? HEROES : ['CHISPA'], amenaza: duo || v.parejas ? SALA.presion : 1, afinado: AFINADO, escenario }, hacer = () => crearPartida(indice, { semilla, dificultad: v.dificultad, ...copia(crea) }), islas = duo ? [hacer()] : [hacer(), hacer()], arbitro = duo ? null : nuevoArbitro(), M = [...v.miembros].sort((a, b) => a.puesto - b.puesto);
     const p = await bd.tx(async (c) => { const s = await partidas.escenario(c, sistema, { indice, reglas: REGLAMENTO, semilla, modo: v.modo, dificultad: v.dificultad, condiciones: crea }), q = await juego.partida(c, P, sistema, s, islas.map((_, k) => M.filter(m => equipoDe(v, m) === k).map(m => ({ perfil: m.perfil, personaje: HEROES[heroeDe(v, m)] }))), { sala: v.id }); for (const [i, x] of islas.entries()) await juego.captura(c, P, sistema, q.equipos[i], 0, { captura: x.capturar(), arbitro }); await salas.poner(c, P, v.id, 'JUGANDO', opciones(v)); return q; });
-    v.juego = nuevo(p.id, p.equipos, islas, arbitro); v.previa = null; for (const m of v.miembros) { m.listo = false; m.ausente = 0; m.fuera = 0; } contar(v); v.miembros.forEach((m) => mandarPartida(v, m));
+    v.juego = nuevo(p.id, p.equipos, islas, arbitro); v.previa = null; for (const m of v.miembros) { delete m.voto; m.listo = false; m.ausente = 0; m.fuera = 0; } contar(v); v.miembros.forEach((m) => mandarPartida(v, m));
   }
   const mandarPartida = (v, m) => { const J = v.juego, k = equipoDe(v, m); decir(m, { t: 'EMPIEZA', partida: J.id, modo: v.modo, soy: heroeDe(v, m), puesto: m.puesto, captura: J.islas[k].capturar(), registro: J.islas[k].registro.length }); if (J.arbitro) decir(m, rival(v, m)); };
-  const rival = (v, m) => { const J = v.juego, a = J.arbitro; return { t: 'RIVAL', rival: resumir(J.islas[1 - equipoDe(v, m)]), puntos: [a.puntos[equipoDe(v, m)], a.puntos[1 - equipoDe(v, m)]], dueno: a.dueno < 0 ? null : a.dueno === equipoDe(v, m) ? 'TU' : 'RIVAL', ronda: a.ronda, falta: cuenta(a, J.islas[0].est.paso), desempate: a.extra }; };
+  const votaron = (v,a) => v.miembros.filter(q=>q.ws && q.voto === a.ronda).length;
+  const rival = (v, m) => { const J = v.juego, a = J.arbitro; return { t: 'RIVAL', votos: votaron(v,a), total: plazas(v), vote: m.voto === a.ronda, rival: resumir(J.islas[1 - equipoDe(v, m)]), puntos: [a.puntos[equipoDe(v, m)], a.puntos[1 - equipoDe(v, m)]], dueno: a.dueno < 0 ? null : a.dueno === equipoDe(v, m) ? 'TU' : 'RIVAL', ronda: a.ronda, falta: cuenta(a, J.islas[0].est.paso), desempate: a.extra }; };
   // ---------------------------------------------------------------- reloj
   function tic() {
     const ahora = Date.now(), dt = Math.min(0.5, (ahora - antes) / 1000); antes = ahora; for (const v of V.values()) try { if (v.juego) mover(v, dt, ahora); else if (v.miembros.every((m) => !m.ws)) { v.vacia ||= ahora; if (ahora - v.vacia > SALA.vacia * 1000) V.delete(v.id); } else v.vacia = 0; } catch (e) { registrar('sala', v.id, e); anular(v, 'Algo falló en la partida.'); }
@@ -50,6 +55,7 @@ export function crearVivas({ bd, P, sistema, partidas, sesiones, plazos = {}, re
   function guardar(v) { const J = v.juego; if (!J || J.guardando || J.cerrando) return J?.guardando; const L = J.islas.map((p, k) => ({ equipo: J.equipos[k], paso: p.est.paso, filas: p.registro.slice(J.guardado[k]).map((f) => [...f]), datos: { captura: p.capturar(), arbitro: J.arbitro && copia(J.arbitro) }, hasta: p.registro.length })); J.guardando = bd.tx(async (c) => { for (const q of L) { if (q.filas.length) await juego.ordenes(c, P, sistema, q.equipo, q.filas); await juego.captura(c, P, sistema, q.equipo, q.paso, q.datos); } }).then(() => { L.forEach((q, k) => { J.guardado[k] = q.hasta; }); }).catch((e) => registrar('guardar', e)).finally(() => { J.guardando = null; }); return J.guardando; }
   async function cerrar(v) {
     const J = v.juego; J.cerrando = true; await J.guardando; const duo = v.modo === MODO.DUO, a = J.arbitro, marcas = J.islas.map((p, k) => { const m = medir(p, { entera: p.entero(), modo: v.modo }); if (duo && J.solo) m.libre = 'Un jugador se fue a mitad'; if (!duo) { m.gana = a.fin.gana === k; m.libre = v.clasificatoria ? '' : 'Sala amistosa'; } return m; }), estrellas = duo && marcas[0].gana ? J.islas[0].estrellas() : 0;
+    if (duo && marcas[0].gana && !J.solo) v.legado = {nivel:v.nivel+1,dificultad:v.dificultad,pareja:parejaDe(v),obras:obrasDe(J.islas[0])};
     try { await bd.tx(async (c) => { if (!await juego.cerrar(c, P, J.id, 'ACABADA', J.islas[0].est.paso, J.islas[0].huella())) return; for (const [k, p] of J.islas.entries()) { await juego.ordenes(c, P, sistema, J.equipos[k], p.registro.slice(J.guardado[k])); await juego.cerrarEquipo(c, P, J.equipos[k], p.est.paso, p.huella()); await juego.resultado(c, P, sistema, J.equipos[k], v.modo, marcas[k], a ? { marcador: a.puntos[k] } : {}); } if (duo) for (const m of v.miembros) await acreditar(c, v, m, marcas[0], estrellas); await salas.poner(c, P, v.id, 'ABIERTA', opciones(v)); }); } catch (e) { registrar('cerrar', e); return anular(v, 'No se pudo guardar el resultado.'); }
     const nivel = v.nivel; v.ultimoNivel = nivel; v.juego = null; await tope(v); v.miembros.forEach((m) => decir(m, { t: 'FIN', partida: J.id, modo: v.modo, nivel, dificultad: v.dificultad, estrellas: J.solo ? 0 : estrellas, cristales: m.cristales || 0, marca: marcas[equipoDe(v, m)], ...(a ? { gana: a.fin.gana < 0 ? null : a.fin.gana === equipoDe(v, m) ? 'TU' : 'RIVAL', motivo: a.fin.motivo, puntos: [a.puntos[equipoDe(v, m)], a.puntos[1 - equipoDe(v, m)]] } : { gana: marcas[0].gana ? 'TU' : 'RIVAL', motivo: null, puntos: null }) }));
     if (duo && marcas[0].gana && v.nivel < v.tope) v.nivel++; if (a && !v.parejas) for (const m of v.miembros) m.puesto = 1 - m.puesto; if (a && !v.parejas) await cambiarLados(v); contar(v);
@@ -69,6 +75,12 @@ export function crearVivas({ bd, P, sistema, partidas, sesiones, plazos = {}, re
       v.aliado = puesto;
       for (const q of v.miembros) q.listo = false;
       contar(v);
+    },
+    ANTICIPAR(v,m,{ronda}) {
+      const a = v.juego?.arbitro;
+      if (!a || a.fin || a.abierta || ronda !== a.ronda || v.juego.pausa) return;
+      m.voto = ronda;
+      if (votaron(v,a) === plazas(v)) a.anticipar = true;
     },
     REVANCHA(v, m) {
       if (!v.ultimoNivel || v.juego || v.naciendo) return;
@@ -95,10 +107,11 @@ export function crearVivas({ bd, P, sistema, partidas, sesiones, plazos = {}, re
     async reunir(grupo, tipo) {
       for (const yo of grupo) if ((await salas.mias(bd, P, yo.id)).length >= 5) throw regla('Alguien tiene demasiadas salas abiertas.');
       const duo = tipo === 'DUO';
+      const nivel = duo ? Math.min(TODOS.length, Math.max(PRIMERO, await juego.pareja(bd, P, grupo[0].id, grupo[1].id))+1) : PRIMERO+2;
       return bd.tx(async c => {
         const s = await salas.crear(c, P, grupo[0].actor_id, {
           codigo: codigoAlAzar(SALA.codigo), modo: duo ? MODO.DUO : MODO.VERSUS, clasificatoria: false,
-          opciones: { nivel: PRIMERO + (duo ? 1 : 2), dificultad: 'NORMAL', parejas: tipo === 'PAREJAS' }
+          opciones: { nivel, dificultad: 'NORMAL', parejas: tipo === 'PAREJAS' }
         });
         for (const [puesto, yo] of grupo.entries()) await salas.entrar(c, P, yo.actor_id, s.id, yo.id, puesto);
         return s.id;
@@ -117,7 +130,7 @@ export function crearVivas({ bd, P, sistema, partidas, sesiones, plazos = {}, re
     async mias(yo) { return { salas: (await salas.mias(bd, P, yo.id)).map(publica), progreso: V.size }; },
     async dejar(yo, id) { const v = await abrir(id), m = v.miembros.find((q) => q.perfil === yo.id); if (!m) throw noExiste('Esa sala'); if (v.juego) await anular(v, `${m.alias} ha dejado la sala.`); await salir(v, m); },
     /** Un jugador conecta su canal. Devuelve qué hacer con cada mensaje suyo. */
-    async conectar(yo, sala, ws) { const v = await abrir(sala), m = v.miembros.find((q) => q.perfil === yo.id); if (!m) throw prohibido('No estás en esa sala.'); if (m.ws && m.ws !== ws) m.ws.close(4001, 'otra ventana'); m.ws = ws; m.fuera = 0; m.espera = true; if (v.juego?.pausa?.por === 'SERVICIO' && v.miembros.every(q => q.ws)) v.juego.pausa = null; contar(v); if (v.juego && !v.juego.cerrando) { if (v.juego.solo && v.juego.islas[0].jugadores[m.puesto].ausente) v.juego.islas[0].ordenar('AUSENTE', [0], m.puesto); mandarPartida(v, m); } m.espera = false; return { recibir: (d) => HACE[d.t]?.(v, m, d), cerrar() { if (m.ws !== ws) return; m.ws = null; m.listo = false; if (v.juego) { const p = v.juego.islas[equipoDe(v, m)]; if (enMarcha(p)) p.ordenar('MUEVE', [0, 0], heroeDe(v, m)); } contar(v); } }; },
+    async conectar(yo, sala, ws) { const v = await abrir(sala), m = v.miembros.find((q) => q.perfil === yo.id); if (!m) throw prohibido('No estás en esa sala.'); if (m.ws && m.ws !== ws) m.ws.close(4001, 'otra ventana'); m.ws = ws; m.fuera = 0; m.espera = true; if (v.juego?.pausa?.por === 'SERVICIO' && v.miembros.every(q => q.ws)) v.juego.pausa = null; contar(v); if (v.juego && !v.juego.cerrando) { if (v.juego.solo && v.juego.islas[0].jugadores[m.puesto].ausente) v.juego.islas[0].ordenar('AUSENTE', [0], m.puesto); mandarPartida(v, m); } m.espera = false; return { recibir: (d) => HACE[d.t]?.(v, m, d), cerrar() { if (m.ws !== ws) return; m.ws = null; m.listo = false; delete m.voto; if (v.juego?.arbitro) delete v.juego.arbitro.anticipar; if (v.juego) { const p = v.juego.islas[equipoDe(v, m)]; if (enMarcha(p)) p.ordenar('MUEVE', [0, 0], heroeDe(v, m)); } contar(v); } }; },
     /** Para las pruebas. */ ver: (id) => V.get(id),
   };
 }

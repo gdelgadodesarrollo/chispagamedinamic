@@ -21,7 +21,7 @@ export function arbitrar(a, [p, q], mandar) {
     a.abierta = false; a.desde = paso; if (a.extra) return [...L, ...acabar(a, -1, FINAL.EMPATE, I, mandar)]; if (a.dueno >= 0) a.puntos[a.dueno]++; L.push({ que: 'RONDA', n: a.ronda, puntos: [...a.puntos], dueno: a.dueno }); if (a.dueno >= 0 && a.puntos[a.dueno] >= VERSUS.puntos) return [...L, ...acabar(a, a.dueno, FINAL.PUNTOS, I, mandar)];
     if (paso > S(VERSUS.limite)) { const [x, y] = a.puntos, vida = I.map((r) => r.est.peor), gana = x !== y ? (x > y ? 0 : 1) : vida[0] !== vida[1] ? (vida[0] > vida[1] ? 0 : 1) : -1; if (gana >= 0) return [...L, ...acabar(a, gana, FINAL.TIEMPO, I, mandar)]; a.extra = true; L.push({ que: 'DESEMPATE' }); }
   }
-  if (!a.abierta && paso - a.desde >= S(VERSUS.espera)) { a.abierta = true; a.resuelta = false; a.desde = paso; a.ronda++; mandar(0, 'LANZA', []); mandar(1, 'LANZA', []); L.push({ que: 'EMPIEZA_RONDA', n: a.ronda }); }
+  if (!a.abierta && (a.anticipar || paso - a.desde >= S(VERSUS.espera))) { delete a.anticipar; a.abierta = true; a.resuelta = false; a.desde = paso; a.ronda++; mandar(0, 'LANZA', []); mandar(1, 'LANZA', []); L.push({ que: 'EMPIEZA_RONDA', n: a.ronda }); }
   return L;
 }
 export function acabar(a, gana, motivo, I, mandar) { a.fin = { gana, motivo, puntos: [...a.puntos] }; I.forEach((x, i) => { if (x.est.fase === 'ESPERA' || x.est.fase === 'OLEADA') mandar(i, 'FIN', [gana === i ? 1 : 0]); }); return [{ que: 'FIN', ...a.fin }]; }
