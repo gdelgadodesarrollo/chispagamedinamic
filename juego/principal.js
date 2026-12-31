@@ -1,3 +1,4 @@
+import { movimientoRed, RITMO_RED } from './movimiento-red.js';
 import { crearGuiaVoz } from './guia-voz.js';
 // GameLoop & UIController: estados, cámara, entrada, interfaz y el reparto de lo que pasa en el núcleo a imagen y sonido.
 import { crearContexto } from '../motor/comun/gl.js';
@@ -261,6 +262,7 @@ let fueraDesde = null;
 addEventListener('blur', () => {
   teclas.clear();
   palanca.soltar();
+  if (enRed()) papel.movimiento.enviar([0, 0], pedir, performance.now());
   if (estado !== ESTADO.PLAYING || enRed() || cargando || pausado) return;
   fueraDesde ??= performance.now();
   narrador.parar();
@@ -328,7 +330,7 @@ const red = crearRed({ token: () => linea.token(), alCaducar: () => linea.caduca
 const ranking = crearRanking({ red, linea, memoria: () => memoria, alConectar: () => ver('t-juntos', true) });
 /** Lo que llega de la sala: antes de jugar, durante y al acabar. */
 async function oirRed(d) {
-  if (d.t === 'EMPIEZA') { const p = crearPartida(d.captura.indice, { guardado: d.captura }), S = crearSeguidor(p, { alDescuadrar: () => red.canal()?.manda({ t: 'PIDE' }) }), q = { tipo: 'RED', modo: d.modo, S, puesto: d.puesto, partida: d.partida, manda: '', rival: enRed() ? papel.rival : null, cola: [] }; if (enRed() && papel.partida === d.partida && estado === ESTADO.PLAYING && !cargando) { partida = p; papel = q; soy = d.soy; resto = 0; pantallas(); return; } entrante = q; await ponerEnPantalla(p, { heroe: d.soy, papel: q }); entrante = null; cartel(TODOS[p.est.indice].nombre, p.jugadores.length > 1 ? `Eres ${NOMBRE_HEROE[p.jugadores[soy].quien]}` : 'Derrota a tu guardián antes que el rival al suyo'); return; }
+  if (d.t === 'EMPIEZA') { const p = crearPartida(d.captura.indice, { guardado: d.captura }), S = crearSeguidor(p, { alDescuadrar: () => red.canal()?.manda({ t: 'PIDE' }) }), q = { tipo: 'RED', modo: d.modo, S, puesto: d.puesto, partida: d.partida, movimiento: movimientoRed(p, d.soy), rival: enRed() ? papel.rival : null, cola: [] }; if (enRed() && papel.partida === d.partida && estado === ESTADO.PLAYING && !cargando) { partida = p; papel = q; soy = d.soy; resto = 0; pantallas(); return; } entrante = q; await ponerEnPantalla(p, { heroe: d.soy, papel: q }); entrante = null; cartel(TODOS[p.est.indice].nombre, p.jugadores.length > 1 ? `Eres ${NOMBRE_HEROE[p.jugadores[soy].quien]}` : 'Derrota a tu guardián antes que el rival al suyo'); return; }
   const P = entrante || (enRed() ? papel : null);
   if (d.t === 'PASOS') P?.S.llegan(d); else if (d.t === 'RIVAL') { if (P) P.rival = d; } else if (d.t === 'RONDA') contarRonda(d); else if (d.t === 'SOLO') cartel('Sigues sin compañía', `${d.alias} se ha ido. Si vuelve, entra otra vez. Esta partida ya no cuenta para las tablas.`); else if (d.t === 'CORTE') cartel('Sin conexión', 'Volviendo a entrar…'); else if (d.t === 'FIN') { if (P) setTimeout(() => finRed(d), 1600); }
   else if (linea.oir(d)) { if (d.t === 'SALA' && P) { P.pausa = d.pausa; P.faltan = d.miembros.filter((m) => !m.aqui).map((m) => m.alias); if (!d.pausa && pausado && P.modo === 'DUO') { pausado = false; pantallas(); } } else if ((d.t === 'ANULADA' || d.t === 'FUERA') && enRed()) { pestana = 'juntos'; await aInicio(); } else if (estado === ESTADO.TITLE && pestana === 'juntos') linea.dibujar(); }
@@ -352,7 +354,24 @@ async function entregarReto(q, r) { const pend = { partida: q.partida, filas: r.
 async function mandarPendiente() { const q = memoria.ajustes.retoPendiente; if (!q || !linea.yo()) return; const { partida: id, ...d } = q; try { const s = await red.manda(`/partidas/${id}/cierre`, d); memoria.ajustar({ retoPendiente: null }); $('f-texto').textContent += s.clase === 'OFICIAL' ? ' Marca oficial entregada.' : ' Práctica entregada.'; } catch (e) { if (e.codigo !== 'SIN_RED') memoria.ajustar({ retoPendiente: null }); $('f-texto').textContent += e.codigo === 'SIN_RED' ? ' Sin conexión: se entregará al volver.' : ` ${e.message}`; } }
 /** Juega los pasos que el servicio ya cerró, un poco más deprisa si se acumulan. */
 function seguirRed(dt) {
-  const S = papel.S, f = S.faltan(), q = cuantizar(mando()).join(); if (q !== papel.manda && pedir('MUEVE', q.split(',').map(Number))) papel.manda = q; if (f > 1200) { red.canal()?.manda({ t: 'PIDE' }); return; } resto += dt * 1.2 * (f > 60 ? 6 : f > 14 ? 1.3 : f < 3 ? 0.8 : 1); while (resto >= PASO) { recordar(); if (!S.dar()) { resto = 0; break; } resto -= PASO; } const c = !!partida.est.cartas; if (c !== papel.cartas) { papel.cartas = c; delete escrito.ola; if (c) dibujarCartas(); else pantallas(); }
+  const S = papel.S, f = S.faltan(), ahora = performance.now();
+  if (f > 1200) {
+    if (ahora >= (papel.reintento || 0) && red.canal()?.manda({ t: 'PIDE' })) papel.reintento = ahora + 2000;
+    return;
+  }
+  const quieto = pausado || papel.pausa || papel.faltan?.length || hayCartas() || !enJuego();
+  papel.movimiento.enviar(quieto ? [0, 0] : cuantizar(mando()), pedir, ahora);
+  // Consumir el exceso de inmediato, con límite de trabajo por cuadro.
+  const reserva = 3, maxPasos = 16;
+  resto = Math.min(PASO * maxPasos, Math.max(resto + dt * RITMO_RED, (f - reserva) * PASO));
+  while (resto >= PASO) {
+    recordar();
+    if (!S.dar()) { resto = 0; break; }
+    resto -= PASO;
+  }
+  if (quieto) papel.movimiento.parar();
+  papel.visual = quieto ? null : papel.movimiento.dibujar(dt, ahora);
+  const c = !!partida.est.cartas; if (c !== papel.cartas) { papel.cartas = c; delete escrito.ola; if (c) dibujarCartas(); else pantallas(); }
 }
 const SENALES = ['¡Ayuda!', '¡Voy!', 'Guarda oro', 'Coge la estrella'];
 /** Lo que solo hay a dos: señales y oro; o el rival y los sabotajes. */
@@ -460,7 +479,7 @@ function pintar(dt) {
   chispa.animar(s, dt, t); const pos = chispa.pos(s); bulto.pon(MALLA.ESFERA, [pos[0], pos[1] + 0.32, pos[2]], [0.72, 0.62, 0.66], [1, 1, 1]); bulto.pon(MALLA.ESFERA, [pos[0], pos[1] - 0.2, pos[2]], [0.42, 0.62, 0.40], [1, 1, 1]);
   const q = MODO_G.escalones[escalon]; if (!window.__fijo) Object.assign(mundo.ajustes, { muestras: q.muestras, densidad: q.densidad, brillo: q.brillo, sombra: cuadros++ % q.cada === 0 });
   mundo.dibujar({ camara, t, copias, vivas, bulto, chispa: { x: j.x, z: j.z, pos }, dibujarChispa: () => chispa.dibujar(camara, pos, mundo.solEnVista(camara)), focos, pisan, pincel, burbujas, sentir: cam.golpe > 0 && !calma() ? { prisa: 0, golpe: cam.golpe * 0.6, sacudida: 0 } : null, clima: p.est.def.clima });
-  dibujado = { copias: copias.length, piezas: vivas.piezas() }; rotular(camara);
+  dibujado = { x: yo().x, z: yo().z, copias: copias.length, piezas: vivas.piezas() }; rotular(camara);
 }
 const bocas = crearBocadillos();
 /** El estandarte de quien se disfraza de jefe y lo que se dicen. */
@@ -515,7 +534,14 @@ function cuadro(ahora) {
   requestAnimationFrame(cuadro); if (mitad && ahora - antes < 26) return; const real = antes ? ahora - antes : 16; antes = ahora; if (!partida || cargando || fueraDesde !== null || document.hidden || !document.hasFocus() && cuadros > 90 && !window.__prueba || (pausado && !enRed() && estado === ESTADO.PLAYING)) return; if (real < 1500) vigilar(real);
   const dt = Math.min(real / 1000, DT_MAX), jugando = estado === ESTADO.PLAYING && !hayCartas(); t += dt;
   if (estado === ESTADO.PLAYING) { if (enRed() || jugando && enJuego()) simular(dt); for (const a of partida.avisos.splice(0)) OIR[a.tipo]?.(a); hud(); if (acabo > 0 && (acabo -= dt) <= 0) { acabo = 0; terminar(partida.est.fase === FASE.GANADO); } }
-  fx.avanzar(dt); const k = resto / PASO, devolver = estado === ESTADO.PLAYING && (jugando || enRed()) && enJuego() ? entreMedias(Math.min(1, k)) : null; pintar(dt); devolver?.();
+  fx.avanzar(dt); const k = resto / PASO, devolver = estado === ESTADO.PLAYING && (jugando || enRed()) && enJuego() ? entreMedias(Math.min(1, k)) : null;
+  const j = yo(), visual = enRed() && enJuego() && papel.visual;
+  const original = visual && { x: j.x, z: j.z, vx: j.vx, vz: j.vz, anda: j.anda, paso: j.paso };
+  if (visual) for (const campo in original) j[campo] = visual[campo];
+  try { pintar(dt); } finally {
+    if (visual) Object.assign(j, original);
+    devolver?.();
+  }
 }
 (async () => {
   medir(); dibujarSonido(); const barra = $('barra').firstElementChild; const almacen = await abrirAlmacen({ alFallar: avisarGuardado }); memoria = crearMemoria(almacen); avisarGuardado(almacen.modo()); verRitmo();

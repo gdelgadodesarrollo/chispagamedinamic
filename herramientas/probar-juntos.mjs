@@ -1,8 +1,8 @@
-// Dos navegadores de verdad contra el servicio: entrar, reto, sala a dos, versus, cortes y rescate de otro. Uso: node herramientas/probar-juntos.mjs [duo|versus|reto|cuenta]
+// Dos navegadores de verdad contra el servicio: entrar, reto, sala a dos, versus, cortes y rescate de otro. Uso: node herramientas/probar-juntos.mjs [duo|versus|parejas|latencia|reto|cuenta]
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { abrir } from './navegador.mjs'; import { crearServicio } from '../servicio/app.js'; import { cargarConfig } from '../servicio/config.js'; import { abrirBase } from '../servicio/bd.js';
 const PARTE = process.argv[2]; if (!PARTE) { const L = await Promise.all(['duo', 'versus', 'reto', 'cuenta'].map((q) => new Promise((si) => { const p = spawn(process.execPath, [process.argv[1], q]); let t = ''; for (const x of [p.stdout, p.stderr]) x.on('data', (d) => { t += d; }); p.on('close', (c) => { console.log(t); si(c); }); }))); process.exit(L.some(Boolean) ? 1 : 0); }
 let mal = 0; const exige = (si, que) => { console.log(si ? '  bien ' : '  MAL  ', que); if (!si) mal++; }, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'refugio-')) + path.sep, errores = [], s = await crearServicio(cargarConfig({ PUERTO: '0' }, dir), { bd: await abrirBase({}), limites: { porMinuto: 900 }, plazos: { ausencia: 8, huellaCada: 2 }, registrar: (...x) => errores.push(x.map((y) => y?.stack || String(y)).join(' ')) }), url = `http://127.0.0.1:${await s.abrir(0, '127.0.0.1')}/`, dormir = (ms) => new Promise((r) => setTimeout(r, ms));
-const [a, b] = await Promise.all([abrir(url, { ancho: 1280, alto: 720 }), abrir(url, { ancho: 844, alto: 390, movil: true })]), N = { a, b }, clic = (n, q) => n.hacer(`document.querySelector(${JSON.stringify(q)}).click()`), hay = (n, q, ms = 15000) => n.hasta(q, ms).then(() => true, () => false), foto = (n, q) => n.foto(`capturas/juntos-${PARTE}-${q}.png`);
+const [a, b] = await Promise.all([abrir(url, { ancho: 1280, alto: 720 }), abrir(url, { ancho: 844, alto: 390, movil: true })]), N = { a, b }, clic = (n, q) => n.hacer(`document.querySelector(${JSON.stringify(q)}).click()`), hay = (n, q, ms = 15000) => n.hasta(q, ms).then(() => true, () => false), foto = (n, q) => PARTE === 'latencia' ? null : n.foto(`capturas/juntos-${PARTE}-${q}.png`);
 const entra = async (n, alias) => { await n.hasta('window.juego&&juego.ver().estado==="TITLE"&&!!juego.partida', 70000); await n.hacer('window.__prueba=true'); await clic(n, '[data-pestana=juntos]'); await hay(n, '!!document.getElementById("l-alias")'); await n.hacer(`document.getElementById("l-alias").value=${JSON.stringify(alias)}`); await clic(n, '#l-entra'); return hay(n, '!!document.getElementById("l-duo")'); };
 try {
   exige((await Promise.all([entra(a, 'Ana'), entra(b, 'Beto')])).every(Boolean), 'los dos entran en línea desde el juego'); await foto(a, '1-pestana');
@@ -47,7 +47,43 @@ try {
   } else {
   await clic(a, PARTE === 'duo' ? '#l-duo' : '#l-versus'); await hay(a, '!!document.querySelector(".codigo")'); const codigo = await a.hacer('document.querySelector(".codigo").textContent'); await b.hacer(`document.getElementById("l-codigo").value=${JSON.stringify(codigo)}`); await clic(b, '#l-une'); exige(await hay(b, '!!document.getElementById("l-listo")&&!document.getElementById("l-listo").disabled'), 'el segundo entra con el código'); await hay(a, '!document.getElementById("l-listo").disabled'); await foto(a, '2-sala'); await foto(b, '2-sala-movil');
   await clic(a, '#l-listo'); await clic(b, '#l-listo'); const jugando = 'juego.ver().estado==="PLAYING"&&juego.papel?.tipo==="RED"&&juego.partida.est.paso>40'; exige(await hay(a, jugando, 25000) && await hay(b, jugando, 25000), 'la partida empieza en los dos'); const orden = (n, ...o) => n.hacer(`juego.red.canal().manda({t:"ORDEN",o:${JSON.stringify(o)}})`), pasos = (n) => n.hacer('juego.partida.est.paso');
-  if (PARTE === 'duo') {
+  if (PARTE === 'latencia') {
+    async function medir() {
+      // Retardo artificial en ambos sentidos, además del coste real de Chrome y del servicio.
+      const espera = ms => new Promise(r => setTimeout(r, ms));
+      const canal = juego.red.canal(), S = juego.papel.S, manda = canal.manda, llegan = S.llegan;
+      const tramo = 56;
+      let pedidos = 0;
+      canal.manda = d => {
+        if (d.t === 'PIDE') pedidos++;
+        setTimeout(() => manda(d), tramo);
+        return true;
+      };
+      S.llegan = d => setTimeout(() => llegan(d), tramo);
+      const tiempos = [], confirmados = [];
+      await espera(700);
+      for (const x of [1, -1, 1, -1]) {
+        const antes = juego.ver().dibujado.x, inicio = performance.now();
+        window.__mando = { x, z: 0 };
+        let visible = null, confirmado = null;
+        while (performance.now() - inicio < 1500 && (visible == null || confirmado == null)) {
+          await new Promise(requestAnimationFrame);
+          const ms = performance.now() - inicio;
+          if (visible == null && (juego.ver().dibujado.x - antes) * x > 0.006) visible = Math.round(ms);
+          if (confirmado == null && juego.partida.mandos[0].x === x) confirmado = Math.round(ms);
+        }
+        tiempos.push(visible);
+        confirmados.push(confirmado);
+        window.__mando = null;
+        await espera(950);
+      }
+      return { tiempos, confirmados, pedidos, pendientes: S.faltan(), fps: juego.grafica.fps, error: Math.abs(juego.ver().dibujado.x - juego.partida.jugador.x) };
+    }
+    const datos = await Promise.all([a, b].map(n => n.hacer('(' + medir.toString() + ')()')));
+    console.log(JSON.stringify(datos));
+    exige(datos.every(d => !d.pedidos && d.error < 0.05 && d.confirmados.every(t => t != null)), 'el héroe vuelve a coincidir con el servidor');
+    exige(datos.every(d => d.tiempos.filter((t,i) => t != null && t < d.confirmados[i]).length >= 3), 'respuesta local antes de recibir la orden');
+  } else if (PARTE === 'duo') {
     await b.hacer('window.__mando={x:1,z:0}'); await dormir(900); await b.hacer('window.__mando=null'); await dormir(500); const [xa, xb] = await Promise.all([a, b].map((n) => n.hacer('juego.partida.jugadores[1].x'))); exige(Math.abs(xa - xb) < 0.8 && xa > await a.hacer('juego.partida.jugadores[0].x'), 'Ana ve moverse a Iria, que lleva Beto'); await b.hacer('document.querySelectorAll("#senales button")[1].click()'); await foto(a, '3-juego'); await foto(b, '3-juego-movil'); exige(/amparo/.test(await b.hacer('document.getElementById("v-pulso").textContent')) && /pulso/.test(await a.hacer('document.getElementById("v-pulso").textContent')), 'cada héroe tiene su poder en el botón'); await clic(b, '#b-pulso'); exige(await hay(a, '!!juego.partida.est.amparo', 4000), 'Beto pulsa el suyo y Ana ve la cúpula'); await foto(a, '3b-amparo'); await foto(b, '3b-amparo-movil'); await clic(a, '#siguiente'); exige(await hay(b, 'juego.partida.est.fase==="OLEADA"', 5000), 'Ana adelanta la oleada y empieza para los dos'); await clic(a, '#b-pausa'); await dormir(700); const p0 = await pasos(b); await dormir(600); exige(await pasos(b) - p0 < 3 && /pausa/i.test(await b.hacer('document.getElementById("titulo-ola").textContent')), 'la pausa vale para los dos y se dice'); await clic(a, '#b-seguir'); await dormir(500);
     await b.hacer('juego.red.canal().cortar()'); await dormir(2500); const p1 = await pasos(b); await dormir(800); exige(await pasos(b) > p1 && await pasos(a) > p1, 'si la red se corta un momento, vuelve sola');
     const id = await a.hacer('juego.red.canal().sala'), J = s.vivas.ver(id).juego; J.islas[0].est.oleada = J.islas[0].totalOleadas(); J.islas[0].est.fase = 'GANADO'; exige(await hay(a, 'juego.ver().estado==="LEVEL_CLEAR"', 12000) && await hay(b, 'juego.ver().estado==="LEVEL_CLEAR"', 12000), 'los dos ven el mismo final'); await foto(a, '4-fin'); await clic(a, '#b-sala'); exige(await hay(a, 'juego.ver().estado==="TITLE"&&!!document.getElementById("l-listo")', 20000) && await a.hacer('document.getElementById("l-nivel").options.length===2'), 'vuelven a la sala con el siguiente nivel abierto');

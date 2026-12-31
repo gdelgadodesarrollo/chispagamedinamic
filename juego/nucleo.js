@@ -175,10 +175,7 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
   function levantar(j, dt) { const ayuda = vivos().some((o) => o !== j && lejos(o, j) < 1.7); j.caido -= dt * (ayuda ? 8 : 1); j.anda = 0; j.vx = j.vz = 0; if (j.caido <= 0) { j.caido = 0; j.vida = ayuda ? 70 : 45; avisar('LEVANTA', { x: j.x, z: j.z, j: j.n, ayuda }); } }
   function moverJugador(j, dt, mando) {
     if (j.ausente) { j.anda = j.vx = j.vz = 0; return; } if (j.caido) return levantar(j, dt); if (DUO) j.vida = Math.min(100, j.vida + dt * 4);
-    let mx = mando.x || 0, mz = mando.z || 0; const l = MT.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
-    if (j.aturdido > 0) { j.aturdido -= dt; j.estado = DE_JUGADOR.GOLPEADO; mx *= 0.25; mz *= 0.25; } else j.estado = l > 0.08 ? DE_JUGADOR.CORRE : DE_JUGADOR.QUIETO;
-    const k = 1 - MT.exp(-14 * dt); const vel = JUGADOR.vel * (est.equipo.talisman === 'ALAS' ? 1.15 : 1) * (est.botas > 0 ? 1.45 : 1) * (amb.jugador || 1) * (estrella.lleva(j) ? 1.08 : 1); j.vx += (mx * vel - j.vx) * k; j.vz += (mz * vel - j.vz) * k; j.x += j.vx * dt; j.z += j.vz * dt; topar(j, 0.35);
-    const v = MT.hypot(j.vx, j.vz) / JUGADOR.vel; j.anda += (Math.min(1, v) - j.anda) * Math.min(1, dt * 12); j.paso += v * dt * 11; j.quieto = v < 0.12 ? j.quieto + dt : 0;
+    const v = desplazar(j, dt, mando);
     j.enfria -= dt; let cerca = null, d = JUGADOR.alcance; for (const e of enemigos) if (e.estado !== DE_ENEMIGO.MUERE && !e.hondo) { const q = lejos(e, j) - e.radio * 0.5 - (e.lleva ? 2 : 0); if (q < d) { d = q; cerca = e; } }
     j.apunta = cerca ? cerca.id : null; const mira = cerca ? MT.atan2(cerca.x - j.x, cerca.z - j.z) : v > 0.12 ? MT.atan2(j.vx, j.vz) : j.rumbo; j.rumbo = girar(j.rumbo, mira, 1 - MT.exp(-13 * dt));
     if (cerca && j.enfria <= 0) { j.enfria = JUGADOR.cada; const critico = azar.combate() < JUGADOR.critico, dano = danoDeChispa() * (critico ? 2.2 : 1) * (estrella.lleva(j) ? 1.55 : 1); tiros.push({ id: ++ids, de: 'JUGADOR', j: j.n, x: j.x + MT.sin(j.rumbo) * 0.5, y: 0.75, z: j.z + MT.cos(j.rumbo) * 0.5, meta: cerca.id, dano, critico, vel: 17, frio: 0, vida: 1.4 }); avisar('DISPARA', { de: 'JUGADOR', x: j.x, z: j.z, j: j.n }); }
@@ -465,7 +462,16 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
     if (mando) { mandos[0].x = mando.x || 0; mandos[0].z = mando.z || 0; est.prisa = mando.ritmo || 1; } est.t += dt; for (const j of jugadores) { const v = est.suceso && terreno.eclipse() ? dt * VIVO.eclipse.recarga : dt; j.pulso = Math.max(0, j.pulso - v); j.meteoro = Math.max(0, j.meteoro - v); } moverCaidas(dt); if (est.amparo && (est.amparo.t -= dt) <= 0) delete est.amparo; est.rayo = Math.max(0, est.rayo - dt); est.botas = Math.max(0, est.botas - dt); est.festin = Math.max(0, est.festin - dt);
     while (entradas.length && entradas[0][0] < est.t - VENTANA_S) entradas.shift(); est.ritmo = entradas.reduce((a, q) => a + q[1], 0) * 60 / Math.min(VENTANA_S, Math.max(8, est.t)); jugadores.forEach((j) => moverJugador(j, dt, mandos[j.n])); if (est.fase === FASE.PERDIDO) return; cobrarPads(dt); trabajar(dt); moverTrabajadores(dt); moverTiros(dt); moverEnemigos(dt); moverSueltos(dt); if (V2) { estrella.mover(dt); fusiones.mover(dt); terreno.mover(dt); jefes.mover(dt); if (bando) tropa.mover(dt); versus?.mover(dt); andarEscenario(dt); } recogerTesoros(dt); if (est.fase !== FASE.PERDIDO) llevarOleadas(dt);
   }
+  // La vista en red usa las mismas colisiones sobre una copia, sin disparar ni cobrar.
+  function desplazar(j, dt, mando) {
+    let mx = mando.x || 0, mz = mando.z || 0; const l = MT.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
+    if (j.aturdido > 0) { j.aturdido -= dt; j.estado = DE_JUGADOR.GOLPEADO; mx *= 0.25; mz *= 0.25; } else j.estado = l > 0.08 ? DE_JUGADOR.CORRE : DE_JUGADOR.QUIETO;
+    const k = 1 - MT.exp(-14 * dt); const vel = JUGADOR.vel * (est.equipo.talisman === 'ALAS' ? 1.15 : 1) * (est.botas > 0 ? 1.45 : 1) * (amb.jugador || 1) * (estrella.lleva(j) ? 1.08 : 1); j.vx += (mx * vel - j.vx) * k; j.vz += (mz * vel - j.vz) * k; j.x += j.vx * dt; j.z += j.vz * dt; topar(j, 0.35);
+    const v = MT.hypot(j.vx, j.vz) / JUGADOR.vel; j.anda += (Math.min(1, v) - j.anda) * Math.min(1, dt * 12); j.paso += v * dt * 11; j.quieto = v < 0.12 ? j.quieto + dt : 0;
+    return v;
+  }
   const yo = {
+    desplazar,
     esperaDe, ordenar, mudable, huecos, atender, dar, registro, inicial, /** ¿Están todas las órdenes desde el principio? Sin eso no se puede repetir. */ entero: () => entero, capturar, restaurar, saldo, jugadores, mandos, plan, huella: () => MT.huella(capturar()),
     estrella, fusiones, terreno, jefes, tropa, mente, bando, defensas, escenario, puedeDoblar, apuesta, asalto, vivos, enRuta, faltaFin,
     def, est, castillo, jugador, pads, trabajadores, enemigos, tiros, sueltos, tesoros, avisos, rutas, largo, caidas, torretas, regla, pide, maxNivel, pulso, meteoro, faltaRama, elegirRama, torreDe, vidaBarrera, tomar, proxima, guardar, fuerzaDe,
