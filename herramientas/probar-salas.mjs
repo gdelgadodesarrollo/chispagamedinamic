@@ -1,7 +1,7 @@
 // Prueba las salas en vivo con dos jugadores por la red de verdad: a dos y versus, con cortes, reinicio del servicio y retraso. Uso: node herramientas/probar-salas.mjs
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import WebSocket from '../servicio/node_modules/ws/wrapper.mjs';
 import { crearServicio } from '../servicio/app.js'; import { cargarConfig } from '../servicio/config.js'; import { abrirBase } from '../servicio/bd.js'; import { crearPartida } from '../juego/nucleo.js'; import { comprobar } from '../juego/repeticion.js'; import { crearSeguidor } from '../juego/seguidor.js'; import { spawn } from 'node:child_process';
-const PARTE = process.argv[2]; if (!PARTE) { const L = await Promise.all(['duo', 'pase', 'versus'].map((q) => new Promise((si) => { const p = spawn(process.execPath, [process.argv[1], q]); let t = ''; p.stdout.on('data', (d) => { t += d; }); p.stderr.on('data', (d) => { t += d; }); p.on('close', (c) => { console.log(t); si(c); }); }))); process.exit(L.some(Boolean) ? 1 : 0); }
+const PARTE = process.argv[2]; if (!PARTE) { const L = await Promise.all(['duo', 'pase', 'versus', 'parejas'].map((q) => new Promise((si) => { const p = spawn(process.execPath, [process.argv[1], q]); let t = ''; p.stdout.on('data', (d) => { t += d; }); p.stderr.on('data', (d) => { t += d; }); p.on('close', (c) => { console.log(t); si(c); }); }))); process.exit(L.some(Boolean) ? 1 : 0); }
 let mal = 0; const exige = (si, que) => { console.log(si ? '  bien ' : '  MAL  ', que); if (!si) mal++; }, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'refugio-')) + path.sep, cfg = cargarConfig({ PUERTO: '0' }, dir), bd = await abrirBase({}), errores = [], abrir = () => crearServicio(cfg, { bd, limites: { porMinuto: 900 }, plazos: { ausencia: 5, huellaCada: 2 }, registrar: (...x) => errores.push(x.map((y) => y?.stack || String(y)).join(' ')) }), dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 let s = await abrir(), puerto = await s.abrir(0, '127.0.0.1'); const pide = async (m, c, token, cuerpo) => { const r = await fetch(`http://127.0.0.1:${puerto}/api/v1${c}`, { method: m, headers: token ? { Authorization: 'Bearer ' + token } : {}, body: cuerpo ? JSON.stringify(cuerpo) : undefined }), t = await r.text(); return { ...(t ? JSON.parse(t) : {}), http: r.status }; }, hasta = async (f, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { if (f()) return true; await dormir(20); } return false; };
 /** Un aparato: sigue los pasos que manda el servicio con el mismo código que el juego. `retraso`: milisegundos de ida y de vuelta. */
@@ -11,7 +11,42 @@ function aparato(token, sala, retraso = 0) {
 }
 try {
   const alta = async (alias) => (await pide('POST', '/sesiones', null, { alias, avatar: 'ESTRELLA' })).token, [ta, tb, tc] = [await alta('Ana'), await alta('Beto'), await alta('Caro')];
-  if (PARTE === 'duo') { const S1 = await pide('POST', '/salas', ta, { modo: 'DUO' }); await pide('POST', `/salas/${S1.codigo}/ingresos`, tb);
+  if (PARTE === 'parejas') {
+    const tokens = [ta, tb, tc, await alta('Diego')];
+    const sala = await pide('POST', '/salas', ta, { modo: 'VERSUS', parejas: true, nivel: 5 });
+    const unir = token => pide('POST', '/salas/' + sala.codigo + '/ingresos', token);
+    const entradas = await Promise.all(tokens.slice(1).map(unir));
+    exige(entradas.every(r => r.http < 300), 'tres ingresos simultáneos');
+    const nombres = ['Ana', 'Beto', 'Caro', 'Diego'];
+    const porNombre = new Map(nombres.map((nombre, i) => [nombre, tokens[i]]));
+    const completa = entradas.find(r => r.miembros?.length === 4);
+    tokens.splice(0, tokens.length, ...completa.miembros.map(m => porNombre.get(m.alias)));
+    exige((await unir(await alta('Elena'))).http === 409, 'no cabe un quinto jugador');
+    let L = tokens.map(t => aparato(t, sala.id));
+    await hasta(() => L.every(a => a.sala?.miembros.length === 4));
+    L[1].manda({ t: 'ALIADO', puesto: 2 });
+    await dormir(150);
+    exige(L[0].sala.aliado === 1, 'solo el anfitrión elige compañero');
+    L[0].manda({ t: 'ALIADO', puesto: 3 });
+    await hasta(() => L.every(a => a.sala?.aliado === 3));
+    const listo = a => a.manda({ t: 'LISTO', si: true });
+    L.slice(0, 3).forEach(listo);
+    await dormir(200);
+    exige(!L[0].partida, 'espera al cuarto');
+    listo(L[3]);
+    await hasta(() => L.every(a => a.rival));
+    exige(L.map(a => a.empieza.soy).join() === '0,0,1,1', 'dos héroes por isla');
+    L[3].ordena('MUEVE', 16, 0);
+    await dormir(2400);
+    exige(L.map(a => a.partida.mandos[1].x).join() === '1,0,0,1' && L.every(a => !a.malas), 'órdenes privadas y sincronizadas');
+    await s.cerrar({ base: false }); s = await abrir(); puerto = await s.abrir(0, '127.0.0.1');
+    L = tokens.map(t => aparato(t, sala.id));
+    await hasta(() => L.every(a => a.rival));
+    exige(L.every(a => a.sala.aliado === 3) && L[3].empieza.soy === 1, 'reinicio con equipos intactos');
+    L[2].corta();
+    await hasta(() => L[0].fin && L[1].fin && L[3].fin);
+    exige(L[0].fin?.gana === 'TU' && L[3].fin?.gana === 'TU' && L[1].fin?.gana === 'RIVAL', 'resultado por equipo tras abandono');
+  } else if (PARTE === 'duo') { const S1 = await pide('POST', '/salas', ta, { modo: 'DUO' }); await pide('POST', `/salas/${S1.codigo}/ingresos`, tb);
   const intruso = aparato(tc, S1.id); await hasta(() => intruso.cerrado); exige(intruso.errores[0]?.codigo === 'PROHIBIDO', 'quien no está en la sala no entra al canal'); let a = aparato(ta, S1.id), b = aparato(tb, S1.id, 60); await hasta(() => a.sala?.miembros.every((m) => m.aqui) && b.sala); a.manda({ t: 'LISTO', si: true }); await dormir(150); exige(!a.partida, 'no empieza hasta que los dos dicen que sí'); b.manda({ t: 'LISTO', si: true }); await hasta(() => a.partida && b.partida); exige(a.partida?.jugadores.length === 2 && a.empieza.soy === 0 && b.empieza.soy === 1, 'empieza a dos: uno es Chispa y la otra Iria');
   a.ordena('MUEVE', 16, 0); b.ordena('MUEVE', -16, 0); b.ordena('PULSO'); a.ordena('LANZA'); a.ordena('PRISA', 30); await dormir(1200); exige(a.errores.length === 2, 'las órdenes de sistema o que cambian las condiciones se rechazan'); const v = () => s.vivas.ver(S1.id), juntos = async () => { const de = Math.max(a.partida.est.paso, b.partida.est.paso) + 1, comun = () => Object.keys(a.log).filter((k) => +k >= de && b.log[k] != null); await hasta(() => comun().length > 4, 5000); const L = comun(); return L.length > 4 && L.every((k) => a.log[k] === b.log[k]); }; exige(a.partida.mandos[1].x === -1 && await juntos(), 'los dos ven lo mismo, aunque uno vaya con retraso');
   // compra a la vez en el mismo círculo
