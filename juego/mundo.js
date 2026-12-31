@@ -13,13 +13,13 @@ import { crearCielo, fuentesCielo } from '../motor/escena/render/suelo/cielo-esp
 import { crearCampo, fuentesCampo, PISADAS_MAX } from '../motor/escena/render/suelo/campo.js';
 import { crearCuerpos, fuentesCuerpos } from '../motor/escena/render/suelo/cuerpos.js';
 
-const PELDANO_MS = 12, ADELANTE = 0.9, LIBRE = 0.9; // Chispa es una imagen plana: se pinta algo por delante para que el suelo no le corte los pies
+const LUCES_BASICA = 4, PELDANO_MS = 12, ADELANTE = 0.9, LIBRE = 0.9; // Chispa es una imagen plana: se pinta algo por delante para que el suelo no le corte los pies
 
 export async function crearMundo(gl, modelos, nombres, { calidad = 'alta', otras = [], alAvanzar = () => {} } = {}) {
-  aligerar(calidad === 'ligera'); const fuentes = [...fuentesCielo(), ...fuentesTexturas(), ...fuentesCampo(), ...fuentesCuerpos(), ...fuentesTramas(), ...fuentesFuegos(), ...fuentesLuz(), ...otras];
+  const basica = calidad === 'basica'; aligerar(basica ? 2 : calidad === 'ligera' ? 1 : 0); const fuentes = [...fuentesCielo(), ...fuentesTexturas(), ...fuentesCampo(), ...fuentesCuerpos(), ...fuentesTramas(), ...fuentesFuegos(), ...fuentesLuz(), ...otras];
   await precalentar(gl, fuentes, { alAvanzar: (k) => alAvanzar(k * 0.4) });
   const azar = crearAzar(gl), cielo = crearCielo(gl), texturas = crearTexturas(gl, calidad), campo = crearCampo(gl, calidad), cuerpos = crearCuerpos(gl, calidad), fuegos = crearFuegos(gl, 'baja'), luz = crearLuz(gl), tramas = crearTramas(gl, calidad);
-  const poner = () => ponerAzar(gl, azar), posLuces = new Float32Array(LUCES_MAX * 4), colLuces = new Float32Array(LUCES_MAX * 3), pisadas = new Float32Array(PISADAS_MAX * 4), ajustes = { muestras: calidad === 'alta' ? 4 : calidad === 'ligera' ? 0 : 2, densidad: 1, sombra: true, brillo: true, chispa: true, campo: true, cuerpos: true, cielo: true };
+  const poner = () => ponerAzar(gl, azar), posLuces = new Float32Array(LUCES_MAX * 4), colLuces = new Float32Array(LUCES_MAX * 3), pisadas = new Float32Array(PISADAS_MAX * 4), ajustes = { muestras: calidad === 'alta' ? 4 : calidad === 'ligera' || basica ? 0 : 2, densidad: 1, sombra: true, brillo: true, chispa: true, campo: true, cuerpos: true, cielo: true };
   const cruda = gl.createSampler(); for (const [k, v] of [[gl.TEXTURE_COMPARE_MODE, gl.NONE], [gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.samplerParameteri(cruda, k, v);
   modelos.pedir(nombres);
   const quedan = () => nombres.filter((n) => !cuerpos.mallas.tiene(n) && !modelos.estado().fallos.includes(n)).length;
@@ -37,9 +37,10 @@ export async function crearMundo(gl, modelos, nombres, { calidad = 'alta', otras
     /** `copias`: modelos posados. `vivas` y `bulto`: piezas sencillas (la segunda solo hace sombra). `chispa`: { x, z, pos }. `pisan`: quién aplasta la hierba. */
     dibujar({ camara, t, copias, vivas, bulto, chispa, dibujarChispa, focos = [], pisan = [], pincel, burbujas = [], sentir = null, clima = null }) {
       const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight; poner();
+      if (basica) for (const c of copias) c.nivel = c.modelo.niveles.length - 1; // la versión sencilla de cada modelo, que ya viene hecha
       cuerpos.poner('vivas', vivas); cuerpos.poner('bulto', bulto); cuerpos.preparar(copias, t, ajustes.sombra);
       pisadas.fill(0); pisan.slice(0, PISADAS_MAX).forEach((p, i) => pisadas.set([p.x, p.z, p.r, 1], i * 4));
-      const n = Math.min(focos.length, LUCES_MAX); for (let i = 0; i < n; i++) { posLuces.set([...focos[i].pos, focos[i].fuerza], i * 4); colLuces.set(focos[i].color, i * 3); }
+      const n = Math.min(focos.length, basica ? LUCES_BASICA : LUCES_MAX); for (let i = 0; i < n; i++) { posLuces.set([...focos[i].pos, focos[i].fuerza], i * 4); colLuces.set(focos[i].color, i * 3); }
       let foco = [0, 0, 1, 0], hondo = 0.5; if (chispa) {
         const enP = (p) => { const q = m4.aplicar(camara.vp, [...p, 1]); return [(q[0] / q[3] * 0.5 + 0.5) * w, (q[1] / q[3] * 0.5 + 0.5) * h, q[2] / q[3] * 0.5 + 0.5]; }, a = enP(chispa.pos), b = enP([chispa.pos[0], chispa.pos[1] + 1, chispa.pos[2]]), d = chispa.pos.map((v, i) => camara.ojo[i] - v), l = Math.hypot(...d) || 1;
         foco = [a[0], a[1], Math.max(1, Math.abs(b[1] - a[1]) * 0.9), l - LIBRE]; hondo = Math.min(1, Math.max(0, enP(chispa.pos.map((v, i) => v + d[i] / l * ADELANTE))[2]));

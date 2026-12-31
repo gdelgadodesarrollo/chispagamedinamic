@@ -18,7 +18,9 @@ uniform vec4 uLuces[${LUCES_MAX}]; uniform vec3 uColorLuz[${LUCES_MAX}]; uniform
 float alSol(vec3 p, vec3 n){
   if (uConSombra < 0.5) return 1.0;
   float roza = 1.0 - min(abs(dot(n, SOL)) * 2.2, 1.0); vec3 q = (uVPSombra * vec4(p + n * (0.026 + 0.034 * roza), 1.0)).xyz * 0.5 + 0.5; if (any(greaterThan(abs(q - 0.5), vec3(0.498)))) return 1.0;
-#ifdef LIGERO
+#ifdef BASICO
+  return textureLod(uSombra, vec3(q.xy, q.z - 0.0016), 0.0) * smoothstep(0.0, 0.20, abs(dot(n, SOL))); // una lectura: la tarjeta ya mezcla los cuatro puntos vecinos
+#elif defined(LIGERO)
   vec2 d = vec2(0.62, 0.38) * uPixSombra * 1.5; float z = q.z - 0.0012; // cuatro lecturas en vez de nueve, giradas para que el borde no salga a escalones
   return 0.25 * (textureLod(uSombra, vec3(q.xy + d, z), 0.0) + textureLod(uSombra, vec3(q.xy - d, z), 0.0) + textureLod(uSombra, vec3(q.xy + vec2(-d.y, d.x), z), 0.0) + textureLod(uSombra, vec3(q.xy + vec2(d.y, -d.x), z), 0.0)) * smoothstep(0.0, 0.20, abs(dot(n, SOL)));
 #else

@@ -4,7 +4,7 @@ import { programa, uniformes, dibujarPantalla, VS_PANTALLA } from '../../../comu
 import { GLSL_PLANO } from '../espacio/tramas.js';
 
 export const CAPA = Object.freeze({ HIERBA: 0, ARENA: 1, LOSA: 2, TIERRA: 3, MADERA: 4, TEJA: 5, REVOQUE: 6, CORTEZA: 7, AGUA: 8 });
-const CAPAS = 9, LADO = Object.freeze({ alta: 1024, media: 512, ligera: 512, baja: 256 });
+const CAPAS = 9, LADO = Object.freeze({ alta: 1024, media: 512, ligera: 512, basica: 512, baja: 256 });
 export const GLSL_CAPAS = Object.entries(CAPA).map(([n, i]) => `const float ${n} = ${i}.0;`).join(' ');
 
 const FS_CAPAS = `#version 300 es
@@ -75,7 +75,7 @@ export function crearTexturas(gl, calidad = 'alta') {
   const lado = LADO[calidad] || LADO.media, p = programa(gl, VS_PANTALLA, FS_CAPAS, 'suelo-capas'), t = gl.createTexture(), marco = gl.createFramebuffer(), vacio = gl.createVertexArray(); let capa = 0;
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.floor(Math.log2(lado)) + 1, gl.RGBA8, lado, lado, CAPAS);
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v);
-  const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an && calidad !== 'ligera') gl.texParameterf(gl.TEXTURE_2D_ARRAY, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(12, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an && calidad !== 'ligera' && calidad !== 'basica') gl.texParameterf(gl.TEXTURE_2D_ARRAY, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(12, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
   return {
     textura: t, trozos: CAPAS, listo: () => capa >= CAPAS,

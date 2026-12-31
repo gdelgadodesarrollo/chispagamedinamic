@@ -39,10 +39,10 @@ function sacarTibio(gl, vs, fs) {
   gl.deleteProgram(p); return null; // no enlazó: se hace como siempre, que sabe decir por qué
 }
 
-let LIGERO = false;
-/** Con gráficas flojas, los programas se compilan con LIGERO definido: menos lecturas por píxel. Hay que decirlo antes de compilar ninguno. */
-export const aligerar = (si) => { LIGERO = !!si; };
-const conAjustes = (fuente) => (LIGERO ? fuente.replace('#version 300 es', '#version 300 es\n#define LIGERO') : fuente);
+let LIGERO = 0;
+/** Con gráficas flojas, los programas se compilan con LIGERO definido: menos lecturas por píxel. Con 2, también BASICO, para teléfonos humildes. Hay que decirlo antes de compilar ninguno. */
+export const aligerar = (si) => { LIGERO = Number(si); };
+const conAjustes = (fuente) => (LIGERO ? fuente.replace('#version 300 es', '#version 300 es\n#define LIGERO' + (LIGERO > 1 ? '\n#define BASICO' : '')) : fuente);
 
 export function programa(gl, vs, fs, nombre = 'programa') {
   vs = conAjustes(vs); fs = conAjustes(fs);

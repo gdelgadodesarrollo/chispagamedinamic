@@ -5,7 +5,7 @@ import { GLSL_DIA, GLSL_DIA_VERTICE, UNIDAD } from './luz-dia.js';
 import { GLSL_CAPAS } from './texturas.js';
 import { brotarHierba, GLSL_CAMINOS, GLSL_TERRENO, mallaTerreno, MEDIO_MAPA, uniformesMapa } from './terreno.js';
 
-const HIERBA = Object.freeze({ alta: 130000, media: 60000, movil: 42000, ligera: 34000, baja: 0 }), VERTICES_BRIZNA = 7, POR_BRIZNA = 8, MAPA_LADO = 1024, VER_BRIZNAS = 46;
+const HIERBA = Object.freeze({ alta: 130000, media: 60000, movil: 42000, ligera: 34000, basica: 16000, baja: 0 }), VERTICES_BRIZNA = 7, POR_BRIZNA = 8, MAPA_LADO = 1024, VER_BRIZNAS = 46;
 export const PISADAS_MAX = 12;
 const f = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 
