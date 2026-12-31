@@ -93,7 +93,11 @@ function pantallas() {
  if (estado !== ESTADO.PLAYING || pausado) dibujarMenu(); ver('inicio', estado === ESTADO.TITLE && !cargando); ver('hud', estado === ESTADO.PLAYING); ver('pausa', estado === ESTADO.PLAYING && pausado); ver('fin', [ESTADO.LEVEL_CLEAR, ESTADO.GAME_OVER, ESTADO.VICTORY].includes(estado)); ver('carga', estado === ESTADO.CARGA || cargando); ver('cartas', !pausado && !cargando && hayCartas()); document.body.classList.toggle('viendo', viendo()); if (estado !== ESTADO.TITLE) ver('historial', false); document.body.classList.toggle('jugando', estado === ESTADO.PLAYING && !pausado && !cargando && !hayCartas() && !viendo()); }
 const hayCartas = () => estado === ESTADO.PLAYING && !!partida?.est.cartas && !viendo();
 function dibujarCartas() {
-  const e = partida.est, caja = $('c-lista'); caja.textContent = ''; $('c-texto').textContent = `Oleada ${e.oleada} superada. La siguiente será un poco más dura.`;
+  const e = partida.est, caja = $('c-lista');
+  caja.textContent = '';
+  $('c-texto').textContent = e.fase === FASE.OLEADA
+    ? `Invasión en curso · Oleada ${e.oleada} de ${partida.totalOleadas()}. Elige una mejora para seguir defendiendo.`
+    : `Oleada ${e.oleada} superada. La siguiente será un poco más dura.`;
   caja.style.gridTemplateColumns = `repeat(${e.cartas.length},1fr)`; e.cartas.forEach((k, i) => { const b = document.createElement('button'), n = e.mejoras[k] || 0; b.className = 'carta'; b.innerHTML = `<b>${CARTAS[k].nombre}</b><span>${CARTAS[k].texto.replace(' %', '\u00a0%')}</span><small>${n ? `Ya tienes ${n} · ` : ''}${TACTIL ? '' : `tecla ${i + 1}`}</small>`; b.onclick = () => tomarCarta(i); caja.append(b); }); pantallas();
 }
 function tomarCarta(i) { if (!hayCartas() || pausado && !enRed()) return; if (enRed()) { pedir('CARTA', [i]); $('c-texto').textContent = 'Elegida. Un momento…'; return; } partida.ordenar('CARTA', [i], soy); partida.atender(); if (hayCartas()) return; delete escrito.ola; apuntarPunto(); pantallas(); }
@@ -215,7 +219,15 @@ const AYUDA = Object.freeze({ 'Desde la oleada': 'Como mucho, dos estrellas', Re
 const volverA = (g, reintento) => { return empezar(g.indice, reintento ? { ...g, est: { ...g.est, reintento: true } } : g); };
 async function aInicio() { if (oficial() && estado === ESTADO.PLAYING) papel.avance?.ya(partida); cargando = true; pausado = false; pantallas(); elegido = -1; await preparar(memoria.siguiente()); estado = ESTADO.TITLE; cargando = false; sonido.dormir(false); sonido.musica('TALLER', 0.4); pantallas(); }
 function pausar(si = !pausado, solo = false) { if (estado !== ESTADO.PLAYING || cargando) return; if (enRed()) { if (solo) return; if (papel.modo === 'DUO') red.canal()?.manda({ t: 'PAUSA', si }); pausado = si; pantallas(); return; } if (si) palanca.soltar(); pausado = si; sonido.dormir(si); pantallas(); }
+// Un aviso atrasado nunca debe convertir una oleada en un resultado.
+function victoriaValida() {
+  return partida.est.fase === FASE.GANADO && (enRed() || (
+    partida.quedan() === 0 && !partida.est.naves?.length &&
+    (partida.asalto ? partida.asalto.gana() : partida.est.oleada >= partida.totalOleadas())
+  ));
+}
 function terminar(gana) {
+  if (gana ? !victoriaValida() : partida.est.fase !== FASE.PERDIDO) return;
   if (viendo() || enRed()) return; if (papel?.tipo === 'RESCATE') return acabarRescate(gana); const e = partida.est, dif = e.menor, propio = (partida.escenario?.modo || JUEGO.VIAJE) === JUEGO.VIAJE && !oficial(), ultimo = propio && (e.indice === PRIMERO - 1 || e.indice === TODOS.length - 1); estado = !gana ? ESTADO.GAME_OVER : ultimo ? ESTADO.VICTORY : ESTADO.LEVEL_CLEAR; const olas = gana || e.fase === FASE.ESPERA ? e.oleada : Math.max(0, e.oleada - 1), puntos = propia && !gana ? memoria.puntos() : [], record = e.sinFin && memoria.sinFin(dif, olas), n = gana ? partida.estrellas() : 0, q = parte(partida);
   const marca = medirMarca(partida), previas = memoria.resultados(), suyo = { perfil: memoria.quien(), nivel: e.indice + 1, dificultad: e.dificultad, marca }, batidos = records(suyo, previas), id = memoria.apuntar({ dia: Date.now(), marca, semilla: partida.capturar().semilla, escenario: partida.escenario || undefined, real: Math.round((Date.now() - empezada) / 1000), nivel: e.indice + 1, dificultad: e.dificultad, gana, estrellas: n, sinFin: e.sinFin, reintento: e.reintento, oleada: e.oleada, minutos: +(e.t / 60).toFixed(1), bajas: e.bajas, oro: Math.round(e.oro), ritmo: q.ritmo, peor: +e.peor.toFixed(2), pulsos: e.pulsos, meteoros: e.meteoros, fue: e.fue, vino: e.vino, estilo: estiloDe(partida), modo: partida.escenario?.modo || JUEGO.VIAJE, oferta: partida.escenario?.elegida || null, amenaza: partida.escenario?.amenaza || null, jefe: partida.escenario?.jefe || null, robos: e.estrella?.robos || 0, fusiones: e.fusiones || 0, dobles: e.dobles || 0, golpes: e.golpes.map(Math.round), bando: partida.bando || undefined, nemesis: e.mente?.hechos, torres: partida.pads.filter((x) => x.tipo === TIPO.TORRE).map((x) => `${x.nivel}${x.rama || ''}`), barreras: partida.pads.filter((x) => x.tipo === TIPO.BARRERA).map((x) => `${x.nivel}${x.rama || ''}`), cartas: e.mejoras });
   apuntarMuseo(memoria, partida, gana); vestir();
@@ -242,7 +254,28 @@ addEventListener('keydown', (ev) => {
   sonido.despertar(); if (pronostico?.abierto()) { if (!ev.repeat && pronostico.tecla(ev.code)) ev.preventDefault(); return; } if (DIR[ev.code]) { teclas.add(ev.code); ev.preventDefault(); return; } if (ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return; if (estado === ESTADO.PLAYING && !pausado && partida && !hayCartas() && panel.tecla(ev.code)) return; const num = /^(Digit|Numpad)([1-5])$/.exec(ev.code); if (num && estado === ESTADO.PLAYING && !pausado && partida) { const i = num[2] - 1; if (hayCartas()) tomarCarta(i); else if (yo().eligiendo >= 0) { const q = partida.pads[yo().eligiendo]; if (ramasDe(q)[i]) pedir('RAMA', [q.id, ramasDe(q)[i][0]]); } return; }
   if (viendo() && ['KeyP', 'Escape', 'Space', 'Enter'].includes(ev.code)) papel.salir(); else if (ev.code === 'KeyP' || ev.code === 'Escape') pausar(); else if (ev.code === 'KeyV') cambiarRitmo(); else if (ev.code === 'KeyM') { sonido.alternar(); if (sonido.mudo()) narrador.parar(); dibujarSonido(); } else if (ev.code === 'KeyR' && partida && estado !== ESTADO.TITLE && estado !== ESTADO.CARGA) { reiniciar(); } else if (ev.code === 'Space' && estado === ESTADO.PLAYING && !pausado) { pedir('ADELANTA'); ev.preventDefault(); } else if (ev.code === 'KeyE' && estado === ESTADO.PLAYING && !pausado && !hayCartas()) pedir('PULSO'); else if (ev.code === 'KeyQ' && estado === ESTADO.PLAYING && !pausado && !hayCartas()) pedir('HABILIDAD');
 });
-addEventListener('keyup', (ev) => teclas.delete(ev.code)); addEventListener('blur', () => { teclas.clear(); palanca.soltar(); pausar(true, true); }); for (const e of ['pointerdown', 'pointerup']) addEventListener(e, () => sonido.despertar()); // con el dedo, el sonido solo se puede abrir al levantarlo
+addEventListener('keyup', (ev) => teclas.delete(ev.code));
+// Congelar al instante sin tapar la imagen que se va a capturar.
+const FOCO_BREVE_MS = 600;
+let fueraDesde = null;
+addEventListener('blur', () => {
+  teclas.clear();
+  palanca.soltar();
+  if (estado !== ESTADO.PLAYING || enRed() || cargando || pausado) return;
+  fueraDesde ??= performance.now();
+  narrador.parar();
+  sonido.dormir(true);
+});
+addEventListener('focus', () => {
+  if (fueraDesde === null) return;
+  const largo = performance.now() - fueraDesde >= FOCO_BREVE_MS;
+  fueraDesde = null;
+  antes = performance.now();
+  if (estado !== ESTADO.PLAYING || pausado || cargando || enRed()) return;
+  if (largo && !hayCartas() && enJuego()) pausar(true, true);
+  else sonido.dormir(false);
+});
+ for (const e of ['pointerdown', 'pointerup']) addEventListener(e, () => sonido.despertar()); // con el dedo, el sonido solo se puede abrir al levantarlo
 document.addEventListener('fullscreenchange', () => { if (TACTIL && !document.fullscreenElement) pausar(true, true); }); if (TACTIL) { document.body.classList.add('tactil'); addEventListener('contextmenu', (ev) => ev.preventDefault()); } $('b-gira').onclick = aPantallaCompleta;
  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (oficial() && estado === ESTADO.PLAYING) papel.avance?.ya(partida); teclas.clear(); pausar(true, true); } });
 prepararInstalacion(() => ver('b-instalar', sePuedeInstalar())); ver('b-instalar', sePuedeInstalar()); $('b-instalar').onclick = async () => { const L = await instalar(); if (!L) return; $('pasos-lista').innerHTML = L.map((s) => `<li>${s}</li>`).join(''); ver('pasos', true); }; $('b-pasos').onclick = () => ver('pasos', false);
@@ -397,7 +430,7 @@ const OIR = {
   ETAPA: (a) => { sonido.efecto('CUERNO', 0.7); apuntarPunto(); if (hayCartas()) dibujarCartas(); pantallas(); cartel(`¡Siguen llegando! ${a.n}/${partida.totalOleadas()}`, 'Invasión continua: no hay pausa'); },
   BANDERAS: () => { sonido.efecto('CUERNO', 0.8); }, CAE_BANDERA: (a) => { sonido.efecto('CORO', 0.9); temblar(0.5); fx.luz('onda', a.x, 0.1, a.z, DORADO, 6, 0.8); fx.estallar(a.x, 1.6, a.z, [DORADO, ROJO, [1, 1, 1]], 50, { fuerza: 6, sube: 7 }); cartel(a.quedan ? '¡Estandarte tomado!' : '¡Conquista completa!', a.quedan ? `Quedan ${a.quedan}: ahora salen de más lejos` : 'Acaba con los que quedan'); },
   HUYE_JEFE: (a) => { sonido.efecto('CUERNO', 0.9); fx.estallar(a.x, 1, a.z, [[0.6, 0.6, 0.7], [0.3, 0.3, 0.4]], 60, { fuerza: 6, sube: 5 }); fx.luz('onda', a.x, 0.1, a.z, CIAN, 5, 0.6); cartel('¡Huye herido!', `${nombreJefe(a.que, partida.est.indice)} volverá con el ${Math.round(a.vida * 100)} % de vida`); },
-  FIN_OLEADA: (a) => { if (opcion('fiestas', true)) fiesta = 2.4; sonido.efecto('ACORDE_ASCENDENTE', 0.8); if (abreFlanco) sonido.efecto('ALARMA', 0.6); cartel(`¡Oleada ${a.n} superada!`, abreFlanco ? 'Se abre otro camino: ahora vienen también por la izquierda' : ''); abreFlanco = false; if (partida.est.fase === FASE.ESPERA) { apuntarPunto(); if (hayCartas()) dibujarCartas(); } sonido.musica('TALLER', 0.5); chispa.reir(); }, GANA_NIVEL: () => { sonido.efecto('CORO', 1); if (partida.est.peor < 0.15) cartel('¡Por los pelos!', `El refugio llegó a estar al ${Math.round(partida.est.peor * 100)} %`); else cartel('¡Lo lograste!'); if (opcion('fiestas', true)) { fiesta = 3; const c = partida.castillo; for (let i = 0; i < 5; i++) { const x = c.x + Math.sin(i * 1.26) * 4, z = c.z + Math.cos(i * 1.26) * 3; fx.estallar(x, 3, z, [DORADO, CIAN, VERDE, [1, 0.5, 0.8]], 26, { fuerza: 5, sube: 5, tam: 0.16, dura: 1.4 }); } } chispa.reir(); acabo = 2.6; }, PIERDE: (a) => { sonido.efecto('EXPLOSION', 1); const c = partida.castillo; fx.luz('fuego', c.x, 1.2, c.z, NARANJA, 4, 1.2); fx.estallar(c.x, 1, c.z, [[0.9, 0.9, 0.95], CIAN, NARANJA], 80, { fuerza: 8, sube: 8, tam: 0.3, dura: 1.6 }); temblar(1); acabo = 2.0; },
+  FIN_OLEADA: (a) => { if (opcion('fiestas', true)) fiesta = 2.4; sonido.efecto('ACORDE_ASCENDENTE', 0.8); if (abreFlanco) sonido.efecto('ALARMA', 0.6); cartel(`¡Oleada ${a.n} superada!`, abreFlanco ? 'Se abre otro camino: ahora vienen también por la izquierda' : ''); abreFlanco = false; if (partida.est.fase === FASE.ESPERA) { apuntarPunto(); if (hayCartas()) dibujarCartas(); } sonido.musica('TALLER', 0.5); chispa.reir(); }, GANA_NIVEL: () => { if (!victoriaValida()) return; sonido.efecto('CORO', 1); if (partida.est.peor < 0.15) cartel('¡Por los pelos!', `El refugio llegó a estar al ${Math.round(partida.est.peor * 100)} %`); else cartel('¡Lo lograste!'); if (opcion('fiestas', true)) { fiesta = 3; const c = partida.castillo; for (let i = 0; i < 5; i++) { const x = c.x + Math.sin(i * 1.26) * 4, z = c.z + Math.cos(i * 1.26) * 3; fx.estallar(x, 3, z, [DORADO, CIAN, VERDE, [1, 0.5, 0.8]], 26, { fuerza: 5, sube: 5, tam: 0.16, dura: 1.4 }); } } chispa.reir(); acabo = 2.6; }, PIERDE: (a) => { sonido.efecto('EXPLOSION', 1); const c = partida.castillo; fx.luz('fuego', c.x, 1.2, c.z, NARANJA, 4, 1.2); fx.estallar(c.x, 1, c.z, [[0.9, 0.9, 0.95], CIAN, NARANJA], 80, { fuerza: 8, sube: 8, tam: 0.3, dura: 1.6 }); temblar(1); acabo = 2.0; },
 };
 
 // ------------------------------------------------------------------ cuadro
@@ -479,7 +512,7 @@ function entreMedias(k) {
   return () => { for (const [q, x, y, z] of L) { q.x = x; q.z = z; if (y != null) q.y = y; } };
 }
 function cuadro(ahora) {
-  requestAnimationFrame(cuadro); if (mitad && ahora - antes < 26) return; const real = antes ? ahora - antes : 16; antes = ahora; if (!partida || cargando || document.hidden || !document.hasFocus() && cuadros > 90 && !window.__prueba || (pausado && !enRed() && estado === ESTADO.PLAYING)) return; if (real < 1500) vigilar(real);
+  requestAnimationFrame(cuadro); if (mitad && ahora - antes < 26) return; const real = antes ? ahora - antes : 16; antes = ahora; if (!partida || cargando || fueraDesde !== null || document.hidden || !document.hasFocus() && cuadros > 90 && !window.__prueba || (pausado && !enRed() && estado === ESTADO.PLAYING)) return; if (real < 1500) vigilar(real);
   const dt = Math.min(real / 1000, DT_MAX), jugando = estado === ESTADO.PLAYING && !hayCartas(); t += dt;
   if (estado === ESTADO.PLAYING) { if (enRed() || jugando && enJuego()) simular(dt); for (const a of partida.avisos.splice(0)) OIR[a.tipo]?.(a); hud(); if (acabo > 0 && (acabo -= dt) <= 0) { acabo = 0; terminar(partida.est.fase === FASE.GANADO); } }
   fx.avanzar(dt); const k = resto / PASO, devolver = estado === ESTADO.PLAYING && (jugando || enRed()) && enJuego() ? entreMedias(Math.min(1, k)) : null; pintar(dt); devolver?.();
