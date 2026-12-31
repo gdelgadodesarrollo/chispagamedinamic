@@ -9,6 +9,9 @@ import { crearPincel } from '../motor/escena/render/espacio/fuegos.js';
 import { crearMundo } from './mundo.js';
 import { crearChispa, FUENTES_CHISPA } from './chispa.js';
 import { crearPartida, FASE, DE_ENEMIGO, DE_PAD } from './nucleo.js';
+import { NOMBRES as OBRAS_INICIO, desafioDeZona, ajustarOferta, DESAFIOS, DESDE, ESTILOS, preferencias, guardarPreferencias, prepararViaje, conservar } from './preparativos.js';
+import { abrirPreparativos } from './taller-inicial.js';
+import { seguirPlano } from './plano.js';
 import { AFINADO, NIVELES, TIPO, MONEDA, EDIFICIOS, ENEMIGOS, DIFICULTAD, PODER, RAMAS, CARTAS, METEORO, RITMOS } from './niveles.js';
 import { PRIMERO, REGLAS, TALLER, TODOS, VIAJE, ZONAS, rotulo } from './viaje.js';
 import { crearMemoria } from './memoria.js';
@@ -57,6 +60,7 @@ const PACIENCIA = TACTIL ? 8 : 1, CERCA = TACTIL ? 0.9 : 1; // un móvil va a 60
 const $ = (id) => document.getElementById(id), lienzo = $('lienzo'), encima = $('encima'), c2 = encima.getContext('2d'), gl = crearContexto(lienzo);
 const modelos = crearModelos({ traer: async (n) => ({ default: MODELOS[n] }) }), nombres = Object.keys(MODELOS).filter((n) => n !== 'paneles'), sonido = crearSonido(), fx = crearEfectos(); let memoria = null;
 // `propia`: lo guardado en el navegador es de esta partida. `aviso`: el consejo que se enseña ahora. `anunciada`: lo que se dijo de la oleada que llega.
+let pilotoInicio = null;
 let propia = false, puesto = -1, aviso = null, avisoFin = 0, calla = {}, anunciada = null, abreFlanco = false, pestana = 'viaje', elegido = -1;
 /** Qué héroe se maneja, y el papel de la partida cuando no es una normal: { tipo: 'VER' | 'RESCATE', … }. */
 let soy = 0, papel = null, final = null; const yo = (p = partida) => p.jugadores[soy], viendo = () => papel?.tipo === 'VER', enRed = () => papel?.tipo === 'RED', oficial = () => papel?.tipo === 'RETO';
@@ -91,6 +95,17 @@ const ver = (id, si) => $(id).classList.toggle('oculto', !si), escrito = {}; con
 const animar = (id, clase) => { const e = $(id); e.classList.remove(clase); void e.offsetWidth; e.classList.add(clase); };
 function cartel(texto, menor = '') { const e = $('cartel'); e.textContent = texto; if (menor) { const s = document.createElement('small'); s.textContent = menor; e.append(s); } animar('cartel', 'va'); }
 function pantallas() {
+  const plano = $('b-plano');
+  plano.hidden = !(pausado && !papel && partida?.est.plano?.length);
+  if (!plano.hidden) {
+    plano.textContent = 'Guardar inicio (' + partida.est.plano.length + ')';
+    plano.onclick = () => {
+      if (guardarPreferencias(memoria,{...preferencias(memoria), ruta:partida.est.plano, automatico:true})) {
+        plano.textContent = 'Plano guardado · Activo';
+        pilotoInicio = null;
+      }
+    };
+  }
   linea.presencia();
   if (pausado || cargando || estado !== ESTADO.PLAYING) narrador.parar();
   actualizarGuia();
@@ -129,6 +144,10 @@ function dibujarViaje(dif) {
   const b = document.createElement('button'); b.className = abierto ? 'grande' : 'otro'; b.id = 'b-viaje'; b.textContent = abierto ? 'Jugar' : `Gana antes el ${d.viaje - 1}`; b.disabled = !abierto; b.onclick = () => verPronostico(elegido, { modo }); const hecho = memoria.ganado(elegido); if (!hecho) modo = JUEGO.VIAJE; if (hecho) { const c = document.createElement('div'); c.className = 'dificultad modos'; for (const [k, nombre] of [[JUEGO.VIAJE, 'Normal'], [JUEGO.RELAMPAGO, 'Relámpago'], [JUEGO.JEFE, 'Reto de jefe']]) { const q = document.createElement('button'); q.textContent = nombre; q.dataset.modo = k; q.className = k === modo ? 'si' : ''; q.onclick = () => { modo = k; dibujarMenu(); }; c.append(q); } f.append(c); } if (memoria.siguiente() > PRIMERO + 2) { const r = document.createElement('button'); r.className = 'otro'; r.id = 'b-hoy'; r.textContent = 'Reto de hoy'; r.onclick = retoDeHoy; f.append(r); } f.append(b);
 }
 function dibujarTaller() {
+  const boton = $('b-preparativos'), n = TODOS[memoria.siguiente()].viaje;
+  boton.disabled = n < DESDE;
+  boton.textContent = boton.disabled ? 'Preparativos · Viaje ' + DESDE : 'Preparativos · ' + ESTILOS[preferencias(memoria).estilo];
+  boton.onclick = () => abrirPreparativos(memoria,n,dibujarTaller);
   const caja = $('estante'); caja.textContent = ''; const GRUPO = { q: 'Habilidad', rama: 'Torre nueva', talisman: 'Talismán' };
   for (const [k, q] of Object.entries(TALLER)) { const tiene = memoria.tiene(k), puesto = q.tipo === 'rama' ? tiene : memoria.puesto(k), b = document.createElement('button'); b.className = `nivel${puesto ? ' puesto' : ''}`; b.dataset.taller = k; b.disabled = !tiene && memoria.cristales() < q.precio; b.innerHTML = `<em>${GRUPO[q.tipo]}</em><b>${q.nombre}</b><span>${sinTeclas(q.texto)}</span><u>${tiene ? (q.tipo === 'rama' ? 'Ya es tuya' : puesto ? 'Puesto' : 'Poner') : `${CRISTAL} ${q.precio}`}</u>`; b.onclick = () => { if (tiene) memoria.equipar(k); else if (memoria.comprar(k)) { sonido.efecto('ACORDE_ASCENDENTE', 0.8); linea.poner(); } dibujarMenu(); }; caja.append(b); }
 }
@@ -150,7 +169,7 @@ function hud() {
   const e = partida.est, p = partida; const J = yo(p); for (const q of ['oro', 'comida']) poner('v-' + q, String(Math.floor(p.saldo(J, q) + 1e-6))); poner('v-ritmo', e.ritmo >= 1 ? `+${Math.round(e.ritmo)}/min` : ''); poner('v-gente', `${p.trabajadores.length}/${e.def.topeTrabajadores}${e.cuadrilla ? ` ★${e.cuadrilla}` : ''}`);
   const total = e.sinFin ? '∞' : p.totalOleadas(), n = Math.max(1, e.fase === FASE.ESPERA ? e.oleada + 1 : e.oleada); poner('titulo-ola', `${rotulo(e.def)} · ${DIFICULTAD[e.dificultad].nombre} · ${e.fase === FASE.ESPERA ? 'Próxima oleada' : 'Oleada'} ${n}${e.asalto?.k === 'CONQUISTA' ? '' : `/${total}`}${e.fase === FASE.OLEADA ? (e.asalto?.k === 'INVASION' && n < total ? ` · más en ${Math.max(0, Math.ceil(e.asalto.prox - e.reloj))} s` : e.asalto?.k === 'CONQUISTA' ? ` · 🚩 ${e.asalto.caidos}/${e.asalto.hay}` : ` · quedan ${p.quedan()}`) : ''}`);
   const k = p.castillo.hp / p.castillo.maxHp, v = $('vida'); if (Math.abs((escrito.vida ?? -1) - k) > 0.001) { escrito.vida = k; v.firstElementChild.style.transform = `scaleX(${k})`; v.lastElementChild.textContent = `Refugio ${Math.ceil(p.castillo.hp)} / ${p.castillo.maxHp}`; v.classList.toggle('baja', k < 0.35); }
-  const espera = e.fase === FASE.ESPERA, s = Math.max(0, Math.ceil(e.reloj)); ver('siguiente', espera); if (espera && escrito.sig !== s) { escrito.sig = s; $('siguiente').innerHTML = `Siguiente oleada<small>llega en ${s} s · adelantar: +${Math.ceil(s * 1.2)} oro${TACTIL ? '' : ' · Espacio'}</small>`; }
+  const espera = e.fase === FASE.ESPERA, s = Math.max(0, Math.ceil(e.reloj)); ver('siguiente', espera); if (espera && !e.vs && escrito.sig !== s) { escrito.sig = s; $('siguiente').innerHTML = `Siguiente oleada<small>llega en ${s} s · adelantar: +${Math.ceil(s * 1.2)} oro${TACTIL ? '' : ' · Espacio'}</small>`; }
   if (espera && escrito.ola !== e.oleada) { escrito.ola = e.oleada; const a = anunciada = anuncio(p); const O = p.mente?.orden(), Q = O?.n === a.n ? TACTICAS[O.k] : null, edad = p.bando ? edadDe(a.n) : 0; $('ola').innerHTML = `<h3>PRÓXIMA OLEADA${a.estilo ? ` · <em>${a.estilo}</em>` : ''}</h3>` + (p.bando ? `<p class="civ" style="--c:${CIVILIZACIONES[p.bando].color}">${CIVILIZACIONES[p.bando].icono} ${CIVILIZACIONES[p.bando].nombre}<small>${EDADES[edad].nombre}: ${EDADES[edad].texto}</small></p>` : '') + (Q ? `<p class="nem">${Q.icono} Némesis prueba: ${Q.nombre}<small>«${Q.dice}» → ${Q.haz}</small></p>` : '') + a.mutaciones.map((m) => `<p class="n">${m.nombre}<small>${m.texto}</small></p>`).join('') + a.que.map(([tipo, texto, nuevo]) => `<p class="${nuevo && ENEMIGOS[tipo].pista ? 'n' : ''}">${texto}${nuevo && ENEMIGOS[tipo].pista ? `<small>¡Nuevo! ${ENEMIGOS[tipo].pista}</small>` : ''}</p>`).join('') + (a.por ? `<small>${a.por}</small>` : ''); } ver('ola', espera);
   const r = p.regla, cielo = r.nombre && e.def.regla !== 'CALMA' ? `<span class="regla">${reglaDe(p).nombre}${r.tormenta && !espera ? ` · apagón en ${Math.max(0, Math.ceil(e.cielo))} s` : ''}</span>` : ''; const efectos = cielo + ['RAYO', 'BOTAS', 'FESTIN'].filter((k) => e[k.toLowerCase()] > 0).map((k) => `<span>${PODER[k]?.nombre || 'Festín'} · ${Math.ceil(e[k.toLowerCase()])} s</span>`).join(''); if (escrito.efectos !== efectos) { escrito.efectos = efectos; $('efectos').innerHTML = efectos; }
   for (const [id, tecla, nombre, queda, tope] of [['pulso', 'E', J.quien === 'IRIA' ? 'amparo' : 'pulso', J.pulso, e.pulsoMax], ['meteoro', 'Q', NOMBRE_Q[e.equipo.q], J.meteoro, e.meteoroMax]]) { const carga = Math.ceil(queda * 10); if (escrito[id] === carga) continue; escrito[id] = carga; const b = $('b-' + id); b.style.setProperty('--k', 1 - queda / tope); b.classList.toggle('lista', !carga); $('v-' + id).innerHTML = carga ? String(Math.ceil(queda)) : TACTIL ? `<small>${nombre}</small>` : `${tecla}<small>${nombre}</small>`; } ver('b-meteoro', p.castillo.nivel > 0);
@@ -186,20 +205,36 @@ async function abrirReto(archivo) { const q = archivo.size > 2.5e6 ? { mal: 'El 
 
 // ------------------------------------------------------------------ estados
 async function preparar(i, guardado = null, { hecha = null, equipo = null, semilla = Math.floor(Math.random() * 1e6), escenario = null, afinado = AFINADO, dificultad = memoria.dificultad() } = {}) {
-  partida = null; bocas.limpiar(); fx.limpiar(); const nueva = hecha || crearPartida(i, { semilla, dificultad, guardado, equipo: equipo || memoria.equipo(), registro: guardado ? memoria.registro() : [], escenario, afinado }), def = nueva.def, suelo = `${i}${def.trazado ? 't' + def.trazado : ''}${def.pads.length !== TODOS[i].pads.length ? '-' + def.pads.map((q) => q.x + ',' + q.z).join() : ''}`; // la veta remota añade una mina y su claro
+  pilotoInicio = null; partida = null; bocas.limpiar(); fx.limpiar(); const nueva = hecha || crearPartida(i, { semilla, dificultad, guardado, equipo: equipo || memoria.equipo(), registro: guardado ? memoria.registro() : [], escenario, afinado }), def = nueva.def, suelo = `${i}${def.trazado ? 't' + def.trazado : ''}${def.pads.length !== TODOS[i].pads.length ? '-' + def.pads.map((q) => q.x + ',' + q.z).join() : ''}`; // la veta remota añade una mina y su claro
   if (puesto !== suelo) { const mapa = mapaDe(def); await mundo.poner(mapa); vista.preparar(def, mapa); puesto = suelo; } vista.deBando(nueva.bando); partida = nueva; resto = 0; lento = fiesta = momento = 0; empezada = Date.now(); propia = !!guardado; soy = 0; papel = null; aviso = anunciada = null; calla = {}; abreFlanco = false; acabo = 0; Object.assign(cam, { x: yo().x, z: yo().z, dist: def.zoom, tiembla: 0, golpe: 0 }); for (const k of Object.keys(escrito)) delete escrito[k];
 }
 /** La pantalla de antes de jugar. `con`: { semilla, escenario } para repetir las mismas condiciones; `evita`: el escenario que no se quiere repetir. */
-function verPronostico(i, { modo: m = JUEGO.VIAJE, con = null, evita = null } = {}) {
+function verPronostico(i, { modo: m = JUEGO.VIAJE, con = null, evita = null, desafio = null } = {}) {
   if (cargando || !mundo) return; sonido.despertar(); if (i < PRIMERO) return empezar(i); const semilla = con?.semilla ?? Math.floor(Math.random() * 1e6), suyos = memoria.historial().filter((r) => r.nivel === i + 1), L = Object.keys(CONSEJO_JEFE).filter((k) => k !== 'ESTELAR'), relajado = suyos.length > 2 && !suyos.slice(-3).some((r) => r.gana);
   actualizarGuia();
   if (guiaActiva() && !sonido.mudo()) narrador.decir('oferta', instruccionOferta);
   const adapta = memoria.ajustes.adapta !== false, base = con ? { ...con.escenario, elegida: null } : pronosticar(TODOS[i], { semilla, evita, modo: m, jefe: m === JUEGO.JEFE ? L.filter((k) => k !== evita?.jefe)[semilla % (L.length - (evita?.jefe ? 1 : 0))] : null, relajado, estreno: !suyos.length && m !== JUEGO.JEFE, respuesta: !adapta || m !== JUEGO.VIAJE ? null : tendencia(suyos) }), escenario = con ? base : adapta ? conMemoria(base, memoria.historial()) : { ...base, mente: null };
+  if (!con && m === JUEGO.VIAJE) {
+    const inicio = prepararViaje(memoria, TODOS[i].viaje, memoria.dificultad());
+    if (inicio) {
+      if (desafio) inicio.reto=desafio;
+      escenario.inicio = inicio;
+      ajustarOferta(escenario);
+    }
+  }
   pronostico.abrir({ indice: i, semilla, dificultad: con?.dificultad || memoria.dificultad(), equipo: memoria.equipo(), escenario, fija: !!con, cambiada: false, logrado, teclas: !TACTIL, nota: con ? 'Las mismas condiciones de antes. Puedes elegir la otra oferta.' : relajado ? 'Llevas varias derrotas aquí: esta vez el terreno no cambiará de golpe.' : '' }); ver('pronostico', true);
 }
 async function empezar(i, guardado = null, opciones = {}) {
   if (cargando || !mundo) return; aPantallaCompleta(); sonido.despertar(); cargando = true; pausado = false; $('carga-texto').textContent = `${rotulo(TODOS[i])}: ${TODOS[i].nombre}`; pantallas(); await new Promise((r) => setTimeout(r, 30));
-  ver('pronostico', false); await preparar(i, guardado, opciones); papel = opciones.papel || null; condiciones = partida.escenario && !papel ? { indice: i, semilla: partida.inicial?.semilla ?? opciones.semilla, dificultad: partida.est.dificultad, escenario: partida.escenario } : null; if (condiciones && !guardado) memoria.almacen.guardar(memoria.quien(), 'VARIANTE', 'actual', condiciones); if (i >= PRIMERO) { elegido = i; pestana = 'viaje'; } cam.dist = TODOS[i].zoom + 7; medidas.salta = 90; estado = ESTADO.PLAYING; cargando = false; pantallas(); if (hayCartas()) dibujarCartas(); sonido.dormir(false); sonido.musica('TALLER', 0.45); const voz = !guardado && !papel && partida.mente ? saludo(partida.escenario, memoria.perfil?.().alias || 'Chispa') : null; if (voz) setTimeout(() => { if (estado === ESTADO.PLAYING && partida.est.oleada === 0) cartel(partida.escenario.jefe ? nombreJefe(partida.escenario.jefe, i) : 'Némesis', voz); }, 3200); cartel(TODOS[i].nombre, guardado ? `Oleada ${partida.est.oleada + 1}` : partida.asalto ? `${ASALTOS[partida.asalto.k].nombre} · ${ASALTOS[partida.asalto.k].texto}` : partida.regla.nombre && TODOS[i].regla !== 'CALMA' ? reglaDe(partida).texto : `${rotulo(TODOS[i])} · ${DIFICULTAD[partida.est.dificultad].nombre}`);
+  ver('pronostico', false); await preparar(i, guardado, opciones); papel = opciones.papel || null;
+  if (!guardado && !papel && partida.escenario?.modo === JUEGO.VIAJE && partida.def.viaje >= DESDE) {
+    const p = preferencias(memoria);
+    if (p.reto !== 'NINGUNO' && partida.escenario.inicio?.reto === p.reto) guardarPreferencias(memoria,{...p,reto:'NINGUNO'});
+    if (p.automatico && p.ruta.length && partida.escenario.inicio?.reto === 'NINGUNO') {
+      pilotoInicio = seguirPlano(partida,p.ruta,mensaje=>{pilotoInicio=null; cartel('Plano',mensaje);});
+    }
+  }
+  condiciones = partida.escenario && !papel ? { indice: i, semilla: partida.inicial?.semilla ?? opciones.semilla, dificultad: partida.est.dificultad, escenario: partida.escenario } : null; if (condiciones && !guardado) memoria.almacen.guardar(memoria.quien(), 'VARIANTE', 'actual', condiciones); if (i >= PRIMERO) { elegido = i; pestana = 'viaje'; } cam.dist = TODOS[i].zoom + 7; medidas.salta = 90; estado = ESTADO.PLAYING; cargando = false; pantallas(); if (hayCartas()) dibujarCartas(); sonido.dormir(false); sonido.musica('TALLER', 0.45); const voz = !guardado && !papel && partida.mente ? saludo(partida.escenario, memoria.perfil?.().alias || 'Chispa') : null; if (voz) setTimeout(() => { if (estado === ESTADO.PLAYING && partida.est.oleada === 0) cartel(partida.escenario.jefe ? nombreJefe(partida.escenario.jefe, i) : 'Némesis', voz); }, 3200); cartel(TODOS[i].nombre, pilotoInicio ? 'Plano automático · Muévete para cancelar' : guardado ? `Oleada ${partida.est.oleada + 1}` : partida.asalto ? `${ASALTOS[partida.asalto.k].nombre} · ${ASALTOS[partida.asalto.k].texto}` : partida.regla.nombre && TODOS[i].regla !== 'CALMA' ? reglaDe(partida).texto : `${rotulo(TODOS[i])} · ${DIFICULTAD[partida.est.dificultad].nombre}`);
 }
 /** Enseña una partida que ya está en marcha en el núcleo: una repetición o la rama de un rescate. */
 async function ponerEnPantalla(p, { heroe = 0, papel: q = null } = {}) { cargando = true; pausado = false; pantallas(); await new Promise((r) => setTimeout(r, 30)); await preparar(p.est.indice, null, { hecha: p }); soy = heroe; papel = q; condiciones = null; cam.x = yo().x; cam.z = yo().z; cam.dist = p.def.zoom; estado = ESTADO.PLAYING; cargando = false; pantallas(); if (hayCartas()) dibujarCartas(); sonido.dormir(false); sonido.musica('TENSION', 0.6); }
@@ -240,6 +275,7 @@ function terminar(gana) {
   $('f-marca').innerHTML = marca.libre ? `${marca.puntos.total} puntos · no cuenta para el Salón: ${marca.libre.toLowerCase()}` : `<b>${marca.puntos.total} puntos</b> · ${marca.puntos.desglose.map(([k, n]) => `${k} ${n > 0 ? '+' : '−'}${Math.abs(n)}`).join(' · ')}${batidos.length ? `<br><u>${batidos.map((b) => `★ ${b.antes ? 'Récord' : 'Primera marca'} de ${CATEGORIAS[b.cat].nombre}${b.antes ? ` (antes, ${b.antes})` : ''}`).join(' · ')}</u>` : ''}`;
   const O = objetivoEn(partida), cumple = gana && O?.mira(partida).bien; if (cumple) memoria.abonar(cobroDe(e.indice), PREMIO_OBJETIVO); $('f-objetivo').className = cumple ? 'si' : ''; $('f-objetivo').textContent = !O ? '' : cumple ? `◎ Objetivo extra conseguido: +${PREMIO_OBJETIVO} cristales` : `◎ Objetivo extra pendiente: ${minuscula(O.texto)}`;
   const nuevos = memoria.cobrar({ nivel: e.indice, d: dif, gana, estrellas: propio ? n : 0, olas: e.sinFin ? olas - partida.totalOleadas() : olas, reintento: e.reintento }); $('f-cristales').innerHTML = nuevos > 0 ? `${CRISTAL} +${nuevos} <small>tienes ${memoria.cristales()}</small>` : '';
+  const heredadas = gana && propio && !papel && conservar(memoria, partida);
   if (gana) { if (propio) memoria.ganar(e.indice, dif, n); if (propia) memoria.olvidar(); propia = false; } else if (propia) memoria.perder();
   $('f-titulo').textContent = estado === ESTADO.VICTORY ? '¡Victoria!' : gana ? '¡Nivel superado!' : 'El refugio ha caído'; $('f-estrellas').textContent = gana ? estrellasDe(n) : '';
   $('f-texto').textContent = gana ? (n === 3 ? 'Defensa impecable: el refugio casi no sufrió.' : n === 2 && e.reintento && e.peor >= 0.8 ? 'Para la tercera estrella, gánalo sin volver atrás.' : `El refugio bajó al ${Math.round(e.peor * 100)} %. Con el 80 % o más hay tres estrellas.`) : e.sinFin ? `Aguantaste ${olas} oleadas en el modo sin fin.${record ? ' ¡Récord!' : ''}` : `Cayó en la oleada ${e.oleada} de ${partida.totalOleadas()}. Esto fue lo que más pesó:`;
@@ -247,6 +283,9 @@ function terminar(gana) {
   $('f-reparto').innerHTML = q.reparto.length ? `Ganaste ${q.ritmo} de oro por minuto. Lo gastaste en:<div class="barra">${q.reparto.map(([, k, c]) => `<div style="width:${k}%;background:${c}"></div>`).join('')}</div>${q.reparto.map(([nombre, k, c]) => `<s style="--c:${c}">${nombre} ${k} %</s>`).join(' ')}` : '';
   const caja = $('f-acciones'); caja.textContent = ''; const boton = (texto, clase, f) => { const b = document.createElement('button'); b.className = clase; b.textContent = texto; const que = AYUDA[texto.replace(/ \d+$/, '')]; if (que) b.dataset.ayuda = que; b.onclick = f; caja.append(b); };
   if (gana && !ultimo && !oficial() && e.indice < TODOS.length - 1 && memoria.abierto(e.indice + 1)) boton('Siguiente nivel', 'grande', () => verPronostico(e.indice + 1));
+  if (heredadas) $('f-texto').append(' · Para el siguiente nivel llevas ' + heredadas.map(k=>OBRAS_INICIO[k].toLowerCase()).join(', '));
+  const desafio = gana && propio && !papel && partida.escenario?.inicio?.reto === 'NINGUNO' && desafioDeZona(partida.def.viaje);
+  if (desafio) boton('Desafío · ' + DESAFIOS[desafio].split(' · ')[0], 'otro', () => verPronostico(e.indice, { desafio }));
   if (puntos.length) { const a = puntos[puntos.length - 1], b = puntos[puntos.length - 3]; boton(`Desde la oleada ${a.est.oleada + 1}`, 'grande', () => volverA(a, true)); if (b && !TACTIL) boton(`Desde la oleada ${b.est.oleada + 1}`, 'otro', () => volverA(b, true)); }
   if (final) { const { r } = final; if (!gana && !oficial()) { boton('Rescatarme', 'otro', () => rescatar(r)); if (linea.yo()) boton('Pedir rescate', 'otro', () => compartir(r)); } const jugada = gana && momento ? Math.min(60, Math.ceil((r.pasos - momento) / 40) + 12) : gana ? 45 : 25; boton(gana ? 'Ver la jugada' : 'Ver final', 'otro', () => verPartida(r, jugada)); }
   if (gana && e.indice < PRIMERO) boton('Modo sin fin', ultimo ? 'grande' : 'otro', () => { partida.ordenar('SIN_FIN'); partida.atender(); estado = ESTADO.PLAYING; acabo = 0; delete escrito.ola; sonido.musica('TALLER', 0.45); dibujarCartas(); });
@@ -286,7 +325,8 @@ document.addEventListener('fullscreenchange', () => { if (TACTIL && !document.fu
  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (oficial() && estado === ESTADO.PLAYING) papel.avance?.ya(partida); teclas.clear(); pausar(true, true); } });
 prepararInstalacion(() => ver('b-instalar', sePuedeInstalar())); ver('b-instalar', sePuedeInstalar()); $('b-instalar').onclick = async () => { const L = await instalar(); if (!L) return; $('pasos-lista').innerHTML = L.map((s) => `<li>${s}</li>`).join(''); ver('pasos', true); }; $('b-pasos').onclick = () => ver('pasos', false);
 alTocar($('b-pausa'), () => (viendo() ? papel.salir() : pausar())); $('b-dejar').onclick = () => { if (viendo()) papel.salir(); }; $('b-seguir').onclick = () => { aPantallaCompleta(); pausar(false); }; $('b-reiniciar').onclick = () => reiniciar(); alTocar($('b-sonido'), () => { sonido.alternar(); if (sonido.mudo()) narrador.parar(); dibujarSonido(); }); alTocar($('b-ritmo'), cambiarRitmo); $('b-inicio').onclick = () => { if (enRed()) { linea.dejar(); pestana = 'juntos'; } aInicio(); }; $('b-historial').onclick = dibujarHistorial; $('b-copia').onclick = bajarCopia; $('b-cerrar').onclick = () => ver('historial', false); $('b-reto').onclick = () => $('h-archivo').click(); $('h-archivo').onchange = (ev) => { const f = ev.target.files[0]; ev.target.value = ''; if (f) abrirReto(f); }; alTocar($('b-meteoro'), () => pedir('HABILIDAD')); alTocar($('b-pulso'), () => pedir('PULSO')); alTocar($('siguiente'), () => pedir('ADELANTA'));
-const pedir = (tipo, datos = []) => (enRed() ? red.canal()?.manda({ t: 'ORDEN', o: [tipo, ...datos] }) : !viendo() && partida?.ordenar(tipo, datos, soy));
+const pedir = (tipo, datos = []) => (tipo === 'ADELANTA' && enRed() && papel.modo === 'VERSUS' ?
+  (papel.rival?.falta && !papel.rival.vote && red.canal()?.manda({ t:'ANTICIPAR', ronda:papel.rival.ronda })) : enRed() ? red.canal()?.manda({ t: 'ORDEN', o: [tipo, ...datos] }) : !viendo() && partida?.ordenar(tipo, datos, soy));
 /** El mismo nivel con las mismas condiciones y la misma oferta, sin volver a preguntar. */
 const reiniciar = () => { if (viendo() || enRed() || oficial()) return; pausar(false); if (papel?.tipo === 'RESCATE') { rescatar(papel.r, papel.origen); return; } const c = condiciones; if (c) empezar(c.indice, null, c); else empezar(partida.est.indice); };
 /** Pone el traje y la mascota del perfil, si de verdad los tiene. */
@@ -384,7 +424,14 @@ function seguirRed(dt) {
 const SENALES = ['¡Ayuda!', '¡Voy!', 'Guarda oro', 'Coge la estrella'];
 /** Lo que solo hay a dos: señales y oro; o el rival y los sabotajes. */
 function hudRed() {
-  const duo = enRed() && papel.modo === 'DUO', vs = enRed() && papel.modo === 'VERSUS'; const pareja = enRed() && partida.jugadores.length > 1; ver('senales', pareja); $('senales').classList.toggle('pareja', pareja && vs); ver('rival', vs && !!papel.rival); if (!enRed()) return; if (papel.pausa || papel.faltan?.length) poner('titulo-ola', papel.faltan?.length ? `Esperando a ${papel.faltan.join()}…` : `En pausa (${papel.pausa.por === 'SERVICIO' ? 'esperando a los dos' : papel.pausa.por})`); ver('siguiente', duo && partida.est.fase === FASE.ESPERA);
+  const duo = enRed() && papel.modo === 'DUO', vs = enRed() && papel.modo === 'VERSUS'; const pareja = enRed() && partida.jugadores.length > 1; ver('senales', pareja); $('senales').classList.toggle('pareja', pareja && vs); ver('rival', vs && !!papel.rival); if (!enRed()) return; if (papel.pausa || papel.faltan?.length) poner('titulo-ola', papel.faltan?.length ? `Esperando a ${papel.faltan.join()}…` : `En pausa (${papel.pausa.por === 'SERVICIO' ? 'esperando a los dos' : papel.pausa.por})`); const anticipar = vs && papel.rival?.falta > 0 && papel.rival?.total;
+  ver('siguiente', !!anticipar || (duo && partida.est.fase === FASE.ESPERA));
+  if (anticipar) {
+    const r = papel.rival;
+    const texto = (r.vote ? 'Esperando al resto' : 'Adelantar ronda') + ' · ' + r.votos + '/' + r.total;
+    if ($('siguiente').textContent !== texto) $('siguiente').textContent = texto;
+    delete escrito.sig;
+  }
   if (pareja && !$('senales').children.length) { const abre = document.createElement('button'); abre.className = 'abre'; abre.textContent = 'Señales y oro'; alTocar(abre, () => $('senales').classList.toggle('abierto')); $('senales').append(abre); SENALES.forEach((s, k) => { const b = document.createElement('button'); b.textContent = s; alTocar(b, () => pedir('SENAL', [k])); $('senales').append(b); }); for (const [s, o] of [['50 al fondo', 'APORTA'], ['Darle 50', 'DA']]) { const b = document.createElement('button'); b.textContent = s; b.dataset.orden = o; alTocar(b, () => pedir(o, [50])); $('senales').append(b); } }
   if (vs && papel.rival) { const R = papel.rival, v = partida.est.vs, saldo = partida.saldo(yo(), 'oro'), firma = JSON.stringify([R, v.recargas.map(Math.ceil), Math.ceil(v.descanso), Math.floor(saldo)]); if (escrito.rival === firma) return; escrito.rival = firma; const caja = $('rival'); if (!caja.firstChild) { caja.innerHTML = '<div id="r-datos"></div><div class="manda"></div>'; SABOTAJES.forEach((S, k) => { const b = document.createElement('button'); b.title = S.texto; alTocar(b, () => pedir('ENVIA', [k])); caja.lastChild.append(b); }); } $('r-datos').innerHTML = `<b>${R.puntos[0]} · ${R.puntos[1]}</b> ${R.dueno === 'TU' ? '★ tuya' : R.dueno ? '★ del rival' : '★ de nadie'}<br>${R.falta ? `Ronda ${R.ronda + 1} en ${R.falta} s` : `Ronda ${R.ronda}`}<div class="barra-r"><i style="width:${R.rival.vida * 100}%"></i></div>Rival: ${R.rival.torres} torres, ${R.rival.minas} minas`; SABOTAJES.forEach((S, k) => { const b = caja.lastChild.children[k], espera = Math.ceil(Math.max(v.descanso, v.recargas[k])); b.textContent = `${S.icono} ${S.nombre} ${espera ? espera + ' s' : S.costo}`; b.disabled = espera > 0 || saldo < S.costo || !partida.est.oleada; }); }
 }
@@ -529,7 +576,7 @@ function simular(dt) {
   if (viendo()) { for (resto += dt * papel.prisa; resto >= PASO; resto -= PASO) { recordar(); if (!papel.q.dar()) { resto = 0; const f = papel.fin; papel.fin = null; f?.(); break; } } return; }
   if (papel?.avance?.mira(partida, t)) { if (!papel.parado) { papel.parado = true; cartel('Sin conexión', 'Tu intento espera aquí hasta que vuelva'); } return; } if (papel?.parado) { papel.parado = false; cartel('¡Seguimos!', ''); }
   if (lento > 0) { lento -= dt; dt *= 0.28; }
-  for (resto += dt * ritmo; resto >= PASO; resto -= PASO) { if (hayCartas() || !enJuego()) { resto = 0; break; } papel?.antes?.(partida); const q = cuantizar(mando()), m = partida.mandos[soy]; if (Math.round(m.x * 16) !== q[0] || Math.round(m.z * 16) !== q[1]) pedir('MUEVE', q); recordar(); partida.dar(); }
+  for (resto += dt * ritmo; resto >= PASO; resto -= PASO) { if (hayCartas() || !enJuego()) { resto = 0; break; } papel?.antes?.(partida); const entrada = mando(), q = cuantizar(pilotoInicio ? pilotoInicio(entrada) : entrada), m = partida.mandos[soy]; if (Math.round(m.x * 16) !== q[0] || Math.round(m.z * 16) !== q[1]) pedir('MUEVE', q); recordar(); partida.dar(); }
 }
 const ANTES = Symbol('dónde estaba'), moviles = function* () { for (const L of [partida.jugadores, partida.trabajadores, partida.enemigos, partida.tiros, partida.sueltos]) yield* L; };
 const recordar = () => { for (const q of moviles()) { const a = q[ANTES] ||= {}; a.x = q.x; a.y = q.y; a.z = q.z; } };
