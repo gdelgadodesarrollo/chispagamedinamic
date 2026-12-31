@@ -50,12 +50,22 @@ export function crearEncuentros({ bd, P, vivas }) {
     u.tipo = tipo;
     cola.add(u);
     enviar(u, { t: 'COLA', tipo });
-    const lista = [];
-    for (const v of cola) {
-      if (v.tipo !== tipo || !vigente(v) || lista.some(q => q.evitar.has(v.yo.id) || v.evitar.has(q.yo.id))) continue;
-      lista.push(v);
-      if (lista.length === PLAZAS[tipo]) return proponer(lista, tipo);
+    // Cada alta, incluso tras un rechazo, solo añade combinaciones que incluyen a u.
+    const compatibles = (a, b) => !a.evitar.has(b.yo.id) && !b.evitar.has(a.yo.id);
+    const candidatos = Array.from(cola).filter(v => v !== u && v.tipo === tipo && vigente(v) && compatibles(u, v));
+    const lista = [], faltan = PLAZAS[tipo] - 1;
+    function completar(desde) {
+      if (lista.length === faltan) return true;
+      for (let i = desde; candidatos.length - i >= faltan - lista.length; i++) {
+        const v = candidatos[i];
+        if (!lista.every(q => compatibles(q, v))) continue;
+        lista.push(v);
+        if (completar(i + 1)) return true;
+        lista.pop();
+      }
+      return false;
     }
+    if (completar(0)) proponer([...lista, u], tipo);
   }
   function cancelar(u) {
     if (u.grupo?.creando) return;

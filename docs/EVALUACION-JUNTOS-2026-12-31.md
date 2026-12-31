@@ -17,7 +17,7 @@ Versión local `39ca433`. Valoración de diseño centrada en la facilidad de jug
 - **Versus 2 vs 2.** La sala privada permite elegir compañero. En búsqueda rápida no se puede invitar a una persona como pareja y buscar dos adversarios. La propuesta lista a los demás sin distinguir aliado y rivales. Daría prioridad a «Formar equipo con [nombre]» y mostraría ambos equipos antes de aceptar.
 - **Cambio de modalidad.** Al pulsar «Otra modalidad» se abandona la sala. Para quien suele jugar con la misma persona, conservar la pareja permitiría alternar cooperativo y duelo con una sola propuesta, sin volver a buscar al amigo.
 
-## Incidencia reproducida en 2 vs 2
+## Incidencia reproducida en 2 vs 2 y corregida en local
 
 Prueba aislada del servicio real `crearEncuentros` con conexiones en memoria y consultas sin vínculos ni progreso. Se usaron cinco perfiles ficticios.
 
@@ -25,9 +25,19 @@ Prueba aislada del servicio real `crearEncuentros` con conexiones en memoria y c
 2. Ana, primera en la cola, pulsa «Buscar otro». Eva entra a buscar PAREJAS.
 3. Beto, Caro, Diego y Eva son compatibles. Los cinco recibieron como último evento COLA. Al cancelar Ana, los cuatro siguieron en COLA.
 
-La búsqueda en [encuentros.js](../servicio/servicios/encuentros.js) forma una sola lista a partir del primer perfil. No considera otra combinación que lo excluya. La cancelación tampoco vuelve a evaluar el grupo restante. Antes de publicar verificaría que los cuatro compatibles reciban propuesta sin tener que cancelar y volver a entrar, y que se respete la exclusión de Ana.
+La búsqueda anterior en [encuentros.js](../servicio/servicios/encuentros.js) solo intentaba formar una lista a partir del primer perfil. La prueba de regresión con cinco conexiones WebSocket locales falló antes del cambio por falta de PROPUESTA. Tras el cambio Beto, Caro, Diego y Eva reciben la misma propuesta sin que Ana cancele.
 
-## Pruebas locales de esta evaluación
+### Corrección y continuidad
+
+Cada incorporación o reingreso comprueba las combinaciones que incluyen al recién llegado, por orden de espera y respetando los rechazos en ambas direcciones. Si una selección parcial bloquea el grupo, se prueba la siguiente. Quitar a alguien de la cola no crea combinaciones nuevas entre los demás.
+
+Esquema en memoria por proyecto — perfil → conexión → cola por modalidad → propuesta → sala aceptada. Sin migración ni cambios del canal v1.
+
+Plan de ejecución para Codex en un cambio atómico — reproducir con cinco perfiles en `node herramientas/probar-salas.mjs encuentros`, corregir la búsqueda y repetir la prueba. Pasaron el rechazo, las invitaciones y la unanimidad en duelo y parejas. También pasaron las pruebas locales de preparativos, Taller móvil simulado, Viaje, guardado, reglas, núcleo, dúo y partida rápida. Pendiente medir con usuarios reales.
+
+La prueba adicional `node herramientas/probar-juntos.mjs parejas` terminó sin errores de consola en los cuatro navegadores ni fallos del servicio.
+
+## Pruebas locales de la evaluación anterior al arreglo
 
 - `node herramientas/probar-salas.mjs encuentros` pasó las tres modalidades, cambio de compañero en dúo, permisos de amistad e invitación. No cubre el rechazo en 2 vs 2 descrito arriba.
 - `node herramientas/probar-duo.mjs` pasó las comprobaciones de habilidades, recursos, pases de estrella, ausencias y repetición.

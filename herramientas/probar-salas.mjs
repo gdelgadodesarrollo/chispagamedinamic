@@ -13,7 +13,7 @@ try {
   const alta = async (alias) => (await pide('POST', '/sesiones', null, { alias, avatar: 'ESTRELLA' })).token, [ta, tb, tc] = [await alta('Ana'), await alta('Beto'), await alta('Caro')];
   if (PARTE === 'encuentros') {
     const tokens = [ta, tb, tc, await alta('Diego')];
-    const clientes = await Promise.all(tokens.map(async token => {
+    const clientes = await Promise.all([...tokens, await alta('Eva')].map(async token => {
       const ws = new WebSocket(`ws://127.0.0.1:${puerto}/api/v1/juego`), mensajes = [];
       const manda = (t, datos = {}) => ws.send(JSON.stringify({ t, ...datos }));
       ws.on('open', () => manda('SOCIAL', { token }));
@@ -28,6 +28,18 @@ try {
     const [a, b, c, d] = clientes;
     const buscar = (u, tipo = 'DUO') => u.manda('BUSCAR', { tipo });
     const aceptar = async (u, si = true) => u.manda('RESPONDER', { id: (await u.recibe('PROPUESTA')).id, si });
+    const primeros = clientes.slice(0, 4);
+    for (const u of primeros) { buscar(u, 'PAREJAS'); await u.recibe('COLA'); }
+    await Promise.all(primeros.slice(1).map(u => u.recibe('PROPUESTA')));
+    await aceptar(a, false);
+    for (const u of primeros) { await u.recibe('LIBRE'); await u.recibe('COLA'); }
+    buscar(clientes[4], 'PAREJAS');
+    const propuestas = await Promise.all(clientes.slice(1).map(u => u.recibe('PROPUESTA')));
+    exige(propuestas.every(p => p.id === propuestas[0].id && p.jugadores.length === 3 &&
+      p.jugadores.every(j => j.alias !== 'Ana')), 'PAREJAS reúne a los cuatro compatibles tras un rechazo');
+    a.manda('CANCELAR');
+    b.manda('CANCELAR');
+    await Promise.all(clientes.map(u => u.recibe('LIBRE')));
     buscar(a); buscar(b);
     await b.recibe('PROPUESTA');
     await aceptar(a, false);
