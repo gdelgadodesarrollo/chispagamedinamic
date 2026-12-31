@@ -44,3 +44,26 @@ La prueba adicional `node herramientas/probar-juntos.mjs parejas` terminó sin e
 - `node herramientas/probar-versus.mjs 60` terminó sin fallos. Con dos pilotos de economía, semillas 100 a 159, cuatro escenarios y dificultad Normal, hubo 59 finales por puntos y uno por caída del refugio. Las islas ganaron 31 y 29 veces. Media de 4,3 minutos simulados y 1,4 robos. En las 59 partidas con primer poseedor registrado, ganó 41 veces quien obtuvo primero la estrella. La muestra inicial de cuatro partidas dio 4/4 y está incluida en las 60.
 - [Evidencia anterior](EVIDENCIA.md) registraba 31/59 para la primera posesión. La diferencia merece revisión con jugadores humanos de experiencia semejante antes de cambiar el poder de la estrella. Estos ensayos no aíslan el efecto de capturarla primero.
 - La evaluación se refiere a la versión local. No mide el tiempo de espera público, la red móvil real ni el equilibrio entre cuatro personas. No se modificó el juego ni se publicó ninguna versión durante la evaluación.
+
+## Segunda prueba local de dificultad y red
+
+Comparación con `node herramientas/medir-multijugador.mjs` y [64 resultados](medidas/multijugador-2026-12-31.jsonl). Para reanudar una ejecución interrumpida se añade `seguir` sin cambiar la configuración. Se compararon los niveles 1, 6, 11, 17, 20, 31, 45 y 60 con una semilla por nivel, misma oferta, mapa del cooperativo y preparativos estándar sin herencia. Piloto de economía en ambos casos y uno de torres adicional en dúo. El control individual excluye los asaltos y trazados exclusivos de Viaje.
+
+| Victorias sobre ocho | Solo | Cooperativo |
+|---|---:|---:|
+| Normal | 8 | 7 |
+| Difícil | 6 | 5 |
+| Pesadilla | 4 | 3 |
+| Infierno | 2 | 1 |
+
+Se conserva la presión 2,5 para dos héroes por isla. Añade un 60 % de enemigos comunes con redondeo hacia abajo y multiplica la vida ordinaria por 2,5 / 1,6. El daño individual no aumenta por ese factor. El guardián usa su propia regla. Los resultados dependen de los pilotos y la selección de mapas.
+
+### Corrección del 2 contra 2
+
+Sala → partida → escenario → islas → oleadas. El servidor añade refuerzoParejas a las nuevas partidas en parejas. El motor aplica el 25 % extra de la estrella sobre las filas ya ampliadas, excluyendo jefes. Sin el marcador se conserva el comportamiento anterior para partidas y repeticiones. Sin cambios de tablas. Publicar cliente y servidor juntos para evitar desincronizaciones con clientes antiguos.
+
+Plan ejecutado en un cambio atómico. Reproducir con `node herramientas/probar-presion.mjs`, corregir generación y pronóstico, reconstruir el cliente con perfil publica y validar red y repeticiones. Primera oleada probada en las cuatro dificultades, sin y con estrella respectivamente. Duelo 9 y 11, parejas 14 y 17. Antes de corregir, parejas daba 14 en ambos casos en Normal.
+
+Con `node herramientas/probar-versus.mjs 8` y el mismo comando añadiendo `parejas`, semillas 100 a 107 y afinado del servidor, las ocho partidas de cada modalidad terminaron por puntos. Las islas ganaron 5 y 3 en duelo, 4 y 4 en parejas. El primer poseedor ganó 6 de 8 en cada modalidad. Estas muestras comparten semillas y no demuestran una ventaja causal. Pendiente contrastar con jugadores humanos antes de ajustar el poder.
+
+Pasaron probar-salas en encuentros, duo, pase, versus y parejas, probar-juntos en parejas, versus y duo, y las pruebas de núcleo y dúo. Se probaron cortes, recuperación, reinicio y abandono en el servicio local. Algunas pruebas de interfaz fuerzan el final para comprobar las pantallas. Solo las simulaciones se usan para medir victorias. Sin despliegue.

@@ -18,3 +18,6 @@ export function crearPiloto(plan, semilla, nivel, cambia = {}) {
     const q = cuantizar(dir), m = p.mandos[0]; if (Math.round(m.x * 16) !== q[0] || Math.round(m.z * 16) !== q[1]) p.ordenar('MUEVE', q);
   };
 }
+
+/** El segundo piloto mira la partida como si fuera el primero: mismo cuerpo, sus propias órdenes. */
+export const desde = (p, n) => Object.create(p, { jugador: { get: () => p.jugadores[n] }, mandos: { get: () => [p.mandos[n]] }, ordenar: { value: (t, d) => p.ordenar(t, d, n) }, est: { get: () => new Proxy(p.est, { get: (e, k) => (k === 'eligiendo' || k === 'pulso' || k === 'meteoro' ? p.jugadores[n][k] : k === 'oro' ? p.saldo(p.jugadores[n], 'oro') : e[k]) }) } });

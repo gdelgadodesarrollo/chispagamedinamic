@@ -117,6 +117,7 @@ try {
     exige(!L[0].partida, 'espera al cuarto');
     listo(L[3]);
     await hasta(() => L.every(a => a.rival));
+    exige(L.every(a => a.partida.capturar().crea.escenario.refuerzoParejas === 1), 'ambas islas aplican el refuerzo por estrella');
     exige(L.map(a => a.empieza.soy).join() === '0,0,1,1', 'dos héroes por isla');
     L[3].ordena('MUEVE', 16, 0);
     await dormir(2400);
