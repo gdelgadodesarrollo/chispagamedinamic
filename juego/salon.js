@@ -12,7 +12,7 @@ export function puntuar(m) {
 }
 /** Lo que se apunta de una partida acabada. `libre`: por qué no puede ser marca, o ''. */
 export function medir(p, { entera = p.entero(), modo = p.escenario?.modo || MODO.VIAJE } = {}) {
-  const e = p.est, gana = e.fase === 'GANADO', olas = gana || e.fase === 'ESPERA' ? e.oleada : Math.max(0, e.oleada - 1), ayudas = [e.equipo.talisman, ...(e.equipo.ramas || []), e.equipo.q !== 'METEORO' ? e.equipo.q : null].filter(Boolean);
+  const e = p.est, gana = e.fase === 'GANADO', olas = gana || e.fase === 'ESPERA' ? e.oleada : Math.max(0, e.oleada - 1), ayudas = [p.escenario?.inicio && (p.escenario.inicio.estilo !== 'CLASICO' || p.escenario.inicio.reto !== 'NINGUNO') ? 'PREPARATIVOS' : null, e.equipo.talisman, ...(e.equipo.ramas || []), e.equipo.q !== 'METEORO' ? e.equipo.q : null].filter(Boolean);
   const m = { gana, olas, pasos: e.paso, peor: +e.peor.toFixed(3), dano: Math.round(e.dano), gasto: Math.round(e.gasto), jefe: p.escenario?.jefe || null, dobles: e.dobles || 0, fusiones: e.fusiones || 0, aprovechados: (e.hechos || []).filter((h) => BUENOS.includes(h[2])).length, bajas: e.bajas, sinFin: !!e.sinFin, modo, ayudas, reglas: REGLAMENTO };
   return { ...m, puntos: puntuar(m), libre: e.v !== 2 ? 'Se jugó con reglas de una versión anterior' : e.reintento ? 'Volviste a una oleada anterior' : e.menor !== p.inicial || e.dificultad !== p.inicial ? 'Cambiaste la dificultad a mitad' : !entera ? 'Faltan órdenes para comprobarla' : '' };
 }

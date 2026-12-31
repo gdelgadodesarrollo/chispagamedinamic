@@ -5,10 +5,12 @@ import { crearPartida } from '../juego/nucleo.js';
 import { AFINADO, DIFICULTAD } from '../juego/niveles.js';
 import { pronosticar } from '../juego/escenarios.js';
 import { VIAJE, PRIMERO } from '../juego/viaje.js';
+import { inicio } from '../juego/preparativos.js';
 import { crearPiloto } from './piloto.mjs';
 
 const todos = process.argv.includes('todos'), antes = process.argv.includes('antes');
-const archivo = 'docs/medidas/estrenos-' + (todos ? 'viaje' : antes ? 'antes' : 'gemelos') + '.jsonl';
+const equipado = process.argv.includes('progreso');
+const archivo = 'docs/medidas/estrenos-' + (equipado ? 'progreso' : todos ? 'viaje' : antes ? 'antes' : 'gemelos') + '.jsonl';
 const anteriores = fs.existsSync(archivo) && process.argv.includes('seguir') ? fs.readFileSync(archivo,'utf8').trim().split('\n').filter(Boolean).map(s=>JSON.parse(s)) : [];
 if (!anteriores.length) fs.writeFileSync(archivo,'');
 const resultados = [];
@@ -21,6 +23,7 @@ for (const dificultad of Object.keys(DIFICULTAD)) {
         const escenario = pronosticar(d,{semilla, estreno:true});
         escenario.elegida = escenario.oferta[0];
         if (antes) delete escenario.xibalba;
+        if (equipado && inicio(d.viaje)) escenario.inicio=inicio(d.viaje);
         if (d.viaje === 17) assert.equal(escenario.jefe,'GEMELO');
         const previo = anteriores.find(r=>r.nivel===d.viaje && r.dificultad===dificultad && r.semilla===semilla && r.estrategia===estrategia);
         if (previo) { resultados.push(previo); continue; }
