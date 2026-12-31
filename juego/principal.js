@@ -1,3 +1,4 @@
+import { crearGuiaVoz } from './guia-voz.js';
 // GameLoop & UIController: estados, cámara, entrada, interfaz y el reparto de lo que pasa en el núcleo a imagen y sonido.
 import { crearContexto } from '../motor/comun/gl.js';
 import { m4 } from '../motor/comun/mat.js';
@@ -86,7 +87,10 @@ function vigilar(ms) { // los primeros cuadros tras un cambio no cuentan; si va 
 const ver = (id, si) => $(id).classList.toggle('oculto', !si), escrito = {}; const poner = (id, texto) => { if (escrito[id] !== texto) { escrito[id] = texto; $(id).textContent = texto; } };
 const animar = (id, clase) => { const e = $(id); e.classList.remove(clase); void e.offsetWidth; e.classList.add(clase); };
 function cartel(texto, menor = '') { const e = $('cartel'); e.textContent = texto; if (menor) { const s = document.createElement('small'); s.textContent = menor; e.append(s); } animar('cartel', 'va'); }
-function pantallas() { if (estado !== ESTADO.PLAYING || pausado) dibujarMenu(); ver('inicio', estado === ESTADO.TITLE && !cargando); ver('hud', estado === ESTADO.PLAYING); ver('pausa', estado === ESTADO.PLAYING && pausado); ver('fin', [ESTADO.LEVEL_CLEAR, ESTADO.GAME_OVER, ESTADO.VICTORY].includes(estado)); ver('carga', estado === ESTADO.CARGA || cargando); ver('cartas', !pausado && !cargando && hayCartas()); document.body.classList.toggle('viendo', viendo()); if (estado !== ESTADO.TITLE) ver('historial', false); document.body.classList.toggle('jugando', estado === ESTADO.PLAYING && !pausado && !cargando && !hayCartas() && !viendo()); }
+function pantallas() {
+  if (pausado || cargando || estado !== ESTADO.PLAYING) narrador.parar();
+  actualizarGuia();
+ if (estado !== ESTADO.PLAYING || pausado) dibujarMenu(); ver('inicio', estado === ESTADO.TITLE && !cargando); ver('hud', estado === ESTADO.PLAYING); ver('pausa', estado === ESTADO.PLAYING && pausado); ver('fin', [ESTADO.LEVEL_CLEAR, ESTADO.GAME_OVER, ESTADO.VICTORY].includes(estado)); ver('carga', estado === ESTADO.CARGA || cargando); ver('cartas', !pausado && !cargando && hayCartas()); document.body.classList.toggle('viendo', viendo()); if (estado !== ESTADO.TITLE) ver('historial', false); document.body.classList.toggle('jugando', estado === ESTADO.PLAYING && !pausado && !cargando && !hayCartas() && !viendo()); }
 const hayCartas = () => estado === ESTADO.PLAYING && !!partida?.est.cartas && !viendo();
 function dibujarCartas() {
   const e = partida.est, caja = $('c-lista'); caja.textContent = ''; $('c-texto').textContent = `Oleada ${e.oleada} superada. La siguiente será un poco más dura.`;
@@ -142,11 +146,24 @@ function hud() {
   const r = p.regla, cielo = r.nombre && e.def.regla !== 'CALMA' ? `<span class="regla">${reglaDe(p).nombre}${r.tormenta && !espera ? ` · apagón en ${Math.max(0, Math.ceil(e.cielo))} s` : ''}</span>` : ''; const efectos = cielo + ['RAYO', 'BOTAS', 'FESTIN'].filter((k) => e[k.toLowerCase()] > 0).map((k) => `<span>${PODER[k]?.nombre || 'Festín'} · ${Math.ceil(e[k.toLowerCase()])} s</span>`).join(''); if (escrito.efectos !== efectos) { escrito.efectos = efectos; $('efectos').innerHTML = efectos; }
   for (const [id, tecla, nombre, queda, tope] of [['pulso', 'E', J.quien === 'IRIA' ? 'amparo' : 'pulso', J.pulso, e.pulsoMax], ['meteoro', 'Q', NOMBRE_Q[e.equipo.q], J.meteoro, e.meteoroMax]]) { const carga = Math.ceil(queda * 10); if (escrito[id] === carga) continue; escrito[id] = carga; const b = $('b-' + id); b.style.setProperty('--k', 1 - queda / tope); b.classList.toggle('lista', !carga); $('v-' + id).innerHTML = carga ? String(Math.ceil(queda)) : TACTIL ? `<small>${nombre}</small>` : `${tecla}<small>${nombre}</small>`; } ver('b-meteoro', p.castillo.nivel > 0);
   const el = J.eligiendo >= 0 && !viendo() ? p.pads[J.eligiendo] : null; ver('ramas', !!el); if (escrito.rama !== (el ? el.id : -1)) { escrito.rama = el ? el.id : -1; const caja = $('ramas'); caja.textContent = ''; document.body.classList.toggle('muchas', !!el && ramasDe(el).length > 3); if (el) ramasDe(el).forEach(([k, r], i) => { const b = document.createElement('button'); b.className = 'rama'; b.innerHTML = `<b>${TACTIL ? '' : `${i + 1} · `}${r.nombre}</b>${r.texto}${r.bueno ? `<u>Fuerte: ${r.bueno}</u><s>Floja: ${r.malo}</s>` : ''}`; alTocar(b, () => pedir('RAMA', [el.id, k])); caja.append(b); }); }
-  hudRed(); panel.dibujar(p); ver('eclipse', e.suceso?.cual === 'ECLIPSE' && e.suceso.fase === 'ACTIVO'); elegirAviso(); ver('pista', !!aviso && !el && !panel.mira() && !e.trato); if (aviso) poner('pista', sinTeclas(aviso.texto)); ver('fps', opcion('fps', false)); if (medidas.fps) poner('fps', `${Math.round(medidas.fps)} FPS · calidad ${MODO_G.escalones.length - escalon}/${MODO_G.escalones.length} (${calidad})`);
+  hudRed(); panel.dibujar(p); ver('eclipse', e.suceso?.cual === 'ECLIPSE' && e.suceso.fase === 'ACTIVO'); elegirAviso(); ver('pista', !!aviso && !el && !panel.mira() && !e.trato); if (aviso) poner('pista', sinTeclas(aviso.texto)); if (!papel && estado === ESTADO.PLAYING && !pausado && !cargando && !document.hidden && guiaActiva() && !sonido.mudo()) {
+    const mover = TACTIL ? 'Arrastra el dedo para moverte.' : 'Muévete con las flechas del teclado.';
+    const pista = aviso && sinTeclas(aviso.texto);
+    if (hayCartas()) narrador.decir('cartas', 'Elige una carta para mejorar tu refugio.');
+    else if (el) narrador.decir('rama', 'Elige una especialidad para continuar la construcción.');
+    else if (e.trato || panel.mira()) narrador.parar();
+    else if (pista) {
+      const inicio = aviso.id === 'guia' && !p.trabajadores.length && e.oleada === 0;
+      narrador.decir(aviso.id === 'guia' ? pista : aviso.id, inicio ? mover + ' Sigue la flecha. ' + pista : pista);
+    }
+    else if (e.fase === FASE.OLEADA) narrador.decir('ataque' + e.oleada, 'Se acercan enemigos. Quédate cerca del camino para atacar automáticamente.');
+    else narrador.parar();
+  }
+  ver('fps', opcion('fps', false)); if (medidas.fps) poner('fps', `${Math.round(medidas.fps)} FPS · calidad ${MODO_G.escalones.length - escalon}/${MODO_G.escalones.length} (${calidad})`);
 }
 /** Primero los pasos iniciales; luego, un consejo cada vez, que se va al cumplirse y tarda en repetirse. */
 function elegirAviso() {
-  const g = memoria.ganado(partida.est.indice) || papel ? null : guia(partida); if (g) { aviso = g; avisoFin = 0; return; } if (![FASE.ESPERA, FASE.OLEADA].includes(partida.est.fase)) { aviso = null; return; }
+  const g = (memoria.ganado(partida.est.indice) && !opcion('guiaVoz', false)) || papel ? null : guia(partida); if (g) { aviso = g; avisoFin = 0; return; } if (![FASE.ESPERA, FASE.OLEADA].includes(partida.est.fase)) { aviso = null; return; }
   if (aviso && aviso.id !== 'guia' && t < avisoFin) { const sigue = [...consejos(partida)].find((q) => q.id === aviso.id); if (sigue) { aviso = sigue; return; } }
   aviso = consejo(partida, (id) => t >= (calla[id] || 0)); if (aviso) { const roba = aviso.id === 'roban'; avisoFin = t + (roba ? 3 : 8); calla[aviso.id] = t + (roba ? 3 : 55); }
 }
@@ -166,6 +183,8 @@ async function preparar(i, guardado = null, { hecha = null, equipo = null, semil
 /** La pantalla de antes de jugar. `con`: { semilla, escenario } para repetir las mismas condiciones; `evita`: el escenario que no se quiere repetir. */
 function verPronostico(i, { modo: m = JUEGO.VIAJE, con = null, evita = null } = {}) {
   if (cargando || !mundo) return; sonido.despertar(); if (i < PRIMERO) return empezar(i); const semilla = con?.semilla ?? Math.floor(Math.random() * 1e6), suyos = memoria.historial().filter((r) => r.nivel === i + 1), L = Object.keys(CONSEJO_JEFE).filter((k) => k !== 'ESTELAR'), relajado = suyos.length > 2 && !suyos.slice(-3).some((r) => r.gana);
+  actualizarGuia();
+  if (guiaActiva() && !sonido.mudo()) narrador.decir('oferta', instruccionOferta);
   const adapta = memoria.ajustes.adapta !== false, base = con ? { ...con.escenario, elegida: null } : pronosticar(TODOS[i], { semilla, evita, modo: m, jefe: m === JUEGO.JEFE ? L.filter((k) => k !== evita?.jefe)[semilla % (L.length - (evita?.jefe ? 1 : 0))] : null, relajado, estreno: !suyos.length && m !== JUEGO.JEFE, respuesta: !adapta || m !== JUEGO.VIAJE ? null : tendencia(suyos) }), escenario = con ? base : adapta ? conMemoria(base, memoria.historial()) : { ...base, mente: null };
   pronostico.abrir({ indice: i, semilla, dificultad: con?.dificultad || memoria.dificultad(), equipo: memoria.equipo(), escenario, fija: !!con, cambiada: false, logrado, teclas: !TACTIL, nota: con ? 'Las mismas condiciones de antes. Puedes elegir la otra oferta.' : relajado ? 'Llevas varias derrotas aquí: esta vez el terreno no cambiará de golpe.' : '' }); ver('pronostico', true);
 }
@@ -221,18 +240,44 @@ function terminar(gana) {
 const palanca = crearPalanca(lienzo, $('palanca')), DIR = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 addEventListener('keydown', (ev) => {
   sonido.despertar(); if (pronostico?.abierto()) { if (!ev.repeat && pronostico.tecla(ev.code)) ev.preventDefault(); return; } if (DIR[ev.code]) { teclas.add(ev.code); ev.preventDefault(); return; } if (ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return; if (estado === ESTADO.PLAYING && !pausado && partida && !hayCartas() && panel.tecla(ev.code)) return; const num = /^(Digit|Numpad)([1-5])$/.exec(ev.code); if (num && estado === ESTADO.PLAYING && !pausado && partida) { const i = num[2] - 1; if (hayCartas()) tomarCarta(i); else if (yo().eligiendo >= 0) { const q = partida.pads[yo().eligiendo]; if (ramasDe(q)[i]) pedir('RAMA', [q.id, ramasDe(q)[i][0]]); } return; }
-  if (viendo() && ['KeyP', 'Escape', 'Space', 'Enter'].includes(ev.code)) papel.salir(); else if (ev.code === 'KeyP' || ev.code === 'Escape') pausar(); else if (ev.code === 'KeyV') cambiarRitmo(); else if (ev.code === 'KeyM') { sonido.alternar(); dibujarSonido(); } else if (ev.code === 'KeyR' && partida && estado !== ESTADO.TITLE && estado !== ESTADO.CARGA) { reiniciar(); } else if (ev.code === 'Space' && estado === ESTADO.PLAYING && !pausado) { pedir('ADELANTA'); ev.preventDefault(); } else if (ev.code === 'KeyE' && estado === ESTADO.PLAYING && !pausado && !hayCartas()) pedir('PULSO'); else if (ev.code === 'KeyQ' && estado === ESTADO.PLAYING && !pausado && !hayCartas()) pedir('HABILIDAD');
+  if (viendo() && ['KeyP', 'Escape', 'Space', 'Enter'].includes(ev.code)) papel.salir(); else if (ev.code === 'KeyP' || ev.code === 'Escape') pausar(); else if (ev.code === 'KeyV') cambiarRitmo(); else if (ev.code === 'KeyM') { sonido.alternar(); if (sonido.mudo()) narrador.parar(); dibujarSonido(); } else if (ev.code === 'KeyR' && partida && estado !== ESTADO.TITLE && estado !== ESTADO.CARGA) { reiniciar(); } else if (ev.code === 'Space' && estado === ESTADO.PLAYING && !pausado) { pedir('ADELANTA'); ev.preventDefault(); } else if (ev.code === 'KeyE' && estado === ESTADO.PLAYING && !pausado && !hayCartas()) pedir('PULSO'); else if (ev.code === 'KeyQ' && estado === ESTADO.PLAYING && !pausado && !hayCartas()) pedir('HABILIDAD');
 });
 addEventListener('keyup', (ev) => teclas.delete(ev.code)); addEventListener('blur', () => { teclas.clear(); palanca.soltar(); pausar(true, true); }); for (const e of ['pointerdown', 'pointerup']) addEventListener(e, () => sonido.despertar()); // con el dedo, el sonido solo se puede abrir al levantarlo
 document.addEventListener('fullscreenchange', () => { if (TACTIL && !document.fullscreenElement) pausar(true, true); }); if (TACTIL) { document.body.classList.add('tactil'); addEventListener('contextmenu', (ev) => ev.preventDefault()); } $('b-gira').onclick = aPantallaCompleta;
  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (oficial() && estado === ESTADO.PLAYING) papel.avance?.ya(partida); teclas.clear(); pausar(true, true); } });
 prepararInstalacion(() => ver('b-instalar', sePuedeInstalar())); ver('b-instalar', sePuedeInstalar()); $('b-instalar').onclick = async () => { const L = await instalar(); if (!L) return; $('pasos-lista').innerHTML = L.map((s) => `<li>${s}</li>`).join(''); ver('pasos', true); }; $('b-pasos').onclick = () => ver('pasos', false);
-alTocar($('b-pausa'), () => (viendo() ? papel.salir() : pausar())); $('b-dejar').onclick = () => { if (viendo()) papel.salir(); }; $('b-seguir').onclick = () => { aPantallaCompleta(); pausar(false); }; $('b-reiniciar').onclick = () => reiniciar(); alTocar($('b-sonido'), () => { sonido.alternar(); dibujarSonido(); }); alTocar($('b-ritmo'), cambiarRitmo); $('b-inicio').onclick = () => { if (enRed()) { linea.dejar(); pestana = 'juntos'; } aInicio(); }; $('b-historial').onclick = dibujarHistorial; $('b-copia').onclick = bajarCopia; $('b-cerrar').onclick = () => ver('historial', false); $('b-reto').onclick = () => $('h-archivo').click(); $('h-archivo').onchange = (ev) => { const f = ev.target.files[0]; ev.target.value = ''; if (f) abrirReto(f); }; alTocar($('b-meteoro'), () => pedir('HABILIDAD')); alTocar($('b-pulso'), () => pedir('PULSO')); alTocar($('siguiente'), () => pedir('ADELANTA'));
+alTocar($('b-pausa'), () => (viendo() ? papel.salir() : pausar())); $('b-dejar').onclick = () => { if (viendo()) papel.salir(); }; $('b-seguir').onclick = () => { aPantallaCompleta(); pausar(false); }; $('b-reiniciar').onclick = () => reiniciar(); alTocar($('b-sonido'), () => { sonido.alternar(); if (sonido.mudo()) narrador.parar(); dibujarSonido(); }); alTocar($('b-ritmo'), cambiarRitmo); $('b-inicio').onclick = () => { if (enRed()) { linea.dejar(); pestana = 'juntos'; } aInicio(); }; $('b-historial').onclick = dibujarHistorial; $('b-copia').onclick = bajarCopia; $('b-cerrar').onclick = () => ver('historial', false); $('b-reto').onclick = () => $('h-archivo').click(); $('h-archivo').onchange = (ev) => { const f = ev.target.files[0]; ev.target.value = ''; if (f) abrirReto(f); }; alTocar($('b-meteoro'), () => pedir('HABILIDAD')); alTocar($('b-pulso'), () => pedir('PULSO')); alTocar($('siguiente'), () => pedir('ADELANTA'));
 const pedir = (tipo, datos = []) => (enRed() ? red.canal()?.manda({ t: 'ORDEN', o: [tipo, ...datos] }) : !viendo() && partida?.ordenar(tipo, datos, soy));
 /** El mismo nivel con las mismas condiciones y la misma oferta, sin volver a preguntar. */
 const reiniciar = () => { if (viendo() || enRed() || oficial()) return; pausar(false); if (papel?.tipo === 'RESCATE') { rescatar(papel.r, papel.origen); return; } const c = condiciones; if (c) empezar(c.indice, null, c); else empezar(partida.est.indice); };
 /** Pone el traje y la mascota del perfil, si de verdad los tiene. */
 const vestir = () => { const H = memoria.hogar(), h = recorrido(memoria), T = TRAJES[H.traje]; chispa.vestir(T?.vale(h) ? T : null); estela = T?.luz && T.vale(h) ? T : null; mascota = MASCOTAS[H.mascota]?.vale(h) ? H.mascota : null; };
+const instruccionOferta = 'Elige una de las dos ofertas y pulsa A jugar.';
+let sinVoz = false;
+const narrador = crearGuiaVoz(() => { sinVoz = true; actualizarGuia(); });
+const guiaActiva = () => narrador.disponible && !sinVoz && opcion('guiaVoz', false);
+function actualizarGuia() {
+  for (const b of document.querySelectorAll('[data-guia]')) {
+    b.hidden = !!papel && estado === ESTADO.PLAYING;
+    b.disabled = !narrador.disponible;
+    b.textContent = b.disabled ? 'Voz no disponible' : sinVoz ? 'Reintentar voz' : guiaActiva() ? 'Desactivar voz' : 'Activar guía por voz';
+    b.setAttribute('aria-pressed', String(guiaActiva()));
+  }
+}
+for (const b of document.querySelectorAll('[data-guia]')) b.onclick = () => {
+  const activar = !guiaActiva();
+  sinVoz = false;
+  memoria.ajustar({ guiaVoz: activar });
+  narrador.parar();
+  actualizarGuia();
+  if (activar) {
+    if (sonido.mudo()) { sonido.alternar(); dibujarSonido(); }
+    narrador.decir('oferta', pausado ? 'Guía activada. Pulsa Seguir.' : instruccionOferta);
+  }
+};
+
+$('b-pr-salir').addEventListener('click', narrador.parar);
+document.addEventListener('visibilitychange', () => { if (document.hidden) narrador.parar(); });
 function cambioDeJugador() { elegido = -1; Promise.resolve(linea.cambiar()).then(() => ranking.arrancar()); vestir(); dibujarMenu(); verRitmo(); }
 function dibujarOpciones() {
   const poner = (id, k, d, alCambiar) => { const e = $(id), si = e.type === 'checkbox'; if (si) e.checked = opcion(k, d); else e.value = opcion(k, d) * 100; e.oninput = () => { memoria.ajustar({ [k]: si ? e.checked : e.value / 100 }); alCambiar?.(); }; }, suena = () => sonido.volumen(opcion('musica', 1), opcion('efectos', 1));
