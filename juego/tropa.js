@@ -1,6 +1,8 @@
 // Cómo se comporta cada unidad de las civilizaciones: cavar, tejer, reventar, esconderse, poseer, desembarcar… Reglas puras, sin dibujo.
 import * as MT from '../motor/comun/mates.js';
 import { EDIFICIOS, ENEMIGOS, RAMAS, TIPO } from './niveles.js';
+// Las repeticiones anteriores conservan el combate original.
+const GEMELOS = Object.freeze({ plazo: 14, vidaAlVolver: 0.25, vidaDosRutas: 0.7, golpeDosRutas: 0.8, vulnerable: 1.5 });
 export const TROPA = Object.freeze({ limpia: 1.9, brioLimpia: 6, desembarca: 2.6, playa: [0.32, 0.5], levanta: 10, levantaVida: 0.45, coraza: 0.35, farol: 0.55, anillo: 1.5, alivio: 1.07, eclosiona: 13, crias: 4, tope: 80, canonazo: 6, apagaCanon: 3.5, farolCura: 0.02, farolTope: 0.25, pieza: [[-1.5, 0.3], [1.5, 0.3], [0, -1.4]] });
 export function crearTropa(W) {
   const { est, pads, enemigos, avisar, largo } = W, S = W.DE_ENEMIGO, vivo = (m) => m.estado !== S.MUERE, a = (p, m) => MT.hypot(p.ex - m.x, p.ez - m.z), torres = () => pads.filter((p) => p.tipo === TIPO.TORRE && p.nivel && !(p.robada > 0)), otro = (id) => enemigos.find((q) => q.id === id && vivo(q)), quitar = (m) => { m.estado = S.MUERE; m.muerto = 9; };
@@ -10,11 +12,16 @@ export function crearTropa(W) {
     const E = ENEMIGOS[m.tipo]; if (E.esquiva) m.esquiva = E.esquiva; if (E.cierra) m.ciclo = E.cierra.abierta * (0.5 + (m.id % 5) / 10); if (E.dispara) m.tiro = E.dispara.cada * 0.6; if (E.teje) m.hila = 1; if (E.salta) m.salto = E.salta.cada * 0.7;
     if (E.engana && !copiando) { copiando = true; const q = W.sale(m.tipo, m.ruta, n); copiando = false; Object.assign(q, { falso: true, regalo: true, hp: 1, maxHp: 1, dano: 0, lat: -m.lat || 0.6 }); }
     if (E.anillos) for (let i = 0; i < E.anillos; i++) Object.assign(W.sale('ANILLO', m.ruta, n), { sigue: m.id, puesto: i + 1 }); if (m.tipo === 'FORTALEZA') ['CANONAZO', 'CANONAZO', 'GENERADOR'].forEach((t, i) => Object.assign(W.sale(t, m.ruta, n), { pegado: m.id, puesto: i, tiro: TROPA.canonazo * (0.6 + i * 0.5) }));
+    if (W.xibalba && W.def.regla === 'HEROE' && (m.tipo === 'GEMELO' || m.tipo === 'GEMELA')) {
+      m.hp = m.maxHp *= GEMELOS.vidaDosRutas;
+      m.dano *= GEMELOS.golpeDosRutas;
+    }
     if (m.tipo === 'GEMELO') { const q = W.sale('GEMELA', (m.ruta + 1) % W.def.rutas.length, n); q.par = m.id; m.par = q.id; if (W.def.rutas.length < 2) m.s = 3; }
   }
   /** El daño que de verdad le entra. */
   function recibe(m, dano, de, rama) {
     const E = ENEMIGOS[m.tipo], R = RAMAS.TORRE[rama], torre = de === 'TORRE'; if (m.hondo) { if (!R?.hondo) return 0; if (!E.jefe) { m.hondo = false; m.cavado = true; m.quieto = Math.max(m.quieto, 1.2); avisar('EMERGE', { x: m.x, z: m.z, sismo: true }); } }
+    if (W.xibalba && m.levanta > 0) dano *= GEMELOS.vulnerable;
     if (m.falso) return m.hp + 1; if (m.esquiva > 0 && torre && !R?.revela) { m.esquiva--; avisar('ESQUIVA', { x: m.x, z: m.z }); return 0; } if (m.cerrada) { if (de === 'PULSO') { m.cerrada = false; m.ciclo = E.cierra.abierta; } else if (!R?.perfora && de !== 'VENENO') dano *= E.cierra.deja; }
     if (torre && !R?.perfora && !E.cubre) for (const q of enemigos) { const C = ENEMIGOS[q.tipo].cubre; if (C && vivo(q) && W.lejos(q, m) < C.radio) { dano *= C.deja; break; } }
     if (m.tipo === 'GUSANO' && enemigos.some((q) => q.sigue === m.id && vivo(q))) dano *= TROPA.coraza; if (m.tipo === 'FORTALEZA' && enemigos.some((q) => q.pegado === m.id && q.tipo === 'GENERADOR' && vivo(q))) dano *= TROPA.farol; return dano;
@@ -25,7 +32,7 @@ export function crearTropa(W) {
     if (E.estalla && !m.reventada) { m.reventada = true; avisar('REVIENTA', { x: m.x, z: m.z, r: E.estalla.radio, suya: true }); const d = E.estalla.suyos * W.fuerzaDe(est.oleada); for (const q of [...enemigos]) if (q !== m && vivo(q) && !q.hondo && W.lejos(q, m) - q.radio < E.estalla.radio) W.herir(q, d, { de: 'METEORO' }); }
     if (m.sigue) { const c = otro(m.sigue); if (c) { c.vel *= TROPA.alivio; avisar('PIEZA', { x: m.x, z: m.z, que: m.tipo, quedan: enemigos.filter((q) => q.sigue === c.id && vivo(q)).length }); } } if (m.pegado) avisar('PIEZA', { x: m.x, z: m.z, que: m.tipo, quedan: enemigos.filter((q) => q.pegado === m.pegado && vivo(q)).length });
     if (m.tipo === 'GUSANO' || m.tipo === 'FORTALEZA') for (const q of [...enemigos]) if ((q.sigue === m.id || q.pegado === m.id) && vivo(q)) { q.hondo = false; W.herir(q, q.hp * 9 + 9, { de: 'METEORO' }); }
-    if (m.par) { const q = otro(m.par); if (q) { q.levanta = TROPA.levanta; q.caido = { tipo: m.tipo, ruta: m.ruta, s: m.s, maxHp: m.maxHp }; avisar('CAE_UNO', { x: q.x, z: q.z, s: TROPA.levanta }); } }
+    if (m.par && !m.renacido) { const q = otro(m.par); if (q) { q.levanta = W.xibalba ? GEMELOS.plazo : TROPA.levanta; q.caido = { tipo: m.tipo, ruta: m.ruta, s: m.s, maxHp: m.maxHp }; avisar('CAE_UNO', { x: q.x, z: q.z, s: q.levanta }); } }
   }
   /** Relojes propios, corra o no corra. */
   function pasa(m, E, dt) {
@@ -38,7 +45,7 @@ export function crearTropa(W) {
     if (m.tipo === 'HUEVO' && (m.criar -= dt) <= 0) { for (let i = 0; i < TROPA.crias && enemigos.length < TROPA.tope; i++) { const q = W.sale('CRIA', m.ruta); Object.assign(q, { x: m.x + (i % 2 - 0.5) * 0.8, z: m.z + ((i >> 1) - 0.5) * 0.8, regalo: true, libre: true, aCamino: true }); } avisar('ECLOSIONA', { x: m.x, z: m.z }); quitar(m); return; }
     if (m.tipo === 'CANONAZO' && (m.tiro -= dt) <= 0) { m.tiro = TROPA.canonazo; const p = torres().filter((q) => a(q, m) < 8 && !(q.apagada > 0)).sort((x, y) => a(x, m) - a(y, m) || x.id - y.id)[0]; if (p) { p.apagada = TROPA.apagaCanon; avisar('ESCUPE', { x: m.x, z: m.z, a: [p.ex, p.ez], torre: true }); } }
     if (m.tipo === 'GENERADOR') { const c = otro(m.pegado); if (c) { const tope = c.maxHp * TROPA.farolTope; c.maxEscudo = Math.max(c.maxEscudo, tope); c.escudo = Math.min(tope, c.escudo + c.maxHp * TROPA.farolCura * dt); } }
-    if (m.levanta > 0 && (m.levanta -= dt) <= 0) { const c = m.caido; delete m.levanta; delete m.caido; copiando = true; const q = W.sale(c.tipo === 'GEMELO' ? 'GEMELA' : c.tipo, c.ruta); copiando = false; Object.assign(q, { tipo: c.tipo, s: c.s, maxHp: c.maxHp, hp: c.maxHp * TROPA.levantaVida, par: m.id, regalo: true }); m.par = q.id; avisar('LEVANTA_UNO', { x: m.x, z: m.z }); }
+    if (m.levanta > 0 && (m.levanta -= dt) <= 0) { const c = m.caido; delete m.levanta; delete m.caido; copiando = true; const q = W.sale(c.tipo === 'GEMELO' ? 'GEMELA' : c.tipo, c.ruta); copiando = false; Object.assign(q, { tipo: c.tipo, s: c.s, maxHp: c.maxHp, hp: c.maxHp * (W.xibalba ? GEMELOS.vidaAlVolver : TROPA.levantaVida), par: m.id, regalo: true }); m.par = q.id; if (W.xibalba) m.renacido = q.renacido = true; avisar('LEVANTA_UNO', { ultima: !!W.xibalba, x: m.x, z: m.z }); }
     if (m.fosa && m.s >= m.fosa) { delete m.fosa; m.hondo = false; m.quieto = Math.max(m.quieto, 0.6); avisar('EMERGE', { x: m.x, z: m.z, jefe: true }); }
   }
   /** Las que no andan como las demás. Devuelve true si ya se ha movido. */
