@@ -2,12 +2,24 @@
 
 El juego normal no necesita nada de esto. El ranking por internet va aparte: [RANKING-EN-LINEA.md](RANKING-EN-LINEA.md). Hace falta solo para el reto diario, la campaña a dos, el versus, los amigos y los rescates de otra persona.
 
+## Dos contra dos
+
+En **Juntos**, una persona crea la sala **2 contra 2** y comparte el mismo código con las otras tres. En **Mi pareja**, el anfitrión elige a su compañero. Los demás forman el equipo rival. Antes de pulsar **Listo**, revisa tu letra de equipo y tu personaje. Si cambia la pareja, los cuatro deben confirmar de nuevo.
+
+Cada isla tiene a Chispa e Iria. Iria repara más rápido. Usen **Señales y oro** para coordinarse y compartir recursos. Cada sabotaje consume el saldo del personaje que lo envía y puede usar el fondo común. La recarga afecta a los dos. Gana el equipo que llega a tres puntos o derriba el refugio rival. Si alguien pierde la conexión, debe volver antes de que se agote la espera o pierde su equipo. La revancha conserva los equipos. Es amistoso y queda fuera de la clasificación.
+
+## Guía por voz en solitario
+
+En **Viaje**, elige el primer nivel y pulsa **Jugar**. En la pantalla de ofertas pulsa **Activar guía por voz**. Elige una oferta y empieza. Sigue la flecha y detente en el círculo hasta completar cada acción. Para volver a escuchar la indicación, pausa y pulsa **Seguir**. Puedes apagar la voz desde la pausa. La preferencia se guarda en ese dispositivo. Activar la voz también quita el silencio general si estaba puesto.
+
+Se usa la síntesis de voz del navegador, con preferencia por una voz local en español. Sin una voz disponible quedan las indicaciones visuales. Los pasos iniciales enseñan a reclutar, construir una torre y abrir minas. Luego se leen consejos según lo que ocurre en la partida.
+
 ## Empezar
 
 1. Doble clic en `Jugar juntos.cmd`. La primera vez instala lo que necesita (hace falta [Node.js](https://nodejs.org) e internet).
-2. La ventana enseña una dirección, del tipo `http://192.168.x.x:8760`. Ábrela en los dos aparatos, conectados a la misma red que el PC.
+2. La ventana enseña una dirección, del tipo `http://192.168.x.x:8760`. Ábrela en los aparatos, conectados a la misma red que el PC.
 3. Pestaña **Juntos**, escribe un nombre y entra.
-4. Uno pulsa «Campaña a dos» o «Versus» y pasa el código al otro. Los dos pulsan «Listo».
+4. Uno pulsa «Campaña a dos» o «Versus» y pasa el código al otro. Los dos pulsan «Listo». Para cuatro personas, usa «2 contra 2».
 
 Si Windows pregunta por el cortafuegos, permite solo redes privadas. Al cerrar la ventana se apaga; las partidas a medias se guardan y siguen al volver a abrirla, también tras un corte de luz.
 

@@ -10,7 +10,28 @@ try {
     await a.hacer(`{const R=juego.red,antes=R.dame;window.__vuelve=()=>{R.dame=antes};R.dame=async(c)=>{if(c.startsWith('/clasificaciones/versus'))return{filas:[{puesto:1,quien:{alias:'Ana',avatar:'ESTRELLA'},ganadas:3,jugadas:4,diferencia:5,mia:true}],mia:1,pagina:1,hay:1};if(!c.startsWith('/clasificaciones?categoria=')||c.includes('reto='))return antes(c);window.__pide=c;const g=+/pagina=(\\d+)/.exec(c)[1];return{filas:Array.from({length:g===1?20:5},(_,i)=>({puesto:(g-1)*20+i+1,partida:'x',quienes:[{alias:'J'+i,avatar:'ESTRELLA'}],mia:false,nivel:4,dificultad:'NORMAL',marca:{puntos:900-i,pasos:4000}})),mia:7,pagina:g,hay:25}}}`);
     await clic(a, '[data-pestana=salon]'); await hay(a, '!!document.getElementById("s-donde")'); await a.hacer('{const s=document.getElementById("s-donde");s.value="MUNDIAL-SEMANA";s.dispatchEvent(new Event("change"))}'); await hay(a, 'document.querySelectorAll("#s-tabla tr").length===20'); await a.hacer('[...document.querySelectorAll("#s-tabla button")].find(b=>b.textContent==="Siguientes").click()'); exige(await hay(a, 'document.querySelectorAll("#s-tabla tr").length===5&&/periodo=SEMANA/.test(window.__pide)&&/modo=VIAJE/.test(window.__pide)&&/Vista general/.test(document.getElementById("s-tabla").textContent)&&/Tu puesto: 7 de 25/.test(document.getElementById("s-tabla").textContent)', 4000), 'el Salón enseña la tabla mundial de la semana por páginas, con tu puesto'); await foto(a, '1b-salon'); await clic(a, '[data-pestana=juntos]'); exige(await hay(a, '/3 de 4.*\\+5 rondas/.test(document.getElementById("l-conquista")?.textContent)', 5000), 'y «Juntos», quién ha ganado más versus'); await a.hacer('__vuelve()');
   }
-  if (PARTE === 'reto') { // el intento oficial no se puede empezar otra vez
+  if (PARTE === 'parejas') {
+    const c = await abrir(url), d = await abrir(url);
+    Object.assign(N, { c, d });
+    try {
+      await Promise.all([entra(c, 'Caro'), entra(d, 'Diego')]);
+      await clic(a, '#l-parejas');
+      await a.hasta('!!document.querySelector(".codigo")', 15000);
+      const codigo = await a.hacer('document.querySelector(".codigo").textContent');
+      await Promise.all([b, c, d].map(async n => {
+        await n.hacer('document.getElementById("l-codigo").value=' + JSON.stringify(codigo));
+        await clic(n, '#l-une');
+      }));
+      const todos = [a, b, c, d];
+      await Promise.all(todos.map(n => n.hasta('document.getElementById("l-listo")?.disabled===false', 15000)));
+      await a.hacer('[...document.querySelectorAll("#p-juntos button")].find(b=>b.textContent.endsWith("Diego")).click()');
+      await a.hasta('document.getElementById("p-juntos").textContent.includes("✓ Diego")', 5000);
+      await Promise.all(todos.map(n => clic(n, '#l-listo')));
+      const juega = 'juego.ver().estado==="PLAYING" && juego.partida.jugadores.length===2 && juego.partida.est.paso>40 && !!document.querySelector("#rival .manda button") && !!document.querySelector("#senales button")';
+      exige((await Promise.all(todos.map(n => hay(n, juega, 40000)))).every(Boolean), 'los cuatro navegadores ven las dos clases de controles');
+      exige(await b.hacer('document.getElementById("senales").getBoundingClientRect().right < document.getElementById("rival").getBoundingClientRect().left'), 'en móvil las señales no tapan al rival');
+    } finally { await c.cerrar(); await d.cerrar(); }
+  } else if (PARTE === 'reto') { // el intento oficial no se puede empezar otra vez
     const reto = '[data-reto]', enReto = 'juego.ver().estado==="PLAYING"&&juego.papel?.tipo==="RETO"&&juego.partida.est.paso>200', estado = () => a.hacer('({paso:juego.partida.est.paso,oro:Math.round(juego.partida.est.oro),orden:juego.partida.registro.length,oferta:juego.partida.escenario.elegida,hecho:juego.papel.avance?.hecho.pasos})'); await clic(a, reto); exige(await hay(a, enReto, 25000), 'empieza el intento oficial'); await a.hacer('window.__mando={x:1,z:0}'); await dormir(1500); await a.hacer('window.__mando=null'); await hay(a, 'juego.papel.avance.hecho.pasos>0&&juego.papel.avance.hecho.ordenes>1', 12000); const antes = await estado(); exige(antes.hecho > 0 && antes.orden > 1, 'el servicio va confirmando el avance');
     await a.hacer('location.reload()'); await dormir(1500); await a.hasta('window.juego&&juego.ver().estado==="TITLE"&&!!juego.partida', 70000); await a.hacer('window.__prueba=true'); await clic(a, '[data-pestana=juntos]'); await hay(a, '!!document.querySelector("[data-reto]")'); exige(await a.hacer('document.querySelectorAll("[data-reto]").length===1&&!/Practicar:/.test(document.getElementById("p-juntos").textContent)'), 'al recargar solo se puede seguir: ni otra oferta ni practicar'); await foto(a, '1-seguir'); await clic(a, reto); await a.hasta('juego.ver().estado==="PLAYING"&&juego.papel?.tipo==="RETO"', 25000); const luego = await estado(); exige(luego.paso >= antes.hecho && luego.paso < antes.paso + 400 && luego.oferta === antes.oferta && luego.orden >= 2, `y sigue donde estaba (paso ${antes.hecho} → ${luego.paso})`);
     await a.hacer('{const m=juego.red.manda;window.__sigue=()=>{juego.red.manda=m};juego.red.manda=async(c,d)=>{if(c.endsWith("/avance"))throw Object.assign(new Error("corte"),{codigo:"SIN_RED"});return m(c,d)}}'); await a.hacer('{const p=juego.partida;for(let i=0;i<800;i++){p.dar();p.avisos.length=0}}'); exige(await hay(a, 'juego.papel.parado===true', 40000), 'sin conexión, el intento espera'); const p0 = await a.hacer('juego.partida.est.paso'); await dormir(700); exige(await a.hacer('juego.partida.est.paso') === p0, 'y no corre'); await a.hacer('__sigue()'); exige(await hay(a, `juego.partida.est.paso>${p0 + 20}`, 9000), 'al volver la red, sigue solo');
