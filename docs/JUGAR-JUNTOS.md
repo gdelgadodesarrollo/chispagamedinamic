@@ -2,9 +2,43 @@
 
 El juego normal no necesita nada de esto. El ranking por internet va aparte: [RANKING-EN-LINEA.md](RANKING-EN-LINEA.md). Hace falta solo para el reto diario, la campaña a dos, el versus, los amigos y los rescates de otra persona.
 
+## Partida rápida e invitaciones
+
+Abre **Juntos**, elige **Cooperativo**, **Versus 1 vs 1** o **Versus 2 vs 2** y acepta la propuesta. Se inicia al aceptar todos. **Buscar otro** excluye a los jugadores de la propuesta durante esa búsqueda. Cada propuesta dura 45 segundos. El nivel mostrado es el mayor con estrellas guardado en el servidor, con 1 como nivel inicial.
+
+Para jugar con una persona concreta, ambos deben estar en el menú del juego con su perfil en línea. En **Amigos** pulsa **Invitar a cooperativo** o **Invitar a versus** junto a su nombre. La invitación aparece incluso en otra pestaña del menú. Para hacerse amigos por primera vez usen **Agregar amigo con código** o agréguense al terminar una partida. La amistad requiere aceptación.
+
+Al terminar pueden pedir revancha en el mismo nivel, volver a la sala para seguir, cambiar de modalidad o salir. Para elegir equipo o nivel manualmente, despliega **Sala privada**.
+
+### Diseño técnico y continuidad
+
+El canal autenticado de juego v1 acepta un saludo SOCIAL. El controlador valida mensajes con Zod y delega en encuentros, que mantiene presencia, colas y propuestas por proyecto en la instancia actual. Las reservas se pierden al reiniciar. La sala y todos sus miembros se insertan en una transacción al completar las aceptaciones. El cliente confirma automáticamente la disponibilidad por el canal habitual. No se añade infraestructura.
+
+Esquema existente, sin migración de datos
+
+```text
+proyecto 1 ── N perfil 1 ── N miembro N ── 1 sala 1 ── N partida
+perfil 1 ── N vinculo N ── 1 perfil
+perfil 1 ── N progreso N ── 1 nivel
+```
+
+Plan de ejecución para Codex
+
+1. Incorporar propuestas, control de amistad, creación transaccional y pruebas de red.
+2. Integrar menú, invitaciones y acciones finales. Compilar con el perfil publica y conservar los cinco disfraces existentes.
+3. Verificar y publicar conjuntamente cliente y servidor. Los clientes anteriores conservan sus salas por código.
+
+Brechas previas. Las salas activas requieren una sola instancia. Antes de escalar hay que compartir la coordinación entre procesos. El servicio de salas conserva SQL antiguo en el cambio de lados y mensajes previos sin DTO de salida. Su migración compatible consiste en mover esa consulta al repositorio y validar los mensajes actuales conservando sus campos.
+
+Pruebas locales del 31-12-2026 con base temporal
+
+- `node herramientas/probar-salas.mjs encuentros` cubre los tres modos, rechazo, desconexión, permisos y amistad.
+- `node herramientas/probar-juntos.mjs rapida` usa dos navegadores, uno con vista móvil, con victoria inducida para probar la revancha, amistad y cambio a versus.
+- `node herramientas/probar-juntos.mjs duo` comprueba la sala con código, pausa, reconexión y avance. Falta una sesión con teléfonos físicos.
+
 ## Dos contra dos
 
-En **Juntos**, una persona crea la sala **2 contra 2** y comparte el mismo código con las otras tres. En **Mi pareja**, el anfitrión elige a su compañero. Los demás forman el equipo rival. Antes de pulsar **Listo**, revisa tu letra de equipo y tu personaje. Si cambia la pareja, los cuatro deben confirmar de nuevo.
+En **Juntos → Sala privada**, una persona crea la sala **2 contra 2** y comparte el mismo código con las otras tres. En **Mi pareja**, el anfitrión elige a su compañero. Los demás forman el equipo rival. Antes de pulsar **Listo**, revisa tu letra de equipo y tu personaje. Si cambia la pareja, los cuatro deben confirmar de nuevo.
 
 Cada isla tiene a Chispa e Iria. Iria repara más rápido. Usen **Señales y oro** para coordinarse y compartir recursos. Cada sabotaje consume el saldo del personaje que lo envía y puede usar el fondo común. La recarga afecta a los dos. Gana el equipo que llega a tres puntos o derriba el refugio rival. Si alguien pierde la conexión, debe volver antes de que se agote la espera o pierde su equipo. La revancha conserva los equipos. Es amistoso y queda fuera de la clasificación.
 
@@ -19,7 +53,7 @@ Se usa la síntesis de voz del navegador, con preferencia por una voz local en e
 1. Doble clic en `Jugar juntos.cmd`. La primera vez instala lo que necesita (hace falta [Node.js](https://nodejs.org) e internet).
 2. La ventana enseña una dirección, del tipo `http://192.168.x.x:8760`. Ábrela en los aparatos, conectados a la misma red que el PC.
 3. Pestaña **Juntos**, escribe un nombre y entra.
-4. Uno pulsa «Campaña a dos» o «Versus» y pasa el código al otro. Los dos pulsan «Listo». Para cuatro personas, usa «2 contra 2».
+4. Ambos tocan el mismo modo y aceptan la propuesta. Si prefieren elegir a la persona, usen Amigos o Sala privada.
 
 Si Windows pregunta por el cortafuegos, permite solo redes privadas. Al cerrar la ventana se apaga; las partidas a medias se guardan y siguen al volver a abrirla, también tras un corte de luz.
 

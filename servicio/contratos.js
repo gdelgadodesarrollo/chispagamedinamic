@@ -36,6 +36,7 @@ export const SALE = {
 /** Lo que un jugador puede mandar por el canal de juego. */
 const tipo = z.enum(['DUO', 'VERSUS', 'PAREJAS']);
 export const SOCIAL = z.discriminatedUnion('t', [
+  o({ t: z.literal('AMISTADES') }),
   o({ t: z.literal('PRESENCIA'), amigos: z.array(id) }),
   o({ t: z.literal('COLA'), tipo }),
   o({ t: z.literal('PROPUESTA'), id, tipo, directa: z.boolean(), aceptada: z.boolean(), jugadores: z.array(o({ alias, nivel: ent(1, 999) })) }),
@@ -47,5 +48,5 @@ export const CANAL = z.discriminatedUnion('t', [
   o({ t: z.literal('BUSCAR'), tipo }),
   o({ t: z.literal('INVITAR'), vinculo: id, tipo: z.enum(['DUO', 'VERSUS']) }),
   o({ t: z.literal('RESPONDER'), id, si: z.boolean() }),
-  o({ t: z.literal('CANCELAR') }), o({ t: z.literal('ACTUALIZAR') }),
-  o({ t: z.literal('HOLA'), token: z.string().min(20).max(100), sala: id }), o({ t: z.literal('ORDEN'), o: z.array(z.union([z.string().max(20), z.number()])).min(1).max(4) }), o({ t: z.literal('ALIADO'), puesto: ent(1, 3) }), o({ t: z.literal('LISTO'), si: z.boolean() }), o({ t: z.literal('NIVEL'), nivel: ent(1, 99), dificultad: DIF, oferta: ent(0, 1) }), o({ t: z.literal('PAUSA'), si: z.boolean() }), o({ t: z.literal('PIDE') }), o({ t: z.literal('SEGUIR') }), o({ t: z.literal('SALE') }), o({ t: z.literal('ECO'), n: z.number() })]);
+  o({ t: z.literal('CANCELAR') }), o({ t: z.literal('ACTUALIZAR'), vinculo: id }),
+  o({ t: z.literal('HOLA'), token: z.string().min(20).max(100), sala: id }), o({ t: z.literal('ORDEN'), o: z.array(z.union([z.string().max(20), z.number()])).min(1).max(4) }), o({ t: z.literal('ALIADO'), puesto: ent(1, 3) }), o({ t: z.literal('REVANCHA') }), o({ t: z.literal('LISTO'), si: z.boolean() }), o({ t: z.literal('NIVEL'), nivel: ent(1, 99), dificultad: DIF, oferta: ent(0, 1) }), o({ t: z.literal('PAUSA'), si: z.boolean() }), o({ t: z.literal('PIDE') }), o({ t: z.literal('SEGUIR') }), o({ t: z.literal('SALE') }), o({ t: z.literal('ECO'), n: z.number() })]);

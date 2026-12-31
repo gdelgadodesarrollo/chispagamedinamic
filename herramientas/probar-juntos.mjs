@@ -10,7 +10,37 @@ try {
     await a.hacer(`{const R=juego.red,antes=R.dame;window.__vuelve=()=>{R.dame=antes};R.dame=async(c)=>{if(c.startsWith('/clasificaciones/versus'))return{filas:[{puesto:1,quien:{alias:'Ana',avatar:'ESTRELLA'},ganadas:3,jugadas:4,diferencia:5,mia:true}],mia:1,pagina:1,hay:1};if(!c.startsWith('/clasificaciones?categoria=')||c.includes('reto='))return antes(c);window.__pide=c;const g=+/pagina=(\\d+)/.exec(c)[1];return{filas:Array.from({length:g===1?20:5},(_,i)=>({puesto:(g-1)*20+i+1,partida:'x',quienes:[{alias:'J'+i,avatar:'ESTRELLA'}],mia:false,nivel:4,dificultad:'NORMAL',marca:{puntos:900-i,pasos:4000}})),mia:7,pagina:g,hay:25}}}`);
     await clic(a, '[data-pestana=salon]'); await hay(a, '!!document.getElementById("s-donde")'); await a.hacer('{const s=document.getElementById("s-donde");s.value="MUNDIAL-SEMANA";s.dispatchEvent(new Event("change"))}'); await hay(a, 'document.querySelectorAll("#s-tabla tr").length===20'); await a.hacer('[...document.querySelectorAll("#s-tabla button")].find(b=>b.textContent==="Siguientes").click()'); exige(await hay(a, 'document.querySelectorAll("#s-tabla tr").length===5&&/periodo=SEMANA/.test(window.__pide)&&/modo=VIAJE/.test(window.__pide)&&/Vista general/.test(document.getElementById("s-tabla").textContent)&&/Tu puesto: 7 de 25/.test(document.getElementById("s-tabla").textContent)', 4000), 'el Salón enseña la tabla mundial de la semana por páginas, con tu puesto'); await foto(a, '1b-salon'); await clic(a, '[data-pestana=juntos]'); exige(await hay(a, '/3 de 4.*\\+5 rondas/.test(document.getElementById("l-conquista")?.textContent)', 5000), 'y «Juntos», quién ha ganado más versus'); await a.hacer('__vuelve()');
   }
-  if (PARTE === 'parejas') {
+  if (PARTE === 'rapida') {
+    const jugadores = [a,b];
+    const pulsa = async (n, selector) => {
+      await n.hasta('document.querySelector(' + JSON.stringify(selector) + ')?.disabled===false', 12000);
+      await clic(n, selector);
+    };
+    await Promise.all(jugadores.map(n => pulsa(n, '[data-buscar=DUO]')));
+    await Promise.all(jugadores.map(n => pulsa(n, '#l-aceptar')));
+    const jugando = 'juego.ver().estado==="PLAYING"&&juego.papel?.tipo==="RED"&&juego.partida.est.paso>20';
+    for (const n of jugadores) await n.hasta(jugando, 30000);
+    exige(true, 'cooperativo sin código ni segunda confirmación');
+    const J = s.vivas.ver(await a.hacer('juego.red.canal().sala')).juego;
+    J.islas[0].est.oleada = J.islas[0].totalOleadas(); J.islas[0].est.fase = 'GANADO';
+    for (const n of jugadores) await n.hasta('juego.ver().estado==="LEVEL_CLEAR"', 15000);
+    const tocar = (n, nombre) => n.hacer(`[...document.querySelectorAll('#f-acciones button')].find(b=>b.textContent.startsWith('${nombre}')).click()`);
+    for (const n of jugadores) {
+      await tocar(n, 'Agregar');
+      await n.hasta('/Solicitud enviada|Ya son amigos/.test(document.getElementById("f-acciones").textContent)', 6000);
+    }
+    await Promise.all(jugadores.map(n => tocar(n, 'Revancha')));
+    for (const n of jugadores) await n.hasta(jugando, 30000);
+    const segunda = s.vivas.ver(await a.hacer('juego.red.canal().sala')).juego;
+    exige(segunda.id !== J.id && segunda.islas[0].est.indice === J.islas[0].est.indice, 'revancha en el mismo nivel');
+    segunda.islas[0].est.oleada = segunda.islas[0].totalOleadas(); segunda.islas[0].est.fase = 'GANADO';
+    for (const n of jugadores) await n.hasta('juego.ver().estado==="LEVEL_CLEAR"', 15000);
+    for (const n of jugadores) await tocar(n, 'Otra modalidad');
+    await pulsa(a, '[data-amistad] button:last-child:not([hidden])');
+    await pulsa(b, '#l-aceptar');
+    for (const n of jugadores) await n.hasta(jugando + '&&juego.papel.modo==="VERSUS"', 30000);
+    exige(true, 'amistad desde el final e invitación a versus');
+  } else if (PARTE === 'parejas') {
     const c = await abrir(url), d = await abrir(url);
     Object.assign(N, { c, d });
     try {

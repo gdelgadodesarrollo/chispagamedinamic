@@ -51,7 +51,7 @@ export function crearVivas({ bd, P, sistema, partidas, sesiones, plazos = {}, re
   async function cerrar(v) {
     const J = v.juego; J.cerrando = true; await J.guardando; const duo = v.modo === MODO.DUO, a = J.arbitro, marcas = J.islas.map((p, k) => { const m = medir(p, { entera: p.entero(), modo: v.modo }); if (duo && J.solo) m.libre = 'Un jugador se fue a mitad'; if (!duo) { m.gana = a.fin.gana === k; m.libre = v.clasificatoria ? '' : 'Sala amistosa'; } return m; }), estrellas = duo && marcas[0].gana ? J.islas[0].estrellas() : 0;
     try { await bd.tx(async (c) => { if (!await juego.cerrar(c, P, J.id, 'ACABADA', J.islas[0].est.paso, J.islas[0].huella())) return; for (const [k, p] of J.islas.entries()) { await juego.ordenes(c, P, sistema, J.equipos[k], p.registro.slice(J.guardado[k])); await juego.cerrarEquipo(c, P, J.equipos[k], p.est.paso, p.huella()); await juego.resultado(c, P, sistema, J.equipos[k], v.modo, marcas[k], a ? { marcador: a.puntos[k] } : {}); } if (duo) for (const m of v.miembros) await acreditar(c, v, m, marcas[0], estrellas); await salas.poner(c, P, v.id, 'ABIERTA', opciones(v)); }); } catch (e) { registrar('cerrar', e); return anular(v, 'No se pudo guardar el resultado.'); }
-    const nivel = v.nivel; v.juego = null; await tope(v); v.miembros.forEach((m) => decir(m, { t: 'FIN', partida: J.id, modo: v.modo, nivel, dificultad: v.dificultad, estrellas: J.solo ? 0 : estrellas, cristales: m.cristales || 0, marca: marcas[equipoDe(v, m)], ...(a ? { gana: a.fin.gana < 0 ? null : a.fin.gana === equipoDe(v, m) ? 'TU' : 'RIVAL', motivo: a.fin.motivo, puntos: [a.puntos[equipoDe(v, m)], a.puntos[1 - equipoDe(v, m)]] } : { gana: marcas[0].gana ? 'TU' : 'RIVAL', motivo: null, puntos: null }) }));
+    const nivel = v.nivel; v.ultimoNivel = nivel; v.juego = null; await tope(v); v.miembros.forEach((m) => decir(m, { t: 'FIN', partida: J.id, modo: v.modo, nivel, dificultad: v.dificultad, estrellas: J.solo ? 0 : estrellas, cristales: m.cristales || 0, marca: marcas[equipoDe(v, m)], ...(a ? { gana: a.fin.gana < 0 ? null : a.fin.gana === equipoDe(v, m) ? 'TU' : 'RIVAL', motivo: a.fin.motivo, puntos: [a.puntos[equipoDe(v, m)], a.puntos[1 - equipoDe(v, m)]] } : { gana: marcas[0].gana ? 'TU' : 'RIVAL', motivo: null, puntos: null }) }));
     if (duo && marcas[0].gana && v.nivel < v.tope) v.nivel++; if (a && !v.parejas) for (const m of v.miembros) m.puesto = 1 - m.puesto; if (a && !v.parejas) await cambiarLados(v); contar(v);
   }
   /** Cristales y estrellas de una campaña a dos, una sola vez por partida y también para quien se cortó. Quien la dejó a mitad no cobra. */
@@ -69,6 +69,11 @@ export function crearVivas({ bd, P, sistema, partidas, sesiones, plazos = {}, re
       v.aliado = puesto;
       for (const q of v.miembros) q.listo = false;
       contar(v);
+    },
+    REVANCHA(v, m) {
+      if (!v.ultimoNivel || v.juego || v.naciendo) return;
+      if (v.nivel !== v.ultimoNivel) HACE.NIVEL(v, m, { nivel: v.ultimoNivel, dificultad: v.dificultad, oferta: v.oferta });
+      HACE.LISTO(v, m, { si: true });
     },
     LISTO(v, m, { si }) { if (v.juego || v.naciendo) return; m.listo = si; contar(v); if (v.miembros.length === plazas(v) && v.miembros.every((q) => q.listo && q.ws) && !v.naciendo) { v.naciendo = true; empezar(v).catch((e) => { registrar('empezar', e); anular(v, 'No se pudo empezar.'); }).finally(() => { v.naciendo = false; }); } },
     NIVEL(v, m, { nivel, dificultad, oferta }) { if (v.juego || v.naciendo) return; if (nivel <= PRIMERO || nivel > v.tope) return decir(m, { t: 'ERROR', codigo: 'REGLA', mensaje: 'Ese nivel aún no lo habéis abierto juntos.' }); Object.assign(v, { nivel, dificultad, oferta }); for (const q of v.miembros) q.listo = false; contar(v); salas.poner(bd, P, v.id, 'ABIERTA', opciones(v)).catch((e) => registrar('nivel', e)); },

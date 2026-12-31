@@ -43,7 +43,7 @@ try {
     a.manda('INVITAR', { vinculo: v.id, tipo: 'DUO' });
     exige((await a.recibe('ERROR')).codigo === 'PROHIBIDO', 'amistad pendiente no autoriza');
     await pide('PATCH', '/vinculos/' + v.id, tb, { estado: 'ACEPTADO' });
-    b.manda('ACTUALIZAR');
+    b.manda('ACTUALIZAR', { vinculo: v.id });
     exige((await a.recibe('PRESENCIA')).amigos.includes(v.id), 'presencia mutua');
     a.manda('INVITAR', { vinculo: v.id, tipo: 'DUO' });
     await aceptar(b);

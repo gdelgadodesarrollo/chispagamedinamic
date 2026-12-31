@@ -4,7 +4,7 @@ import { identidad } from '../repositorios/identidad.js';
 import { juego } from '../repositorios/juego.js';
 import { conflicto, prohibido } from '../errores.js';
 
-const PLAZAS = { DUO: 2, VERSUS: 2, PAREJAS: 4 }, RESPUESTA_MS = 45000, REINTENTO_MS = 15000;
+const PLAZAS = { DUO: 2, VERSUS: 2, PAREJAS: 4 }, RESPUESTA_MS = 45000;
 const enviar = (u, d) => { if (u.ws.readyState === 1) u.ws.send(JSON.stringify(SOCIAL.parse(d))); };
 
 // Una instancia por proyecto. El único estado duradero es la sala ya aceptada.
@@ -52,7 +52,7 @@ export function crearEncuentros({ bd, P, vivas }) {
     enviar(u, { t: 'COLA', tipo });
     const lista = [];
     for (const v of cola) {
-      if (v.tipo !== tipo || !vigente(v) || lista.some(q => q.evitar.has(v) || v.evitar.has(q))) continue;
+      if (v.tipo !== tipo || !vigente(v) || lista.some(q => q.evitar.has(v.yo.id) || v.evitar.has(q.yo.id))) continue;
       lista.push(v);
       if (lista.length === PLAZAS[tipo]) return proponer(lista, tipo);
     }
@@ -68,11 +68,7 @@ export function crearEncuentros({ bd, P, vivas }) {
     if (!d.si) {
       disolver(g, 'Un jugador rechazó la propuesta.');
       if (!g.directa) {
-        for (const v of g.lista) if (v !== u) u.evitar.add(v);
-        setTimeout(() => {
-          u.evitar.clear();
-          if (cola.has(u)) buscar(u, u.tipo);
-        }, REINTENTO_MS).unref();
+        for (const v of g.lista) if (v !== u) u.evitar.add(v.yo.id);
         for (const v of g.lista) if (vigente(v)) buscar(v, g.tipo);
       }
       return;
@@ -116,16 +112,18 @@ export function crearEncuentros({ bd, P, vivas }) {
           if (d.t === 'RESPONDER') return responder(u, d);
           if (d.t === 'ACTUALIZAR') {
             const antes = u.amigos;
-            u.amigos = await amigos(u);
+            const vinculos = await identidad.vinculos(bd, P, u.yo.id);
+            u.amigos = vinculos.filter(v => v.estado === 'ACEPTADO');
             presencia(u);
-            for (const id of new Set([...antes, ...u.amigos].map(v => v.otro))) {
+            const cambios = [...antes, ...vinculos].filter(v => v.id === d.vinculo);
+            for (const id of new Set(cambios.map(v => v.otro))) {
               const otro = activos.get(id);
-              if (otro) { otro.amigos = await amigos(otro); presencia(otro); }
+              if (otro) { otro.amigos = await amigos(otro); presencia(otro); enviar(otro, { t: 'AMISTADES' }); }
             }
             return;
           }
           if (!libre(u)) throw conflicto('Ya tienes una búsqueda activa.');
-          if (d.t === 'BUSCAR') buscar(u, d.tipo);
+          if (d.t === 'BUSCAR') { u.evitar.clear(); buscar(u, d.tipo); }
           if (d.t === 'INVITAR') {
             const v = (await amigos(u)).find(a => a.id === d.vinculo);
             if (!v) throw prohibido('Solo puedes invitar a tus amigos.');
