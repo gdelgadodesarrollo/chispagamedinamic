@@ -11,7 +11,71 @@ function aparato(token, sala, retraso = 0) {
 }
 try {
   const alta = async (alias) => (await pide('POST', '/sesiones', null, { alias, avatar: 'ESTRELLA' })).token, [ta, tb, tc] = [await alta('Ana'), await alta('Beto'), await alta('Caro')];
-  if (PARTE === 'parejas') {
+  if (PARTE === 'encuentros') {
+    const tokens = [ta, tb, tc, await alta('Diego')];
+    const clientes = await Promise.all(tokens.map(async token => {
+      const ws = new WebSocket(`ws://127.0.0.1:${puerto}/api/v1/juego`), mensajes = [];
+      const manda = (t, datos = {}) => ws.send(JSON.stringify({ t, ...datos }));
+      ws.on('open', () => manda('SOCIAL', { token }));
+      ws.on('message', b => mensajes.push(JSON.parse(b)));
+      const recibe = async t => {
+        if (!await hasta(() => mensajes.some(m => m.t === t), 4000)) throw Error('Falta ' + t + JSON.stringify(mensajes));
+        return mensajes.splice(mensajes.findIndex(m => m.t === t), 1)[0];
+      };
+      await recibe('PRESENCIA');
+      return { manda, recibe, ws };
+    }));
+    const [a, b, c, d] = clientes;
+    const buscar = (u, tipo = 'DUO') => u.manda('BUSCAR', { tipo });
+    const aceptar = async (u, si = true) => u.manda('RESPONDER', { id: (await u.recibe('PROPUESTA')).id, si });
+    buscar(a); buscar(b);
+    await b.recibe('PROPUESTA');
+    await aceptar(a, false);
+    await Promise.all([a,b].map(u => u.recibe('LIBRE')));
+    buscar(c);
+    exige((await c.recibe('PROPUESTA')).jugadores[0].alias === 'Ana', 'buscar otro cambia de compañero');
+    c.ws.close();
+    await a.recibe('LIBRE');
+    b.manda('CANCELAR');
+    await b.recibe('LIBRE');
+    const codigo = (await pide('GET', '/yo', tb)).codigo;
+    const v = await pide('POST', '/vinculos', ta, { codigo });
+    a.manda('INVITAR', { vinculo: v.id, tipo: 'DUO' });
+    exige((await a.recibe('ERROR')).codigo === 'PROHIBIDO', 'amistad pendiente no autoriza');
+    await pide('PATCH', '/vinculos/' + v.id, tb, { estado: 'ACEPTADO' });
+    b.manda('ACTUALIZAR');
+    exige((await a.recibe('PRESENCIA')).amigos.includes(v.id), 'presencia mutua');
+    a.manda('INVITAR', { vinculo: v.id, tipo: 'DUO' });
+    await aceptar(b);
+    const sala = (await a.recibe('UNIR')).sala;
+    exige(sala === (await b.recibe('UNIR')).sala, 'invitación directa aceptada');
+    exige((await pide('POST', '/salas/amistades', tc, { sala, alias: 'Ana' })).http === 403, 'tercero ajeno rechazado');
+    for (const u of clientes) u.ws.close();
+    for (const tipo of ['DUO','VERSUS','PAREJAS']) {
+      const grupo = tokens.slice(0, tipo === 'PAREJAS' ? 4 : 2);
+      const lista = await Promise.all(grupo.map(token => new Promise((resolve, reject) => {
+        const ws = new WebSocket(`ws://127.0.0.1:${puerto}/api/v1/juego`);
+        const tiempo = setTimeout(() => reject(Error('Sin encuentro ' + tipo)), 7000);
+        const envia = d => ws.send(JSON.stringify(d));
+        ws.on('open', () => envia({ t: 'SOCIAL', token }));
+        let buscando = false;
+        ws.on('message', b => {
+          const m = JSON.parse(b);
+          if (m.t === 'PRESENCIA' && !buscando) { buscando = true; envia({ t: 'BUSCAR', tipo }); }
+          if (m.t === 'PROPUESTA' && !m.aceptada) envia({ t: 'RESPONDER', id: m.id, si: true });
+          if (m.t === 'UNIR') { clearTimeout(tiempo); ws.close(); resolve(m.sala); }
+          if (m.t === 'ERROR') reject(Error(m.mensaje));
+        });
+      })));
+      exige(new Set(lista).size === 1, tipo + ' comparte sala');
+      const L = grupo.map(t => aparato(t, lista[0]));
+      await hasta(() => L.every(x => x.sala));
+      L.forEach(x => x.manda({ t: 'LISTO', si: true }));
+      exige(await hasta(() => L.every(x => x.partida)), tipo + ' arranca en todos los aparatos');
+      if (grupo.length === 4) exige((await pide('POST', '/salas/amistades', ta, { sala: lista[0], alias: 'Caro' })).estado === 'PENDIENTE', 'amistad entre participantes');
+      L.forEach(x => x.corta());
+    }
+  } else if (PARTE === 'parejas') {
     const tokens = [ta, tb, tc, await alta('Diego')];
     const sala = await pide('POST', '/salas', ta, { modo: 'VERSUS', parejas: true, nivel: 5 });
     const unir = token => pide('POST', '/salas/' + sala.codigo + '/ingresos', token);

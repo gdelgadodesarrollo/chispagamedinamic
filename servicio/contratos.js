@@ -14,7 +14,7 @@ export const CODIGO = z.string().trim().toUpperCase().regex(/^[A-Z2-9]{6,12}$/);
 const PRIVADO = z.string().max(40).transform((s) => s.toUpperCase().replace(/[^A-Z0-9]/g, '')).pipe(z.string().regex(/^[A-Z2-9]{12}$/));
 export const ENTRA = {
   recupera: o({ alias, codigo: PRIVADO }), general: o({ pagina: z.coerce.number().int().min(1).max(500).default(1) }),
-  alta: o({ alias, avatar: AVATAR }), yo: o({ alias: alias.optional(), avatar: AVATAR.optional(), visible: VISIBLE.optional() }), vinculo: o({ codigo: CODIGO }), acepta: o({ estado: z.literal('ACEPTADO') }), id: o({ id }), codigo: o({ codigo: CODIGO }), nada: o({}),
+  amistad: o({ sala: id, alias }), alta: o({ alias, avatar: AVATAR }), yo: o({ alias: alias.optional(), avatar: AVATAR.optional(), visible: VISIBLE.optional() }), vinculo: o({ codigo: CODIGO }), acepta: o({ estado: z.literal('ACEPTADO') }), id: o({ id }), codigo: o({ codigo: CODIGO }), nada: o({}),
   inscribe: o({ oferta: z.enum(Object.keys(OFERTAS)), clase: z.enum(['OFICIAL', 'PRACTICA']) }), cierre: o({ filas, pasos, huella }), publica: o({ repeticion }),
   tabla: o({ categoria: z.enum(Object.keys(CATEGORIAS)), dificultad: DIF.optional(), nivel: z.coerce.number().int().min(1).max(99).optional(), modo: z.string().regex(/^[A-Z]{3,12}$/).optional(), periodo: z.enum(['HOY', 'SEMANA', 'SIEMPRE']).default('SIEMPRE'), ambito: z.enum(['MUNDIAL', 'AMIGOS']).default('MUNDIAL'), sinAyudas: z.enum(['0', '1']).default('0'), pagina: z.coerce.number().int().min(1).max(500).default(1), reto: z.iso.date().optional(), /** Las mismas condiciones exactas, o las intervenciones sobre una misma derrota. */ variante: z.string().regex(/^[0-9a-f]{32}$/).optional(), origen: id.optional() }),
   conquista: o({ periodo: z.enum(['HOY', 'SEMANA', 'SIEMPRE']).default('SIEMPRE'), ambito: z.enum(['MUNDIAL', 'AMIGOS']).default('MUNDIAL'), pagina: z.coerce.number().int().min(1).max(500).default(1) }), avance: o({ desde: ent(0, 200000), filas, pasos, huella }),
@@ -34,4 +34,18 @@ export const SALE = {
   rescates: o({ mios: z.array(o({ id, codigo: z.string(), nivel: z.number(), dificultad: z.string(), vence: fecha, vivo: z.boolean(), origen: id, ramas: z.array(o({ id, partida: id, quien, gana: z.boolean(), integridad: z.number(), pasos: z.number(), nuevo: z.boolean() })) })), amigos: z.array(o({ codigo: z.string(), autor: quien, nivel: z.number(), dificultad: z.string(), vence: fecha })), nuevos: z.number() }), vista: z.looseObject({ v: z.number() }), salud: o({ bien: z.boolean(), reglas: z.string(), hora: fecha, salas: z.boolean() }),
 };
 /** Lo que un jugador puede mandar por el canal de juego. */
-export const CANAL = z.discriminatedUnion('t', [o({ t: z.literal('HOLA'), token: z.string().min(20).max(100), sala: id }), o({ t: z.literal('ORDEN'), o: z.array(z.union([z.string().max(20), z.number()])).min(1).max(4) }), o({ t: z.literal('ALIADO'), puesto: ent(1, 3) }), o({ t: z.literal('LISTO'), si: z.boolean() }), o({ t: z.literal('NIVEL'), nivel: ent(1, 99), dificultad: DIF, oferta: ent(0, 1) }), o({ t: z.literal('PAUSA'), si: z.boolean() }), o({ t: z.literal('PIDE') }), o({ t: z.literal('SEGUIR') }), o({ t: z.literal('SALE') }), o({ t: z.literal('ECO'), n: z.number() })]);
+const tipo = z.enum(['DUO', 'VERSUS', 'PAREJAS']);
+export const SOCIAL = z.discriminatedUnion('t', [
+  o({ t: z.literal('PRESENCIA'), amigos: z.array(id) }),
+  o({ t: z.literal('COLA'), tipo }),
+  o({ t: z.literal('PROPUESTA'), id, tipo, directa: z.boolean(), aceptada: z.boolean(), jugadores: z.array(o({ alias, nivel: ent(1, 999) })) }),
+  o({ t: z.literal('UNIR'), sala: id }),
+  o({ t: z.literal('LIBRE'), mensaje: z.string() }),
+]);
+export const CANAL = z.discriminatedUnion('t', [
+  o({ t: z.literal('SOCIAL'), token: z.string().min(20).max(100) }),
+  o({ t: z.literal('BUSCAR'), tipo }),
+  o({ t: z.literal('INVITAR'), vinculo: id, tipo: z.enum(['DUO', 'VERSUS']) }),
+  o({ t: z.literal('RESPONDER'), id, si: z.boolean() }),
+  o({ t: z.literal('CANCELAR') }), o({ t: z.literal('ACTUALIZAR') }),
+  o({ t: z.literal('HOLA'), token: z.string().min(20).max(100), sala: id }), o({ t: z.literal('ORDEN'), o: z.array(z.union([z.string().max(20), z.number()])).min(1).max(4) }), o({ t: z.literal('ALIADO'), puesto: ent(1, 3) }), o({ t: z.literal('LISTO'), si: z.boolean() }), o({ t: z.literal('NIVEL'), nivel: ent(1, 99), dificultad: DIF, oferta: ent(0, 1) }), o({ t: z.literal('PAUSA'), si: z.boolean() }), o({ t: z.literal('PIDE') }), o({ t: z.literal('SEGUIR') }), o({ t: z.literal('SALE') }), o({ t: z.literal('ECO'), n: z.number() })]);

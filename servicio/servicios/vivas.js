@@ -4,7 +4,7 @@ const opciones = v => ({ nivel: v.nivel, dificultad: v.dificultad, parejas: v.pa
 import { crearPartida, FASE } from '../../juego/nucleo.js'; import { ORDENES, DE_SISTEMA, SOLO_EN_CASA, PASOS_S } from '../../juego/ordenes.js'; import { MODO, OFERTAS, pronosticar } from '../../juego/escenarios.js'; import { PRIMERO, premio, TODOS } from '../../juego/viaje.js'; import { REGLAMENTO } from '../../juego/repeticion.js'; import { medir } from '../../juego/salon.js'; import { resumir } from '../../juego/versus.js';
 import { randomInt } from 'node:crypto'; import { AFINADO } from '../../juego/niveles.js'; import { LIMITES, SALA as PLAZOS } from '../config.js'; import { conflicto, noExiste, prohibido, regla } from '../errores.js'; import { juego } from '../repositorios/juego.js'; import { salas } from '../repositorios/salas.js'; import { cuentas } from '../repositorios/cuentas.js'; import { codigoAlAzar } from './sesiones.js'; import { EQUIPO_BASE } from './partidas.js'; import { acabar, arbitrar, cuenta, FINAL, nuevoArbitro } from './versus.js';
 const HEROES = ['CHISPA', 'IRIA'], enMarcha = (p) => p.est.fase === FASE.ESPERA || p.est.fase === FASE.OLEADA, copia = (v) => JSON.parse(JSON.stringify(v));
-export function crearVivas({ bd, P, sistema, partidas, plazos = {}, registrar = console.error }) {
+export function crearVivas({ bd, P, sistema, partidas, sesiones, plazos = {}, registrar = console.error }) {
   const SALA = { ...PLAZOS, ...plazos }, V = new Map(), abriendo = new Map(); let reloj = null, antes = 0;
   const publica = (s) => ({ parejas: !!s.opciones.parejas, id: s.id, codigo: s.codigo, modo: s.modo, estado: s.estado, clasificatoria: s.clasificatoria, nivel: s.opciones.nivel, dificultad: s.opciones.dificultad, miembros: (s.miembros || []).map(({ alias, avatar, puesto }) => ({ alias, avatar, puesto })) });
   const decir = (m, d) => { if (m?.ws?.readyState === 1) m.ws.send(JSON.stringify(d)); }, todos = (v, d) => v.miembros.forEach((m) => decir(m, d)), equipoDe = (v, m) => v.parejas ? lado(v, m.puesto) : (v.modo === MODO.VERSUS ? m.puesto : 0), heroeDe = (v, m) => v.parejas ? personaje(v, m.puesto) : (v.modo === MODO.VERSUS ? 0 : m.puesto);
@@ -81,6 +81,24 @@ export function crearVivas({ bd, P, sistema, partidas, plazos = {}, registrar = 
   async function ingresar(yo, codigo) { const s = await salas.porCodigo(bd, P, codigo); if (!s) throw noExiste('Esa sala'); if (!s.miembros?.some((m) => m.perfil === yo.id)) { if ((s.miembros || []).length >= plazas(s.opciones)) throw conflicto('Esa sala ya está llena.'); if (s.estado !== 'ABIERTA') throw conflicto('Esa sala ya está jugando.'); const puesto = Array.from({ length: plazas(s.opciones) }, (_, i) => i).find(i => !s.miembros?.some(m => m.puesto === i)); try { await salas.entrar(bd, P, yo.actor_id, s.id, yo.id, puesto); } catch (e) { if (e.code === '23505') throw conflicto('Esa sala ya está llena.'); throw e; } const v = V.get(s.id); if (v) { v.miembros.push({ perfil: yo.id, alias: yo.alias, avatar: yo.avatar, puesto, listo: false, ws: null, ausente: 0 }); await tope(v); contar(v); } } return publica(await salas.leer(bd, P, s.id)); }
   return {
     publica, arrancar() { antes = Date.now(); reloj = setInterval(tic, SALA.tic); }, async parar() { clearInterval(reloj); for (const v of V.values()) { if (v.juego) { await v.juego.guardando; await guardar(v); } for (const m of v.miembros) m.ws?.close(1012, 'reinicio'); } V.clear(); },
+    async amistad(yo, { sala, alias }) {
+      const s = await salas.leer(bd, P, sala);
+      const otro = s?.miembros?.find(m => m.alias === alias);
+      if (!otro || !s.miembros.some(m => m.perfil === yo.id)) throw prohibido('Necesitas compartir sala.');
+      return sesiones.solicitar(yo, otro.perfil);
+    },
+    async reunir(grupo, tipo) {
+      for (const yo of grupo) if ((await salas.mias(bd, P, yo.id)).length >= 5) throw regla('Alguien tiene demasiadas salas abiertas.');
+      const duo = tipo === 'DUO';
+      return bd.tx(async c => {
+        const s = await salas.crear(c, P, grupo[0].actor_id, {
+          codigo: codigoAlAzar(SALA.codigo), modo: duo ? MODO.DUO : MODO.VERSUS, clasificatoria: false,
+          opciones: { nivel: PRIMERO + (duo ? 1 : 2), dificultad: 'NORMAL', parejas: tipo === 'PAREJAS' }
+        });
+        for (const [puesto, yo] of grupo.entries()) await salas.entrar(c, P, yo.actor_id, s.id, yo.id, puesto);
+        return s.id;
+      });
+    },
     async crear(yo, { modo, nivel, dificultad, clasificatoria, parejas }) { if (parejas && (modo !== MODO.VERSUS || clasificatoria)) throw regla('El 2 contra 2 es amistoso.'); const vivas = await salas.mias(bd, P, yo.id); if (vivas.length >= 5) throw regla('Tienes demasiadas salas abiertas: sal de alguna.'); if (modo === MODO.DUO ? nivel !== PRIMERO + 1 : nivel <= PRIMERO || nivel > TODOS.length) throw regla('Ese nivel aún no está abierto para los dos.'); return bd.tx(async (c) => { const s = await salas.crear(c, P, yo.actor_id, { codigo: codigoAlAzar(SALA.codigo), modo, clasificatoria: modo === MODO.VERSUS && clasificatoria, opciones: { nivel, dificultad, parejas } }); await salas.entrar(c, P, yo.actor_id, s.id, yo.id, 0); return publica(await salas.leer(c, P, s.id)); }); },
     entrar(yo, codigo) {
       // Los invitados pueden abrir el mismo enlace a la vez.
