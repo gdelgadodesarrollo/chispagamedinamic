@@ -1,5 +1,7 @@
 # Jugar juntos
 
+Actualización del 1 de enero de 2027. El cooperativo en una PC se abre en Expediciones y funciona sin servidor. Para la liga, señales, pruebas e instalación véase [Expediciones](EXPEDICIONES.md).
+
 El juego normal no necesita nada de esto. El ranking por internet va aparte: [RANKING-EN-LINEA.md](RANKING-EN-LINEA.md). Hace falta solo para el reto diario, la campaña a dos, el versus, los amigos y los rescates de otra persona.
 
 ## Partida rápida e invitaciones
