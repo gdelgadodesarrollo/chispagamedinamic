@@ -1,5 +1,6 @@
 node_modules/
 capturas/
+entrega/
 *.log
 servicio/node_modules/
 servicio/datos/

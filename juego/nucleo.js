@@ -146,14 +146,14 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
     if (oro) for (let q = 0; q < n; q++) { const a = azar.botin() * Math.PI * 2, r = n > 1 ? 0.3 + azar.botin() * 0.7 : 0.15; sueltos.push({ id: ++ids, x: m.x + MT.sin(a) * r, z: m.z + MT.cos(a) * r, y: 0.6, vy: 3 + azar.botin() * 2, cuanto: Math.floor(oro / n) + (q < oro % n ? 1 : 0), t: 0, va: false }); } avisar('MUERE', { x: m.x, z: m.z, que: m.tipo, tam: m.tam }); asalto?.cae(m); if (bando) tropa.cae(m);
   }
   function pulso(j = jugador) {
-    if (j.pulso > 0 || j.caido || j.ausente || (est.fase !== FASE.ESPERA && est.fase !== FASE.OLEADA)) return false; j.pulso = est.pulsoMax; est.pulsos++; if (V2) { fusiones.prender(j, PULSO.radio); jefes.alUsar(j, 'PULSO'); } if (j.quien === 'IRIA') return amparar(j); const dano = (danoDeChispa() * (estrella.lleva(j) ? 1.55 : 1) * PULSO.veces + PULSO.base) * (1 + mas('PULSO')) * (especial?.foco?1.3:1), radio = PULSO.radio * (especial?.foco?0.75:1) * (1 + 0.12 * (est.mejoras.PULSO || 0)); let dio = 0;
+    if (j.pulso > 0 || j.caido || j.ausente || (est.fase !== FASE.ESPERA && est.fase !== FASE.OLEADA)) return false; j.pulso = est.pulsoMax; est.pulsos++; if(j.quien==='IRIA')yo.amparos=(yo.amparos||0)+1; if (V2) { fusiones.prender(j, PULSO.radio); jefes.alUsar(j, 'PULSO'); } if (j.quien === 'IRIA') return amparar(j); const dano = (danoDeChispa() * (estrella.lleva(j) ? 1.55 : 1) * PULSO.veces + PULSO.base) * (1 + mas('PULSO')) * (especial?.foco?1.3:1), radio = PULSO.radio * (especial?.foco?0.75:1) * (1 + 0.12 * (est.mejoras.PULSO || 0)); let dio = 0;
     for (const m of [...enemigos]) if (m.estado !== DE_ENEMIGO.MUERE && !m.hondo && lejos(m, j) - m.radio < radio) { const pesa = pesado(m.tipo) ? 0.3 : 1; dio++; m.quieto = PULSO.aturde * pesa; m.agarra = 0; if (!m.libre && (m.estado === DE_ENEMIGO.MARCHA || m.estado === DE_ENEMIGO.ATACA)) m.s = Math.max(0, m.s - PULSO.empuja * pesa); herir(m, dano, { de: 'PULSO' }); }
     avisar('PULSO', { x: j.x, z: j.z, r: radio, dio, j: j.n }); return true;
   }
   /** El de Iria: una cúpula que frena los golpes, repara y levanta. */
   function amparar(j) {
     const r = AMPARO.radio * (especial?.cura?0.75:1) * (1 + 0.12 * (est.mejoras.PULSO || 0)), dano = (danoDeChispa() * PULSO.veces + PULSO.base) * (1 + mas('PULSO')) * AMPARO.dano; let dio = 0; est.amparo = { x: j.x, z: j.z, r, t: AMPARO.dura * (estrella.lleva(j) ? 1.5 : 1) };
-    for (const p of pads) if (p.tipo === TIPO.BARRERA && p.nivel && p.estado !== DE_PAD.ROTO && lejos(p, j) < r) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * AMPARO.repara * (especial?.cura?1.4:1)); for (const o of jugadores) if (o.ausente || lejos(o, j) >= r) continue; else if (o.caido) o.caido = Math.min(o.caido, 0.3); else o.vida = Math.min(100, o.vida + AMPARO.vida);
+    for (const p of pads) if (p.tipo === TIPO.BARRERA && p.nivel && p.estado !== DE_PAD.ROTO && lejos(p, j) < r) {const antes=p.hp;p.hp = Math.min(p.maxHp, p.hp + p.maxHp * AMPARO.repara * (especial?.cura?1.4:1));yo.reparado=(yo.reparado||0)+p.hp-antes;} for (const o of jugadores) if (o.ausente || lejos(o, j) >= r) continue; else if (o.caido) o.caido = Math.min(o.caido, 0.3); else o.vida = Math.min(100, o.vida + AMPARO.vida);
     for (const m of [...enemigos]) if (m.estado !== DE_ENEMIGO.MUERE && !m.hondo && lejos(m, j) - m.radio < PULSO.radio) { dio++; m.quieto = Math.max(m.quieto, PULSO.aturde * AMPARO.aturde * (pesado(m.tipo) ? 0.3 : 1)); m.agarra = 0; herir(m, dano, { de: 'PULSO' }); }
     avisar('PULSO', { x: j.x, z: j.z, r, dio, j: j.n, amparo: true }); return true;
   }
@@ -227,7 +227,7 @@ export function crearPartida(indice = 0, { semilla = 7, dificultad = 'NORMAL', g
       else if (p.tipo === TIPO.TORRE) {
         if (p.apagada > 0) { p.apagada -= dt; continue; } if (!(p.robada > 0)) apuntar(p, p.nivel, p.rama, dt);
       } else if (p.tipo === TIPO.BARRERA && p.fusion === 'FORTALEZA' && (p.apagada = Math.max(0, p.apagada - dt)) <= 0) apuntar(p, p.nivelCanon, p.canon, dt);
-      if (p.tipo === TIPO.BARRERA && p.hp < p.maxHp) for (const j of vivos()) if (lejos(p, j) < 1.6) p.hp = Math.min(p.maxHp, p.hp + JUGADOR.repara * (j.quien === 'IRIA' ? 3 : 1) * dt);
+      if (p.tipo === TIPO.BARRERA && p.hp < p.maxHp) for (const j of vivos()) if (lejos(p, j) < 1.6) {const antes=p.hp;p.hp = Math.min(p.maxHp, p.hp + JUGADOR.repara * (j.quien === 'IRIA' ? 3 : 1) * dt);if(j.quien==='IRIA')yo.reparado=(yo.reparado||0)+p.hp-antes;}
       if (p.rama === 'FUEGO' && p.nivel > 1 && (p.quema = (p.quema || 0) - dt) <= 0) { p.quema = QUEMA_S; const dano = val(RAMAS.BARRERA.FUEGO.quema, p.nivel, SIN_TOPE.dano) * QUEMA_S; for (const m of enemigos) if (m.estado === DE_ENEMIGO.ATACA && lejos(m, p) - m.radio < 2.4) herir(m, dano, { de: 'FUEGO' }); }
     }
     castillo.sacude = Math.max(0, castillo.sacude - dt * 4); if (est.fase === FASE.ESPERA) castillo.hp = Math.min(castillo.maxHp, castillo.hp + CASTILLO.reposa * dt);

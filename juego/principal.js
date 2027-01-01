@@ -1,4 +1,5 @@
-import { DEMO,LIMITE,abrirExpediciones,crearLocal,local,acreditar,guia as guiaLocal,mandos,leer } from './expediciones.js';
+import { idioma } from './idioma.js';
+import { DEMO,XP,LIMITE,abrirExpediciones,crearLocal,local,acreditar,guia as guiaLocal,mandos,navegar,leer } from './expediciones.js';
 import { PORTADA, presentar, constelacion } from './portada.js';
 import { movimientoRed, RITMO_RED } from './movimiento-red.js';
 import { crearGuiaVoz } from './guia-voz.js';
@@ -175,6 +176,10 @@ function dibujarMenu() {
       $(id).onclick = () => { elegido = -1; pestana = destino; dibujarMenu(); };
     }
     $('a-juntos').hidden = $('t-juntos').classList.contains('oculto');
+    if(DEMO){
+      $('destino').textContent='Demo · 1–5';
+      $('salir-viaje').onclick=()=>$('a-expediciones').click();
+    }
     $('a-archivo').onclick = () => $('b-historial').click();
     $('a-opciones').onclick = () => document.querySelector('#inicio [data-opciones]').click();
   }
@@ -602,7 +607,7 @@ function pintar(dt) {
     const h=yo();pincel.aro([h.x,0.22,h.z],[0,1,0],insignia,1.4,0.9,0);
   }
   if(local(papel)) for(const [n,h] of p.jugadores.entries()){
-    if(papel.maestria[n?'iria':'chispa']>=100)pincel.aro([h.x,0.12,h.z],[0,1,0],n?CIAN:DORADO,1.15,1,0);
+    if(papel.maestria[n?'iria':'chispa']>=XP)pincel.aro([h.x,0.12,h.z],[0,1,0],n?CIAN:DORADO,1.15,1,0);
   }
   viva.dibujar(p, { t, vivas, pincel, copias, ve: (x, z, m) => seVe(camara.vp, x, z, m), jugando: estado === ESTADO.PLAYING, fusion: panel.mira(), destinos: panel.destinos() });
   if (mascota && estado !== ESTADO.TITLE) viva.mascota(mascota, p.jugadores[0], t, copias); if (estela && estado === ESTADO.PLAYING && enJuego() && !hayCartas() && !calma() && j.anda > 0.4 && Math.random() < dt * (estela.estela ? 40 : 20)) fx.estallar(j.x, 0.3, j.z, [estela.luz, estela.borde], 1, { fuerza: 0.8, sube: 1.4, tam: estela.estela ? 0.17 : 0.13, dura: 0.8 });
@@ -655,7 +660,7 @@ function simular(dt) {
     if(papel.reto===3){
       if(partida.est.estrella.en===EN.HEROE)papel.recuperada=true;
       if(!papel.recuperada&&partida.est.estrella.en==='CAIDA')partida.est.estrella.t=Math.min(1,partida.est.estrella.t);
-      if(!papel.recuperada&&partida.est.t>=20)return finLocal(false);
+      if(!papel.recuperada&&partida.est.t>=20){acabo=0;return finLocal(false)}
     }
   }
   if (enRed()) return seguirRed(dt);
@@ -680,12 +685,13 @@ function cuadro(ahora) {
     if (ahora - ultimoFondo < REPOSO_MS) { antes = ahora; return; }
     ultimoFondo = ahora;
   }
-  if(partida&&!cargando&&estado===ESTADO.PLAYING&&!viendo()&&!document.hidden&&navigator.getGamepads){
+  if(!cargando&&!document.hidden&&(estado!==ESTADO.PLAYING||pausado))navegar();
+  if(partida&&!cargando&&!pausado&&estado===ESTADO.PLAYING&&!viendo()&&!document.hidden&&navigator.getGamepads){
     entradaPad=mandos({p:partida,q:papel,soy,mover:null,pedir,pausa:()=>pausar(),carta:tomarCarta,ramas:ramasDe});
   }else entradaPad=null;
   if (mitad && ahora - antes < 26) return; const real = antes ? ahora - antes : 16; antes = ahora; if (!partida || cargando || fueraDesde !== null || document.hidden || !document.hasFocus() && cuadros > 90 && !window.__prueba || (pausado && !enRed() && estado === ESTADO.PLAYING)) return; if (real < 1500 && !(estado === ESTADO.TITLE && calidad === 'basica')) vigilar(real);
   const dt = Math.min(real / 1000, DT_MAX), jugando = estado === ESTADO.PLAYING && !hayCartas(); t += dt;
-  if (estado === ESTADO.PLAYING) { if (enRed() || jugando && enJuego()) simular(dt); for (const a of partida.avisos.splice(0))OIR[a.tipo]?.(a); hud(); if (acabo > 0 && (acabo -= dt) <= 0) { acabo = 0; terminar(partida.est.fase === FASE.GANADO); } }
+  if (estado === ESTADO.PLAYING) { if (enRed() || jugando && enJuego()) simular(dt);if(estado!==ESTADO.PLAYING)return; for (const a of partida.avisos.splice(0))OIR[a.tipo]?.(a); hud(); if (acabo > 0 && (acabo -= dt) <= 0) { acabo = 0; terminar(partida.est.fase === FASE.GANADO); } }
   fx.avanzar(dt); const k = resto / PASO, devolver = estado === ESTADO.PLAYING && (jugando || enRed()) && enJuego() ? entreMedias(Math.min(1, k)) : null;
   const j = yo(), visual = enRed() && enJuego() && papel.visual;
   const original = visual && { x: j.x, z: j.z, vx: j.vx, vz: j.vz, anda: j.anda, paso: j.paso };
@@ -704,4 +710,5 @@ function cuadro(ahora) {
   lienzo.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (TACTIL && !document.hidden && calidad === 'movil') memoria.ajustar({ floja: GRAFICA || 'sin nombre' }); setTimeout(() => location.reload(), 150); }); estado = ESTADO.TITLE; marcaCarga.quita(); pantallas(); requestAnimationFrame(cuadro); const L = await linea.arrancar(); ver('t-juntos', L.hay || location.protocol !== 'https:'); /* una página segura no puede hablar con un PC de casa */ if (L.nuevos) $('v-nuevos').textContent = L.nuevos; if (L.invitado && L.hay) pestana = 'juntos'; if (linea.yo()) mandarPendiente(); if (estado === ESTADO.TITLE) dibujarMenu(); ranking.arrancar();
 })();
 // Para las pruebas automáticas y para curiosear desde la consola.
+idioma();
 window.juego = { get grafica() { return { nombre: GRAFICA, calidad, escalon, mitad, fps: Math.round(medidas.fps) }; }, verPronostico, pronostico, panel, red, linea, ranking, get papel() { return papel; }, get memoria() { return memoria; }, grabar: () => grabar(partida), get mundo() { return mundo; }, empezar, pausar, pintar, ver: () => ({ estado, pausado, fps: medidas.fps, escala, escalon, mitad, dibujado, lienzo: [lienzo.width, lienzo.height], est: partida && { ...partida.est, def: undefined }, jugador: partida?.jugador, trabajadores: partida?.trabajadores.length, enemigos: partida?.enemigos.length }), get partida() { return partida; }, get camara() { return ultimaCamara; } };
