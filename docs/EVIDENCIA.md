@@ -270,3 +270,18 @@ Pedido: con 0,6 s, Pesadilla se pasaba fácilmente; y una dificultad nueva que c
 ## ¿A ×1,5 es más fácil? (29-12-2026)
 
 Medido en Chrome: con el botón en ×1, ×1,2 y ×1,5, el juego y los enemigos van a ×1,00, ×1,19 y ×1,50. Piloto en Pesadilla, niveles 1 a 30, las mismas 240 partidas: gana el 33 % a ×1 y el 31 % a ×1,5. La velocidad no regala nada; lo único que no se acelera es la espera de 0,6 s para construir, que a ×1,5 perjudica un poco. No mide cómo juega una persona. Repetir: `PRISA=1.5 NIVELES=1-30 node herramientas/calibrar.mjs 0 8 PESADILLA`.
+
+## Estabilidad y resistencia · 1 de enero de 2027
+
+Versión pública 476e323. La batería inicial completó 32 programas sin fallo y falló probar-viaje al buscar el botón del taller tras la recarga. Pasó al repetir de forma aislada. Ahora la prueba espera explícitamente a que existan los controles y falla si no aparecen. Una prueba adicional reprodujo 72 excepciones al denegar Gamepad. El cliente deja de consultar los mandos si recibe SecurityError. La compilación publica conserva los cinco disfraces previos y pasó viaje, permisos, expediciones y nube. Esto no garantiza ausencia de fallos fuera de lo probado.
+
+Se midieron 1.974 partidas únicas por nivel, dificultad y semilla, todas con resultado y sin atasco al límite de 900 segundos simulados. Para repetir la base, ejecutar node herramientas/resistencia.mjs capturas/resistencia-enero.jsonl 6. Guarda cada resultado y reanuda el mismo archivo. Usar otro fichero si cambian las reglas. Se usan las seis semillas de índice 900 a 905 por nivel, tres estrategias, oferta alternada, afinado vigente y resistencia del escenario sin sustituirla. Los promedios de vida incluyen derrotas con cero.
+
+| Modo | Victorias en 360 | Vida final media |
+|---|---:|---:|
+| Normal | 252 | 61,7 % |
+| Difícil | 175 | 40,1 % |
+| Pesadilla | 108 | 24,3 % |
+| Infierno | 49 | 9,5 % |
+
+En Normal se ganó cada nivel al menos una vez. Comprobaciones adicionales con SOLO y DIF en el mismo script, sin mezclar estas muestras con las tasas base. Los niveles 30 y 60 de Normal dieron 15/30 y 9/30. En los doce jefes con 18 semillas por nivel se ganaron 18/216 en Pesadilla y 15/216 en Infierno. La diferencia entre ambos en jefes es pequeña. Se ampliaron las pruebas sin victorias hasta 50 intentos en Pesadilla 25 y 55 e Infierno 60, con 6, 3 y 1 victorias respectivamente. Pesadilla 35 dio 0/50 y luego 8/120. Conviene observar estos dos últimos cuellos de botella con jugadores reales. Se conserva la dificultad por la progresión global y la evidencia de victorias. Son simulaciones del piloto. [Resultados por nivel](resistencia-2027-01-01.csv).
