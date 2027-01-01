@@ -1,3 +1,4 @@
+import { puntos } from '../repositorios/liga.js';
 import { randomUUID } from 'node:crypto';
 import { SOCIAL } from '../contratos.js';
 import { identidad } from '../repositorios/identidad.js';
@@ -23,6 +24,7 @@ export function crearEncuentros({ bd, P, vivas }) {
     }
   }
   function soltar(u, mensaje = '') {
+    if(u.socio){const v=u.socio;u.socio=v.socio=null;soltar(v,mensaje);}
     cola.delete(u);
     u.grupo = null;
     enviar(u, { t: 'LIBRE', mensaje });
@@ -34,8 +36,10 @@ export function crearEncuentros({ bd, P, vivas }) {
   function proponer(lista, tipo, directa = false) {
     const g = { lista, tipo, directa, id: randomUUID(), si: new Set(), creando: false };
     g.reloj = setTimeout(() => disolver(g, 'Se agotó el tiempo para aceptar.'), RESPUESTA_MS);
+    g.premontado=lista.some(v=>v.socio);
     if (directa) g.si.add(lista[0]);
     for (const u of lista) {
+      u.socio=null;
       cola.delete(u);
       u.grupo = g;
       mostrar(u);
@@ -52,10 +56,15 @@ export function crearEncuentros({ bd, P, vivas }) {
     enviar(u, { t: 'COLA', tipo });
     // Cada alta, incluso tras un rechazo, solo añade combinaciones que incluyen a u.
     const compatibles = (a, b) => !a.evitar.has(b.yo.id) && !b.evitar.has(a.yo.id);
-    const candidatos = Array.from(cola).filter(v => v !== u && v.tipo === tipo && vigente(v) && compatibles(u, v));
+    const cerca=(a,b)=>Math.abs(a.elo-b.elo);
+    const activosTipo=Array.from(cola).filter(v=>v.tipo===tipo && vigente(v));
+    const UMBRAL=12, MARGEN=200;
+    const candidatos=activosTipo.filter(v=>v!==u && compatibles(u,v) &&
+      (tipo==='DUO'||activosTipo.length<UMBRAL||cerca(u,v)<=MARGEN||u.socio===v))
+      .sort((a,b)=>cerca(u,a)-cerca(u,b));
     const lista = [], faltan = PLAZAS[tipo] - 1;
     function completar(desde) {
-      if (lista.length === faltan) return true;
+      if (lista.length === faltan) return [u,...lista].every(v=>!v.socio||v.socio===u||lista.includes(v.socio));
       for (let i = desde; candidatos.length - i >= faltan - lista.length; i++) {
         const v = candidatos[i];
         if (!lista.every(q => compatibles(q, v))) continue;
@@ -65,7 +74,10 @@ export function crearEncuentros({ bd, P, vivas }) {
       }
       return false;
     }
-    if (completar(0)) proponer([...lista, u], tipo);
+    if (completar(0)) {
+      const todos=[...lista,u], lider=todos.find(v=>v.socio);
+      proponer(lider?[lider,lider.socio,...todos.filter(v=>v!==lider&&v!==lider.socio)]:todos,tipo);
+    }
   }
   function cancelar(u) {
     if (u.grupo?.creando) return;
@@ -77,7 +89,7 @@ export function crearEncuentros({ bd, P, vivas }) {
     if (!g || g.id !== d.id || g.creando) return;
     if (!d.si) {
       disolver(g, 'Un jugador rechazó la propuesta.');
-      if (!g.directa) {
+      if (!g.directa && !g.premontado) {
         for (const v of g.lista) if (v !== u) u.evitar.add(v.yo.id);
         for (const v of g.lista) if (vigente(v)) buscar(v, g.tipo);
       }
@@ -91,7 +103,13 @@ export function crearEncuentros({ bd, P, vivas }) {
     try {
       if (g.directa && !(await amigos(u)).some(v => v.otro === g.lista[0].yo.id)) throw prohibido('La amistad ya no está activa.');
       if (!g.lista.every(vigente)) return disolver(g, 'Se perdió la conexión.');
-      const sala = await vivas.reunir(g.lista.map(v => v.yo), g.tipo);
+      if(g.directa && g.tipo==='PAREJAS'){
+        const [a,b]=g.lista;
+        a.grupo=b.grupo=null; a.socio=b; b.socio=a;
+        b.tipo=g.tipo;cola.add(b);enviar(b,{t:'COLA',tipo:g.tipo});
+        buscar(a,g.tipo);return;
+      }
+      const sala = await vivas.reunir(g.lista.map(v => v.yo), g.tipo,g.directa);
       for (const v of g.lista) enviar(v, { t: 'UNIR', sala });
     } catch (e) { disolver(g, 'No se pudo abrir la sala. Revisa tus salas abiertas.'); throw e; }
   }
@@ -99,6 +117,7 @@ export function crearEncuentros({ bd, P, vivas }) {
     async conectar(yo, ws, limitar) {
       limitar();
       const u = { yo, ws, evitar: new Set() };
+      u.elo=await puntos(bd,P,yo.id);
       u.amigos = await amigos(u);
       const avance = await juego.progreso(bd, P, yo.id);
       u.nivel = Math.max(1, ...avance.filter(r => r.estrellas > 0).map(r => Number(r.nivel)));

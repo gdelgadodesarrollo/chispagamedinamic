@@ -59,6 +59,16 @@ export function crearEncuentros({ red, cambios, disponible, comenzar, el, fila, 
       if (!d.directa) acciones.append(boton('Buscar otro', () => enviar('RESPONDER', { id: d.id, si: false })));
     }
     acciones.append(boton(d.directa && !d.aceptada ? 'Rechazar' : 'Cancelar', cancelar));
+    if(espera) {
+      const campo=el('div'), blanco=boton('✦',()=>{
+        blanco.style.left=Math.random()*80+'%'; blanco.style.top=Math.random()*66+'%';
+        nota.textContent='Pulsos acertados · '+ ++aciertos;
+      }), nota=el('small','','Entrena tu puntería · pulsa la estrella');
+      let aciertos=0;
+      campo.style.cssText='position:relative;height:120px;background:#091d36;border-radius:14px';
+      blanco.style.cssText='position:absolute;color:#ffdf78;font-size:22px;left:40%;top:30%';
+      campo.append(blanco);dialogo.append(nota,campo);
+    }
     dialogo.append(acciones);
     dialogo.showModal();
   }
@@ -106,7 +116,7 @@ export function crearEncuentros({ red, cambios, disponible, comenzar, el, fila, 
     amigo(v) {
       const e = fila(el('small'));
       e.dataset.amistad = v.id;
-      for (const tipo of ['DUO', 'VERSUS']) e.append(boton(tipo === 'DUO' ? 'Invitar a cooperativo' : 'Invitar a versus',
+      for (const tipo of ['DUO', 'VERSUS','PAREJAS']) e.append(boton(tipo === 'DUO' ? 'Invitar a cooperativo' : tipo==='PAREJAS'?'Buscar 2 vs 2 juntos':'Invitar a versus',
         () => enviar('INVITAR', { vinculo: v.id, tipo }), 'otro mini'));
       return e;
     }
