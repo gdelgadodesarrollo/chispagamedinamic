@@ -74,8 +74,15 @@ export function guia(p,q){
   if(q.modo==='solo')return TODOS[p.est.indice].nombre;
   return RETOS[q.reto]+(q.reto===3?(q.recuperada?' ✓':' · '+Math.max(0,Math.ceil(20-p.est.t))+' s'):'');
 }
+// Algunos marcos bloquean Gamepad por política de permisos durante toda la página.
+let sinPermiso=false;
+function dispositivos(){
+  if(sinPermiso)return [];
+  try{return navigator.getGamepads?.()||[]}
+  catch(e){if(e.name!=='SecurityError')throw e;sinPermiso=true;return []}
+}
 export function mandos({p,q,soy,mover,pedir,pausa,carta,ramas}){
-  const pads=Array.from(navigator.getGamepads?.()||[]).filter(Boolean);
+  const pads=Array.from(dispositivos()).filter(Boolean);
   const duo=local(q)&&q.duo;
   if(duo){q.conectado=!!pads.length;q.ramas=ramas}
   for(const [i,g] of pads.slice(0,duo?2:1).entries()){
@@ -105,7 +112,7 @@ export function mandos({p,q,soy,mover,pedir,pausa,carta,ramas}){
 }
 const previos=new Map();
 export function navegar(){
-  const pads=navigator.getGamepads?.();
+  const pads=dispositivos();
   if(!pads)return;
   for(const g of pads){
     if(!g)continue;
