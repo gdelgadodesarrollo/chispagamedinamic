@@ -198,3 +198,7 @@ El siguiente orden se conserva como referencia de la propuesta original. El esta
 | 7 | Evaluar presentaciones de sala y celebración común | Verificar dúo, duelo, parejas y reconexión sin esperas nuevas |
 
 La introducción completa, el mundo simulado y la galaxia en 3D quedan como alternativas creativas sujetas a una decisión posterior. El punto razonable para detenerse y evaluar es la portada con rescate.
+
+## Publicación verificada
+
+La revisión del juego `1723c62` llegó a GitHub Pages y Render. El HTML de ambos coincidió con el local al comparar SHA-256 con finales de línea normalizados. Salud devolvió HTTP 200 con salas habilitadas. La primera comprobación web intentó abrir Ranking desde el combate. Tras corregir el recorrido en el ensayo, `node herramientas/probar-web.mjs` pasó el inicio táctil, primer nivel, escritura local, regreso a la portada y clasificación visible con datos en la dirección pública. El ajuste posterior solo afecta a esta nota y al ensayo.
