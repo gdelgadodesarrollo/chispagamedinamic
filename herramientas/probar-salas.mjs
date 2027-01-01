@@ -46,6 +46,7 @@ try {
     await Promise.all([a,b].map(u => u.recibe('LIBRE')));
     buscar(c);
     exige((await c.recibe('PROPUESTA')).jugadores[0].alias === 'Ana', 'buscar otro cambia de compañero');
+    await a.recibe('PROPUESTA');
     c.ws.close();
     await a.recibe('LIBRE');
     b.manda('CANCELAR');
@@ -57,6 +58,16 @@ try {
     await pide('PATCH', '/vinculos/' + v.id, tb, { estado: 'ACEPTADO' });
     b.manda('ACTUALIZAR', { vinculo: v.id });
     exige((await a.recibe('PRESENCIA')).amigos.includes(v.id), 'presencia mutua');
+    a.manda('INVITAR',{vinculo:v.id,tipo:'PAREJAS'});
+    await a.recibe('PROPUESTA');
+    await aceptar(b);
+    await Promise.all([a,b].map(u=>u.recibe('COLA')));
+    buscar(d,'PAREJAS');buscar(clientes[4],'PAREJAS');
+    const reto=await a.recibe('PROPUESTA');
+    exige(reto.jugadores[0].alias==='Beto'&&reto.jugadores.length===3,'los amigos buscan otro equipo juntos');
+    a.manda('CANCELAR');
+    await Promise.all([a,b,d,clientes[4]].map(u=>u.recibe('LIBRE')));
+    await b.recibe('PROPUESTA');await b.recibe('PROPUESTA');
     a.manda('INVITAR', { vinculo: v.id, tipo: 'DUO' });
     await aceptar(b);
     const sala = (await a.recibe('UNIR')).sala;
@@ -155,7 +166,9 @@ try {
   } else {
   // versus: dos islas, sabotaje y abandono
   const S2 = await pide('POST', '/salas', ta, { modo: 'VERSUS', nivel: 5, clasificatoria: true }); await pide('POST', `/salas/${S2.codigo}/ingresos`, tc); const c = aparato(ta, S2.id), d = aparato(tc, S2.id, 40); await hasta(() => c.sala?.miembros.every((m) => m.aqui) && d.sala); c.manda({ t: 'LISTO', si: true }); d.manda({ t: 'LISTO', si: true }); await hasta(() => c.partida && d.partida && c.rival); const w = () => s.vivas.ver(S2.id).juego; exige(c.partida.semilla === d.partida.semilla && c.rival.rival.vida === 1 && c.rival.falta > 0, 'versus: cada uno en su isla, con resumen del rival y cuenta atrás'); await hasta(() => c.partida.est.oleada === 1 && d.partida.est.oleada === 1, 30000); exige(c.partida.est.fase === 'OLEADA' && c.rondas.some((r) => r.que === 'EMPIEZA_RONDA'), 'la ronda empieza en las dos');
-  w().islas[0].est.oro += 500; c.manda({ t: 'PIDE' }); await dormir(200); c.ordena('ENVIA', 0); await hasta(() => d.partida.est.vs.llegan.length, 4000); exige(d.partida.est.vs.llegan.length === 1 && d.rondas.some((r) => r.que === 'ENVIO' && r.de === 'RIVAL'), 'un sabotaje llega a la otra isla y se anuncia'); d.corta(); await hasta(() => c.fin, 40000); exige(c.fin?.gana === 'TU' && c.fin.motivo === 'ABANDONO', 'si el rival se va y no vuelve, gana quien se queda'); await hasta(() => !c.sala.jugando); const r = await pide('GET', '/clasificaciones/versus', ta); exige(r.filas?.[0]?.quien.alias === 'Ana' && r.filas[0].ganadas === 1 && r.filas.length === 2, 'la clasificatoria cuenta una vez'); const rep = await pide('GET', `/partidas/${c.fin.partida}/repeticion`, ta); exige(rep.repeticiones?.length === 2, 'quedan las dos islas para volver a verlas');
+  w().islas[0].est.oro += 500; c.manda({ t: 'PIDE' }); await dormir(200); c.ordena('ENVIA', 0); await hasta(() => d.partida.est.vs.llegan.length, 4000); exige(d.partida.est.vs.llegan.length === 1 && d.rondas.some((r) => r.que === 'ENVIO' && r.de === 'RIVAL'), 'un sabotaje llega a la otra isla y se anuncia'); d.corta(); await hasta(() => c.fin, 40000); exige(c.fin?.gana === 'TU' && c.fin.motivo === 'ABANDONO', 'si el rival se va y no vuelve, gana quien se queda'); await hasta(() => !c.sala.jugando); const r = await pide('GET', '/clasificaciones/versus', ta); exige(r.filas?.[0]?.quien.alias === 'Ana' && r.filas[0].ganadas === 1 && r.filas.length === 2, 'la clasificatoria cuenta una vez');
+  const mundo=await pide('GET','/mundo',ta);
+  exige(mundo.perfiles.find(p=>p.mio).elo===1016&&mundo.perfiles.find(p=>p.alias==='Caro').elo===984,'Elo recíproco al cerrar una sola vez'); const rep = await pide('GET', `/partidas/${c.fin.partida}/repeticion`, ta); exige(rep.repeticiones?.length === 2, 'quedan las dos islas para volver a verlas');
   }
   exige(!errores.length, 'sin fallos internos'); if (errores.length) console.log(errores.slice(0, 4).join('\n').slice(0, 2500));
 } catch (e) { console.log('  MAL   ERROR', e.stack, errores.slice(0, 3).join('\n').slice(0, 1500)); mal++; } finally { await s.cerrar().catch(() => {}); fs.rmSync(dir, { recursive: true, force: true }); }

@@ -105,7 +105,7 @@ export function crearEncuentros({ bd, P, vivas }) {
       if (!g.lista.every(vigente)) return disolver(g, 'Se perdió la conexión.');
       if(g.directa && g.tipo==='PAREJAS'){
         const [a,b]=g.lista;
-        a.grupo=b.grupo=null; a.socio=b; b.socio=a;
+        a.evitar.clear(); b.evitar.clear(); a.grupo=b.grupo=null; a.socio=b; b.socio=a;
         b.tipo=g.tipo;cola.add(b);enviar(b,{t:'COLA',tipo:g.tipo});
         buscar(a,g.tipo);return;
       }
