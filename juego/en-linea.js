@@ -113,12 +113,13 @@ export function crearEnLinea({ red, memoria, hacer }) {
       for(const a of m.senales)L.push(fila(texto(a.alias+' · '+TODOS[a.nivel-1].nombre+' · '+DIFICULTAD[a.dificultad].nombre+' · '+a.segundos+' s · '+a.intentos+' rescatistas'),boton('Acudir al rescate','grande mini',abrir(a.codigo))));
       if(m.gracias.length)L.push(texto('Te agradecen tu ayuda · '+m.gracias.join(', ')));
       const tabla=el('details'), propio=m.perfiles.find(p=>p.mio);
+      window.dispatchEvent(new CustomEvent('insignias',{detail:propio}));
       tabla.append(el('summary','','Rescatistas del mundo · '+m.temporada+' · '+rango(propio.elo)+' '+propio.elo));
       let puesto=0;
       for(const p of m.perfiles.sort((a,b)=>b.rescates-a.rescates||b.elo-a.elo)){
         const perfil=el('details');
         perfil.append(el('summary','',(p.publico?++puesto+'. ':'Privado · ')+p.avatar+' · '+p.alias+' · '+p.rescates+' rescates'),
-          texto(rango(p.elo)+' '+p.elo+' · '+p.victorias+' victorias · '+p.derrotas+' derrotas · Mejor compañero · '+(p.pareja||'—')),
+          texto(p.jefes+' jefes vencidos · '+rango(p.elo)+' '+p.elo+' · '+p.victorias+' victorias · '+p.derrotas+' derrotas · Mejor compañero · '+(p.pareja||'—')),
           texto((p.rescates>=5?'🏅 Guardián · Aurora':p.rescates?'🏅 Socorrista':'Explorador')+(p.veterano?' · ✦ Veterano de temporada':'')));
         tabla.append(perfil);
       }

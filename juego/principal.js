@@ -1,3 +1,4 @@
+import { DEMO,LIMITE,abrirExpediciones,crearLocal,local,acreditar,guia as guiaLocal,mandos,leer } from './expediciones.js';
 import { PORTADA, presentar, constelacion } from './portada.js';
 import { movimientoRed, RITMO_RED } from './movimiento-red.js';
 import { crearGuiaVoz } from './guia-voz.js';
@@ -96,6 +97,7 @@ const ver = (id, si) => $(id).classList.toggle('oculto', !si), escrito = {}; con
 const animar = (id, clase) => { const e = $(id); e.classList.remove(clase); void e.offsetWidth; e.classList.add(clase); };
 function cartel(texto, menor = '', jefe = false) { const e = $('cartel'); e.classList.toggle('jefe', jefe); e.textContent = texto; if (menor) { const s = document.createElement('small'); s.textContent = menor; e.append(s); } animar('cartel', 'va'); }
 function pantallas() {
+  $('guia-local').textContent='';
   const plano = $('b-plano');
   plano.hidden = !(pausado && !papel && partida?.est.plano?.length);
   if (!plano.hidden) {
@@ -234,6 +236,7 @@ async function preparar(i, guardado = null, { hecha = null, equipo = null, semil
 }
 /** La pantalla de antes de jugar. `con`: { semilla, escenario } para repetir las mismas condiciones; `evita`: el escenario que no se quiere repetir. */
 function verPronostico(i, { modo: m = JUEGO.VIAJE, con = null, evita = null, desafio = null } = {}) {
+  if(DEMO&&(i<PRIMERO||i>=LIMITE))return cartel('Demo','Incluye los primeros cinco niveles del viaje');
   if (cargando || !mundo) return; sonido.despertar(); if (i < PRIMERO) return empezar(i); const semilla = con?.semilla ?? Math.floor(Math.random() * 1e6), suyos = memoria.historial().filter((r) => r.nivel === i + 1), L = Object.keys(CONSEJO_JEFE).filter((k) => k !== 'ESTELAR'), relajado = suyos.length > 2 && !suyos.slice(-3).some((r) => r.gana);
   actualizarGuia();
   if (guiaActiva() && !sonido.mudo()) narrador.decir('oferta', instruccionOferta);
@@ -249,6 +252,7 @@ function verPronostico(i, { modo: m = JUEGO.VIAJE, con = null, evita = null, des
   pronostico.abrir({ indice: i, semilla, dificultad: con?.dificultad || memoria.dificultad(), equipo: memoria.equipo(), escenario, fija: !!con, cambiada: false, logrado, teclas: !TACTIL, nota: con ? 'Las mismas condiciones de antes. Puedes elegir la otra oferta.' : relajado ? 'Llevas varias derrotas aquí: esta vez el terreno no cambiará de golpe.' : '' }); ver('pronostico', true);
 }
 async function empezar(i, guardado = null, opciones = {}) {
+  if(DEMO&&(i>=LIMITE||i<PRIMERO))return cartel('Demo','Los cinco primeros niveles están disponibles');
   if (cargando || !mundo) return; aPantallaCompleta(); sonido.despertar(); cargando = true; pausado = false; $('carga-texto').textContent = `${rotulo(TODOS[i])}: ${TODOS[i].nombre}`; pantallas(); await new Promise((r) => setTimeout(r, 30));
   ver('pronostico', false); await preparar(i, guardado, opciones); papel = opciones.papel || null;
   if (!guardado && !papel && partida.escenario?.modo === JUEGO.VIAJE && partida.def.viaje >= DESDE) {
@@ -265,7 +269,7 @@ async function ponerEnPantalla(p, { heroe = 0, papel: q = null } = {}) { cargand
 /** Los últimos `s` segundos de una partida grabada, o entera si `s` es 0. */
 async function verPartida(r, s = 0, { q = reproducir(r), pasos = r.pasos, volver = null, prisa = 1 } = {}) { const desde = s ? pasos - s * 40 : 0; while (q.p.est.paso < desde && q.dar()) q.p.avisos.length = 0; const atras = volver || (estado === ESTADO.TITLE ? aInicio : (() => { const e = estado; return () => { papel = null; estado = e; pantallas(); }; })()); await ponerEnPantalla(q.p, { papel: { tipo: 'VER', q, prisa, fin: () => setTimeout(() => { if (viendo()) atras(); }, 1800), salir: atras } }); cartel('Repetición', s ? `Últimos ${s} segundos` : ''); }
 /** Entra IRIA en la derrota, medio minuto antes del final, mientras la Chispa de entonces repite lo que hizo. */
-async function rescatar(r, origen = null) { const q = prepararRescate(r); if (q.mal) return cartel('No se puede rescatar', q.mal); await ponerEnPantalla(abrirRama(r, q.desde), { heroe: 1, papel: { tipo: 'RESCATE', r, desde: q.desde, origen, antes: fantasma(r, q.desde) } }); cartel('¡Cambia el final!', `Eres Iria. Chispa cae en ${Math.round((r.pasos - q.desde) / 40)} segundos`); }
+async function rescatar(r, origen = null) { if(DEMO&&(r.indice>=LIMITE||r.indice<PRIMERO))return cartel('Demo','Fuera de la demo'); const q = prepararRescate(r); if (q.mal) return cartel('No se puede rescatar', q.mal); await ponerEnPantalla(abrirRama(r, q.desde), { heroe: 1, papel: { tipo: 'RESCATE', r, desde: q.desde, origen, antes: fantasma(r, q.desde) } }); cartel('¡Cambia el final!', `Eres Iria. Chispa cae en ${Math.round((r.pasos - q.desde) / 40)} segundos`); }
 function acabarRescate(gana) {
   const { r, desde, origen } = papel, dif = partida.est.menor, vale = gana && !origen && !partida.est.sinFin && (partida.escenario?.modo || JUEGO.VIAJE) === JUEGO.VIAJE && memoria.abierto(r.indice), primera = vale && !memoria.estrellas(r.indice, dif), s = cerrarRescate(r, desde, partida), marca = { ...medirMarca(partida, { entera: true, modo: 'RESCATE' }), libre: '' }; estado = gana ? ESTADO.LEVEL_CLEAR : ESTADO.GAME_OVER; const id = memoria.apuntar({ dia: Date.now(), nivel: r.indice + 1, dificultad: partida.est.dificultad, gana, rescate: true, estrellas: 0, sinFin: partida.est.sinFin, oleada: partida.est.oleada, minutos: +((partida.est.paso - desde) / 2400).toFixed(1), bajas: partida.est.bajas, oro: Math.round(partida.est.oro), marca, origen: r.huella, desde, semilla: r.semilla, escenario: r.crea.escenario || undefined }); memoria.almacen.guardar(memoria.quien(), 'RESCATE', id, s); final = null; origen?.entregar?.(s);
   let premio = 0; if (primera) { premio = memoria.cobrar({ nivel: r.indice, d: dif, gana: true, estrellas: 1, olas: partida.est.oleada }); memoria.ganar(r.indice, dif, 1); } if (vale && memoria.pendiente()?.guardado.indice === r.indice) memoria.olvidar(); // salvar una derrota propia también supera el nivel, con una estrella
@@ -291,9 +295,37 @@ function victoriaValida() {
     (partida.asalto ? partida.asalto.gana() : partida.est.oleada >= partida.totalOleadas())
   ));
 }
+let insignia=null;
+addEventListener('insignias',({detail:d})=>{insignia=d.rescates>=5?[0.43,1,0.65]:d.veterano?[0.82,0.5,1]:d.rescates?[1,0.72,0.24]:null});
+function lanzarLocal(modo,i){
+  const opciones=crearLocal(memoria,modo,i);
+  opciones.papel.maestria=leer(memoria);
+  return empezar(i,null,opciones);
+}
+$('a-expediciones').onclick=()=>abrirExpediciones(memoria,lanzarLocal,rescatar);
+function finLocal(gana){
+  const {modo,duo,rivalLocal}=papel,e=partida.est;
+  if(rivalLocal?.est.fase===FASE.GANADO&&rivalLocal.est.paso<e.paso)gana=false;
+  acreditar(memoria,partida,gana,modo);
+  estado=gana?ESTADO.LEVEL_CLEAR:ESTADO.GAME_OVER;
+  $('fin').classList.toggle('triunfo',gana);
+  for(const id of ['f-estrellas','f-cristales','f-objetivo','f-motivos','f-reparto','f-acciones'])$(id).textContent='';
+  $('f-titulo').textContent=gana?'¡Victoria!':rivalLocal?'Gana la CPU':'El refugio ha caído';
+  $('f-texto').textContent=guiaLocal(partida,papel);
+  $('f-marca').textContent='Partida local · Chispa '+leer(memoria).chispa+' XP · Iria '+leer(memoria).iria+' XP';
+  $('f-olas').textContent=e.oleada;$('f-bajas').textContent=e.bajas;$('f-obras').textContent=e.construidos;
+  const siguiente=duo&&gana&&e.indice+1<LIMITE;
+  for(const [t,f] of [[siguiente?'Seguir juntos':'Reintentar',()=>lanzarLocal(modo,e.indice+Number(siguiente))],['Inicio',()=>{pestana=PORTADA;aInicio()}]]){
+    const b=document.createElement('button');b.className='otro';b.textContent=t;b.onclick=f;$('f-acciones').append(b);
+  }
+  pantallas();
+}
 function terminar(gana) {
   if (gana ? !victoriaValida() : partida.est.fase !== FASE.PERDIDO) return;
-  if (viendo() || enRed()) return; if (papel?.tipo === 'RESCATE') return acabarRescate(gana); const e = partida.est, dif = e.menor, propio = (partida.escenario?.modo || JUEGO.VIAJE) === JUEGO.VIAJE && !oficial(), ultimo = propio && (e.indice === PRIMERO - 1 || e.indice === TODOS.length - 1); estado = !gana ? ESTADO.GAME_OVER : ultimo ? ESTADO.VICTORY : ESTADO.LEVEL_CLEAR; const olas = gana || e.fase === FASE.ESPERA ? e.oleada : Math.max(0, e.oleada - 1), puntos = propia && !gana ? memoria.puntos() : [], record = e.sinFin && memoria.sinFin(dif, olas), n = gana ? partida.estrellas() : 0, q = parte(partida);
+  if (viendo() || enRed()) return;
+  if(local(papel))return finLocal(gana);
+  if(!oficial())acreditar(memoria,partida,gana,papel?.tipo==='RESCATE'?'rescate':'solo');
+  if (papel?.tipo === 'RESCATE') return acabarRescate(gana); const e = partida.est, dif = e.menor, propio = (partida.escenario?.modo || JUEGO.VIAJE) === JUEGO.VIAJE && !oficial(), ultimo = propio && (e.indice === PRIMERO - 1 || e.indice === TODOS.length - 1); estado = !gana ? ESTADO.GAME_OVER : ultimo ? ESTADO.VICTORY : ESTADO.LEVEL_CLEAR; const olas = gana || e.fase === FASE.ESPERA ? e.oleada : Math.max(0, e.oleada - 1), puntos = propia && !gana ? memoria.puntos() : [], record = e.sinFin && memoria.sinFin(dif, olas), n = gana ? partida.estrellas() : 0, q = parte(partida);
   const marca = medirMarca(partida), previas = memoria.resultados(), suyo = { perfil: memoria.quien(), nivel: e.indice + 1, dificultad: e.dificultad, marca }, batidos = records(suyo, previas), id = memoria.apuntar({ dia: Date.now(), marca, semilla: partida.capturar().semilla, escenario: partida.escenario || undefined, real: Math.round((Date.now() - empezada) / 1000), nivel: e.indice + 1, dificultad: e.dificultad, gana, estrellas: n, sinFin: e.sinFin, reintento: e.reintento, oleada: e.oleada, minutos: +(e.t / 60).toFixed(1), bajas: e.bajas, oro: Math.round(e.oro), ritmo: q.ritmo, peor: +e.peor.toFixed(2), pulsos: e.pulsos, meteoros: e.meteoros, fue: e.fue, vino: e.vino, estilo: estiloDe(partida), modo: partida.escenario?.modo || JUEGO.VIAJE, oferta: partida.escenario?.elegida || null, amenaza: partida.escenario?.amenaza || null, jefe: partida.escenario?.jefe || null, robos: e.estrella?.robos || 0, fusiones: e.fusiones || 0, dobles: e.dobles || 0, golpes: e.golpes.map(Math.round), bando: partida.bando || undefined, nemesis: e.mente?.hechos, torres: partida.pads.filter((x) => x.tipo === TIPO.TORRE).map((x) => `${x.nivel}${x.rama || ''}`), barreras: partida.pads.filter((x) => x.tipo === TIPO.BARRERA).map((x) => `${x.nivel}${x.rama || ''}`), cartas: e.mejoras });
   apuntarMuseo(memoria, partida, gana); vestir();
   final = null; if (partida.entero()) { final = { r: grabar(partida), id }; memoria.guardarRepeticion(id, final.r); if (oficial()) entregarReto(papel, final.r); else if (!marca.libre) { if (gana) ranking.apunta(id, true); else linea.publicar(final.r); } } queueMicrotask(() => linea.poner());
@@ -358,7 +390,7 @@ alTocar($('b-pausa'), () => (viendo() ? papel.salir() : pausar())); $('b-dejar')
 const pedir = (tipo, datos = []) => (tipo === 'ADELANTA' && enRed() && papel.modo === 'VERSUS' ?
   (papel.rival?.falta && !papel.rival.vote && red.canal()?.manda({ t:'ANTICIPAR', ronda:papel.rival.ronda })) : enRed() ? red.canal()?.manda({ t: 'ORDEN', o: [tipo, ...datos] }) : !viendo() && partida?.ordenar(tipo, datos, soy));
 /** El mismo nivel con las mismas condiciones y la misma oferta, sin volver a preguntar. */
-const reiniciar = () => { if (viendo() || enRed() || oficial()) return; pausar(false); if (papel?.tipo === 'RESCATE') { rescatar(papel.r, papel.origen); return; } const c = condiciones; if (c) empezar(c.indice, null, c); else empezar(partida.est.indice); };
+const reiniciar = () => { if (viendo() || enRed() || oficial()) return; pausar(false); if(local(papel))return lanzarLocal(papel.modo,partida.est.indice); if (papel?.tipo === 'RESCATE') { rescatar(papel.r, papel.origen); return; } const c = condiciones; if (c) empezar(c.indice, null, c); else empezar(partida.est.indice); };
 /** Pone el traje y la mascota del perfil, si de verdad los tiene. */
 const vestir = () => { const H = memoria.hogar(), h = recorrido(memoria), T = TRAJES[H.traje]; chispa.vestir(T?.vale(h) ? T : null); estela = T?.luz && T.vale(h) ? T : null; mascota = MASCOTAS[H.mascota]?.vale(h) ? H.mascota : null; };
 const instruccionOferta = 'Elige una de las dos ofertas y pulsa A jugar.';
@@ -400,7 +432,11 @@ const red = crearRed({ token: () => linea.token(), alCaducar: () => linea.caduca
   menu: () => estado === ESTADO.TITLE && !cargando,
   juntos: () => { pestana = 'juntos'; dibujarMenu(); },
   retar, cambio: () => { vestir(); if (estado === ESTADO.TITLE) dibujarMenu(); }, jugar: (sala) => red.unir(sala, oirRed),
-  rescatar: (q) => rescatar(q.repeticion, { entregar: async (s) => { try { await red.manda(`/rescates/${q.codigo}/ramas`, { filas: s.filas, pasos: s.pasos, huella: s.huella }); $('f-texto').textContent += ` ${q.autor.alias} lo verá cuando vuelva.`; } catch (e) { $('f-texto').textContent += ` No se pudo entregar: ${e.message}`; } } }),
+  rescatar: (q) => rescatar(q.repeticion, { entregar: async (s) => { try { const resultado=await red.manda(`/rescates/${q.codigo}/ramas`, { filas: s.filas, pasos: s.pasos, huella: s.huella }); if(papel?.tipo!=='RESCATE'||papel.r!==q.repeticion)return;
+      const amigo=document.createElement('button');amigo.className='otro';amigo.textContent='Pedir amistad a '+q.autor.alias;
+      amigo.onclick=async()=>{try{await red.manda('/ramas/'+resultado.id+'/amistad',{});amigo.textContent='Solicitud enviada';amigo.disabled=true}catch(e){amigo.textContent=e.message}};
+      $('f-acciones').append(amigo);
+      $('f-texto').textContent += ` ${q.autor.alias} lo verá cuando vuelva.`; } catch (e) { $('f-texto').textContent += ` No se pudo entregar: ${e.message}`; } } }),
   ver: (d) => { const mal = d.original ? revisarRescate(d) : revisar(d); if (mal) { linea.avisar(mal); return; } if (d.original) verPartida(d.original, 45, { q: verRescate(d), pasos: d.pasos }); else verPartida(d, 0, { prisa: 2 }); },
 } });
 const ranking = crearRanking({ red, linea, memoria: () => memoria, alConectar: () => ver('t-juntos', true) });
@@ -440,7 +476,7 @@ function seguirRed(dt) {
     return;
   }
   const quieto = pausado || papel.pausa || papel.faltan?.length || hayCartas() || !enJuego();
-  papel.movimiento.enviar(quieto ? [0, 0] : cuantizar(mando()), pedir, ahora);
+  papel.movimiento.enviar(quieto ? [0, 0] : cuantizar(entradaPad||mando()), pedir, ahora);
   // Consumir el exceso de inmediato, con límite de trabajo por cuadro.
   const reserva = 3, maxPasos = 16;
   resto = Math.min(PASO * maxPasos, Math.max(resto + dt * RITMO_RED, (f - reserva) * PASO));
@@ -541,7 +577,10 @@ const OIR = {
 
 // ------------------------------------------------------------------ cuadro
 function camaraDe(dt) {
-  const j = yo(), titulo = estado === ESTADO.TITLE, zoom = titulo ? (pestana === PORTADA ? 16 : 30) : partida.est.def.zoom * CERCA + (partida.enemigos.some((m) => ENEMIGOS[m.tipo].jefe) ? 2.8 : partida.enemigos.some((m) => m.tipo === 'GIGANTE') ? 1.6 : 0), k = 1 - Math.exp(-CAMARA.sigue * dt); cam.dist += (zoom - cam.dist) * (1 - Math.exp(-2.2 * dt)); cam.x += ((titulo ? (pestana === PORTADA ? partida.castillo.x - 4 : 0) : j.x + j.vx * 0.10) - cam.x) * k; cam.z += ((titulo ? (pestana === PORTADA ? partida.castillo.z : 1) : j.z + j.vz * 0.10 - CAMARA.adelanta) - cam.z) * k; cam.tiembla = Math.max(0, cam.tiembla - dt * 2.4); cam.golpe = Math.max(0, cam.golpe - dt * 2.5);
+  const pareja=local(papel)&&papel.duo&&estado===ESTADO.PLAYING?partida.jugadores[1]:null, a1=yo();
+  const j=pareja?{x:(a1.x+pareja.x)/2,z:(a1.z+pareja.z)/2,vx:0,vz:0}:a1;
+  const distancia=pareja?Math.hypot((a1.x-pareja.x)*lienzo.height/lienzo.width,a1.z-pareja.z):0;
+  const titulo = estado === ESTADO.TITLE, zoom = titulo ? (pestana === PORTADA ? 16 : 30) : Math.max(partida.est.def.zoom * CERCA,distancia*1.85+8) + (partida.enemigos.some((m) => ENEMIGOS[m.tipo].jefe) ? 2.8 : partida.enemigos.some((m) => m.tipo === 'GIGANTE') ? 1.6 : 0), k = 1 - Math.exp(-CAMARA.sigue * dt); cam.dist += (zoom - cam.dist) * (1 - Math.exp(-2.2 * dt)); cam.x += ((titulo ? (pestana === PORTADA ? partida.castillo.x - 4 : 0) : j.x + j.vx * 0.10) - cam.x) * k; cam.z += ((titulo ? (pestana === PORTADA ? partida.castillo.z : 1) : j.z + j.vz * 0.10 - CAMARA.adelanta) - cam.z) * k; cam.tiembla = Math.max(0, cam.tiembla - dt * 2.4); cam.golpe = Math.max(0, cam.golpe - dt * 2.5);
   const inc = titulo ? 0.62 : CAMARA.inclina, a = titulo ? (calidad === 'basica' ? 0 : Math.sin(t * 0.12) * (pestana === PORTADA ? 0.12 : 0.5)) : 0, s = cam.tiembla * cam.tiembla * 0.45, dx = Math.sin(t * 71) * s, dy = Math.sin(t * 83 + 1) * s, centro = [cam.x + dx, 0.5 + dy, cam.z], ojo = [centro[0] + Math.sin(a) * Math.cos(inc) * cam.dist, centro[1] + Math.sin(inc) * cam.dist, centro[2] + Math.cos(a) * Math.cos(inc) * cam.dist];
   const v = m4.mirar(ojo, centro, [0, 1, 0]), p = m4.perspectiva(CAMARA.campo, lienzo.width / lienzo.height, 0.1, 400); return { ojo, vista: v, proy: p, vistaInv: m4.invertir(v), proyInv: m4.invertir(p), vp: m4.mul(p, v) };
 }
@@ -559,6 +598,12 @@ function pintar(dt) {
   for (let i = rayos.length - 1; i >= 0; i--) { const r = rayos[i]; if ((r.t -= dt) <= 0) { rayos.splice(i, 1); continue; } for (let k = 1; k < r.puntos.length; k++) pincel.trazo(r.puntos[r.cadena ? k - 1 : 0], r.puntos[k], r.cadena ? HIELO : [0.8, 0.5, 1.0], r.t * 9, 0.11, 0); }
   for (const c of p.caidas) { const k = Math.max(0, c.t / METEORO.tarda), y = 0.5 + k * 13, q = [c.x + k * 5, y, c.z - k * 3]; vivas.pon(MALLA.ESFERA, q, [1.0, 1.0, 1.0], [1.0, 0.35, 0.05], { emite: 1 }); pincel.trazo([q[0] + 2, q[1] + 5, q[2] - 1.2], q, NARANJA, 1.4, 0.55, 0.9); pincel.aro([c.x, 0.08, c.z], [0, 1, 0], [1, 0.3, 0.1], 0.9, METEORO.radio, 0); }
   for (const q of p.torretas) copias.push(vista.torreta(q, t)); for (const m of p.enemigos) if (m.veneno > 0 && m.estado !== DE_ENEMIGO.MUERE) for (let i = 0; i < 2; i++) { const f = (t * 1.3 + i / 2 + m.id * 0.37) % 1; vivas.pon(MALLA.ESFERA, [m.x + Math.sin(i * 3 + m.id) * 0.25 * m.tam, 0.7 * m.tam + f * 0.8, m.z], [0.2 * (1 - f), 0.2 * (1 - f), 0.2 * (1 - f)], [0.30, 1.0, 0.12], { emite: 0.8 }); }
+  if(insignia&&estado===ESTADO.PLAYING){
+    const h=yo();pincel.aro([h.x,0.22,h.z],[0,1,0],insignia,1.4,0.9,0);
+  }
+  if(local(papel)) for(const [n,h] of p.jugadores.entries()){
+    if(papel.maestria[n?'iria':'chispa']>=100)pincel.aro([h.x,0.12,h.z],[0,1,0],n?CIAN:DORADO,1.15,1,0);
+  }
   viva.dibujar(p, { t, vivas, pincel, copias, ve: (x, z, m) => seVe(camara.vp, x, z, m), jugando: estado === ESTADO.PLAYING, fusion: panel.mira(), destinos: panel.destinos() });
   if (mascota && estado !== ESTADO.TITLE) viva.mascota(mascota, p.jugadores[0], t, copias); if (estela && estado === ESTADO.PLAYING && enJuego() && !hayCartas() && !calma() && j.anda > 0.4 && Math.random() < dt * (estela.estela ? 40 : 20)) fx.estallar(j.x, 0.3, j.z, [estela.luz, estela.borde], 1, { fuerza: 0.8, sube: 1.4, tam: estela.estela ? 0.17 : 0.13, dura: 0.8 });
   fx.dibujar(vivas, pincel, vista.fruta);
@@ -602,13 +647,23 @@ function rotular({ vp }) {
 const reglaDe = (p) => { const j = p.escenario?.jefe; return j && p.est.def.regla === 'REINA' ? { nombre: nombreJefe(j, p.est.indice), texto: CONSEJO_JEFE[j] } : p.regla; };
 const enJuego = () => partida.est.fase === FASE.ESPERA || partida.est.fase === FASE.OLEADA;
 /** La simulación va a pasos iguales, vaya como vaya la pantalla; el ritmo cambia cuántos se dan, no lo que duran. */
+let entradaPad=null;
 function simular(dt) {
+  if(local(papel)){
+    const msg=guiaLocal(partida,papel);
+    if($('guia-local').textContent!==msg)$('guia-local').textContent=msg;
+    if(papel.reto===3){
+      if(partida.est.estrella.en===EN.HEROE)papel.recuperada=true;
+      if(!papel.recuperada&&partida.est.estrella.en==='CAIDA')partida.est.estrella.t=Math.min(1,partida.est.estrella.t);
+      if(!papel.recuperada&&partida.est.t>=20)return finLocal(false);
+    }
+  }
   if (enRed()) return seguirRed(dt);
   const ritmo = memoria.ritmo(); if (!viendo() && Math.round(partida.est.prisa * 10) !== Math.round(ritmo * 10)) pedir('PRISA', [Math.round(ritmo * 10)]);
   if (viendo()) { for (resto += dt * papel.prisa; resto >= PASO; resto -= PASO) { recordar(); if (!papel.q.dar()) { resto = 0; const f = papel.fin; papel.fin = null; f?.(); break; } } return; }
   if (papel?.avance?.mira(partida, t)) { if (!papel.parado) { papel.parado = true; cartel('Sin conexión', 'Tu intento espera aquí hasta que vuelva'); } return; } if (papel?.parado) { papel.parado = false; cartel('¡Seguimos!', ''); }
   if (lento > 0) { lento -= dt; dt *= 0.28; }
-  for (resto += dt * ritmo; resto >= PASO; resto -= PASO) { if (hayCartas() || !enJuego()) { resto = 0; break; } papel?.antes?.(partida); const entrada = mando(), q = cuantizar(pilotoInicio ? pilotoInicio(entrada) : entrada), m = partida.mandos[soy]; if (Math.round(m.x * 16) !== q[0] || Math.round(m.z * 16) !== q[1]) pedir('MUEVE', q); recordar(); partida.dar(); }
+  for (resto += dt * ritmo; resto >= PASO; resto -= PASO) { if (hayCartas() || !enJuego()) { resto = 0; break; } papel?.antes?.(partida); const entrada = entradaPad||mando(), q = cuantizar(pilotoInicio ? pilotoInicio(entrada) : entrada), m = partida.mandos[soy]; if (Math.round(m.x * 16) !== q[0] || Math.round(m.z * 16) !== q[1]) pedir('MUEVE', q); recordar(); partida.dar(); }
 }
 const ANTES = Symbol('dónde estaba'), moviles = function* () { for (const L of [partida.jugadores, partida.trabajadores, partida.enemigos, partida.tiros, partida.sueltos]) yield* L; };
 const recordar = () => { for (const q of moviles()) { const a = q[ANTES] ||= {}; a.x = q.x; a.y = q.y; a.z = q.z; } };
@@ -625,9 +680,12 @@ function cuadro(ahora) {
     if (ahora - ultimoFondo < REPOSO_MS) { antes = ahora; return; }
     ultimoFondo = ahora;
   }
+  if(partida&&!cargando&&estado===ESTADO.PLAYING&&!viendo()&&!document.hidden&&navigator.getGamepads){
+    entradaPad=mandos({p:partida,q:papel,soy,mover:null,pedir,pausa:()=>pausar(),carta:tomarCarta,ramas:ramasDe});
+  }else entradaPad=null;
   if (mitad && ahora - antes < 26) return; const real = antes ? ahora - antes : 16; antes = ahora; if (!partida || cargando || fueraDesde !== null || document.hidden || !document.hasFocus() && cuadros > 90 && !window.__prueba || (pausado && !enRed() && estado === ESTADO.PLAYING)) return; if (real < 1500 && !(estado === ESTADO.TITLE && calidad === 'basica')) vigilar(real);
   const dt = Math.min(real / 1000, DT_MAX), jugando = estado === ESTADO.PLAYING && !hayCartas(); t += dt;
-  if (estado === ESTADO.PLAYING) { if (enRed() || jugando && enJuego()) simular(dt); for (const a of partida.avisos.splice(0)) OIR[a.tipo]?.(a); hud(); if (acabo > 0 && (acabo -= dt) <= 0) { acabo = 0; terminar(partida.est.fase === FASE.GANADO); } }
+  if (estado === ESTADO.PLAYING) { if (enRed() || jugando && enJuego()) simular(dt); for (const a of partida.avisos.splice(0))OIR[a.tipo]?.(a); hud(); if (acabo > 0 && (acabo -= dt) <= 0) { acabo = 0; terminar(partida.est.fase === FASE.GANADO); } }
   fx.avanzar(dt); const k = resto / PASO, devolver = estado === ESTADO.PLAYING && (jugando || enRed()) && enJuego() ? entreMedias(Math.min(1, k)) : null;
   const j = yo(), visual = enRed() && enJuego() && papel.visual;
   const original = visual && { x: j.x, z: j.z, vx: j.vx, vz: j.vz, anda: j.anda, paso: j.paso };

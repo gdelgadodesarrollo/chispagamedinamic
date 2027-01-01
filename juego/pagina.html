@@ -193,7 +193,7 @@ h1{font-size:clamp(40px,6.6vw,88px);line-height:.98;font-weight:900;text-shadow:
  <div><div id="destino"></div><div id="mision"></div><div id="rumbo"></div></div>
  <nav class="directos"><button class="grande" id="salir-viaje">Jugar</button><button class="otro" id="a-juntos">Jugar juntos</button></nav>
  <button id="senal-iria" hidden></button>
- <nav class="accesos"><button id="a-viaje">Viaje</button><button id="a-taller">Taller</button><button id="a-archivo">Mis partidas</button><button id="a-opciones">Opciones</button><button id="a-mas">Más</button></nav>
+ <nav class="accesos"><button id="a-viaje">Viaje</button><button id="a-taller">Taller</button><button id="a-archivo">Mis partidas</button><button id="a-opciones">Opciones</button><button id="a-expediciones">Expediciones</button><button id="a-mas">Más</button></nav>
 </section>
 <div class="fila cabeza"><div class="dificultad"><button id="a-portada">Inicio</button><button data-pestana="viaje">Viaje</button><button data-pestana="clasicos">Clásicos y sin fin</button><button data-pestana="taller">Taller</button><button data-pestana="salon">Salón</button><button data-pestana="hogar">Hogar</button><button data-pestana="ranking">Ranking</button><button data-pestana="juntos" id="t-juntos">Juntos<i id="v-nuevos"></i></button></div><div class="chapa" id="v-cristales" title="Cristales: se ganan jugando"></div></div>
 <div class="panel" id="p-viaje"><button class="otro" id="ver-zona" aria-controls="mapa"></button><div id="mapa"></div><div id="ficha"></div></div>
@@ -217,5 +217,13 @@ h1{font-size:clamp(40px,6.6vw,88px);line-height:.98;font-weight:900;text-shadow:
 <div id="pasos" class="pantalla oculto"><div class="caja"><h2>Guardar en la pantalla de inicio</h2><ol id="pasos-lista"></ol><div class="acciones"><button class="grande" id="b-pasos">Entendido</button></div></div></div>
 <div id="gira" class="pantalla oculto"><div class="caja"><h2>Se juega en horizontal</h2><p class="sub">Gira el móvil, o toca el botón.</p><div class="acciones"><button class="grande" id="b-gira">Poner en horizontal</button></div></div></div>
 <div id="carga" class="pantalla"><div style="text-align:center"><h2>Refugio Estelar</h2><div id="barra"><i></i></div><p class="sub" id="carga-texto">Preparando el asteroide…</p></div></div>
+<style>
+#expediciones{width:min(550px,90vw);max-height:85dvh;overflow:auto;background:linear-gradient(145deg,#142c47,#09162c);border:1px solid #74cdec;border-radius:22px;color:#edf9ff;text-align:center;padding:22px}
+#expediciones::backdrop{background:#041124dc}
+#expediciones h3{color:#80e5e0;margin:16px 0 6px}
+#expediciones p{font-size:15px;line-height:1.45}
+#expediciones button,#expediciones select{margin:4px;min-height:38px;border-radius:12px}
+#guia-local:not(:empty){position:fixed;bottom:12%;left:50%;transform:translateX(-50%);background:#081f39ed;padding:9px 16px;color:#ffedb0;border-radius:14px;z-index:12;pointer-events:none;text-align:center}
+</style><dialog id="expediciones"></dialog><aside id="guia-local"></aside>
 <!--CODIGO-->
 </body></html>
