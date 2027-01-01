@@ -2,7 +2,15 @@
 
 **Documento de decisión · 31 de diciembre de 2026 · Base local `1cd73b1`**
 
-Propuesta creativa para revisar. Solo se ha documentado. El guion, las duraciones y los ejemplos de interfaz son ideas de diseño. La sección de rendimiento distingue las observaciones actuales de las hipótesis que habría que probar.
+La propuesta original se conserva debajo. El guion y las duraciones siguen siendo ideas de diseño.
+
+## Versión ligera implementada · 31 de diciembre
+
+- La portada encuadra la isla del juego y ofrece jugar, continuar, reintentar o rescatar desde el perfil activo. El botón de Hogar muestra su evolución, el Faro y las luces de las zonas ganadas. Viaje conserva el mapa completo y permite explorar cada zona como una constelación de cinco niveles.
+- En calidad básica, la cámara queda fija en el título y el fondo se dibuja como máximo cuatro veces por segundo después de los primeros 90 cuadros. El límite solo se aplica al menú. Las entradas de jefe, los cierres de zona, los equipos y los pases de estrella usan la interfaz existente. Sin vídeo, segunda simulación ni modelos nuevos.
+- El HTML público local pasa de 16.985.393 a 16.994.607 bytes. En Chrome con vista móvil básica simulada, una apertura previa llegó al título en 5,05 s. Una apertura posterior durante las pruebas tardó 7,17 s. La carga del PC y los recorridos variaron. Estas observaciones aisladas no demuestran una mejora de velocidad. Falta medir en teléfono físico, incluida la autonomía.
+- En la primera ejecución de `node herramientas/todo.mjs` pasaron 25 de 31 programas. Se corrigieron los botones táctiles, el orden del resumen y los ensayos de victoria que saltaban oleadas. Los seis programas fallidos pasaron al repetirlos. El auxiliar `terminar-oleadas.mjs` elimina enemigos para verificar pantallas y recompensas. No mide equilibrio. También pasaron las pruebas de cuatro navegadores, encuentros, rescate desde portada, aislamiento de perfil y rechazo de versión incompatible.
+- Generar con `node herramientas/construir.mjs publica`. Las capturas locales están en `capturas/portada-1.jpg`, `capturas/portada-0.jpg` y `capturas/zona-1.jpg`. La película, la colonia autónoma, la foto de equipo y los planetas simultáneos quedan aplazados.
 
 ## Mi recomendación
 
@@ -177,7 +185,7 @@ Es un mapa de referencias funcionales. La vista temporal se descarta al cambiar 
 
 ### Plan de ejecución para Codex si se aprueba
 
-Cada fila representa un commit propuesto. Solo el registro de esta propuesta se hizo ahora.
+El siguiente orden se conserva como referencia de la propuesta original. El estado efectivo figura al inicio.
 
 | Orden | Cambio independiente | Verificación antes de seguir |
 |---|---|---|

@@ -1,3 +1,4 @@
+import { terminarOleadas } from './terminar-oleadas.mjs';
 // Prueba en Chrome el hogar, los trajes, las mascotas, el museo, las opciones y los momentos especiales. Uso: node herramientas/probar-hogar.mjs
 import { abrir } from './navegador.mjs';
 const n = await abrir('index.html', { ancho: 1600, alto: 900 }), fallos = [], exige = (si, que) => { console.log(si ? '  bien ' : '  MAL  ', que); if (!si) fallos.push(que); };
@@ -16,7 +17,7 @@ try {
   { const trae = async (texto) => { await n.hacer(`{const d=new DataTransfer();d.items.add(new File([${JSON.stringify(texto)}],'copia.json'));const e=document.getElementById('q-archivo');e.files=d.files;e.dispatchEvent(new Event('change'))}`); await n.dormir(300); return n.hacer('document.getElementById("q-aviso").textContent'); }, yo = await n.hacer('juego.memoria.quien()'), antes = await n.hacer('juego.memoria.cristales()'), copia = await n.hacer('juego.memoria.almacen.exportar(juego.memoria.quien())'), jugadores = () => n.hacer('juego.memoria.perfiles().length'), cuantos = await jugadores();
     exige(/dañad|no es una copia/i.test(await trae('basura')) && await jugadores() === cuantos, 'una copia dañada se dice y no toca nada'); exige(/Hecho/.test(await trae(copia)) && await n.hacer('juego.memoria.quien()') !== yo && await n.hacer('juego.memoria.cristales()') === antes && await jugadores() === cuantos + 1, 'una copia entra como otro jugador, con su progreso'); await foto('4b-copia'); await n.hacer(`juego.memoria.entrar(${JSON.stringify(yo)})`); }
   await clic('#b-opciones-fin');
-  await n.hacer('juego.pausar(false)'); await n.hacer('{const p=juego.partida;p.est.peor=0.08;p.est.oleada=3;p.est.fase="GANADO";p.avisos.push({tipo:"GANA_NIVEL"})}'); await n.hasta('juego.ver().estado==="LEVEL_CLEAR"', 15000).catch(() => {}); await n.dormir(600);
+  await n.hacer('juego.pausar(false)'); await n.hacer('{const p=juego.partida;p.est.peor=0.08;' + terminarOleadas + '}'); await n.hasta('juego.ver().estado==="LEVEL_CLEAR"', 15000).catch(() => {}); await n.dormir(600);
   const H = await n.hacer('JSON.stringify(juego.memoria.hogar())'); exige(Object.keys(JSON.parse(H).vistos).length > 0, 'la partida entra en el museo'); exige(JSON.parse(H).limite === 1, 'ganar al límite queda apuntado'); await foto('5-fin');
   await n.hacer('juego.memoria.almacen.terminar?.()'); await n.pedir('Page.reload'); await n.dormir(800); await titulo(); exige(await n.hacer('juego.memoria.hogar().traje==="BRASA"&&juego.memoria.ajustes.musica===0.2'), 'al volver sigue todo');
   const malos = n.avisos.filter((x) => /EXCEPCI|error/i.test(x)); exige(!malos.length, 'sin errores en la consola'); if (malos.length) console.log(malos.slice(0, 5).join('\n'));

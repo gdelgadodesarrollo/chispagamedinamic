@@ -109,6 +109,63 @@ h1{font-size:clamp(40px,6.6vw,88px);line-height:.98;font-weight:900;text-shadow:
 #preparativos .piezas label{margin:0;font-size:13px}
 #guardar-preparativos{width:100%}#b-plano[hidden]{display:none!important}
 #p-taller{max-height:54vh;overflow:auto}#b-preparativos{margin-bottom:6px}
+#inicio.en-portada{background:linear-gradient(90deg,#0b0a28f5,#131432bb 32%,transparent 73%),linear-gradient(0deg,#100d2bc9,transparent 25%)}
+#inicio.en-portada .dentro>:not(#portada):not(#sin-disco),#portada[hidden],#senal-iria[hidden]{display:none!important}
+#inicio.en-portada .dentro{zoom:1;width:100%;max-height:100%;padding:0 6vw;text-align:left}
+#portada{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:clamp(10px,2.4vh,28px);padding:4vh 0;color:white}
+#portada button{font-size:clamp(14px,2.1vh,21px);padding:.65em 1.15em;border-radius:14px}
+#portada button:focus-visible{outline:3px solid white;outline-offset:4px}
+#portada .marca{font-size:min(9vh,6.8vw);line-height:.91;font-weight:1000;letter-spacing:-.045em;text-shadow:0 5px #332964}
+#portada .marca strong{color:#ffda78;display:block}
+#portada .marca strong:after{content:'✦';font-size:.62em;vertical-align:top;margin-left:.17em}
+#portada nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#portada .directos button{min-width:9em}
+#portada #salir-viaje{background:linear-gradient(#ffdf87,#ffba45);color:#312144;box-shadow:0 4px #a45926;white-space:pre}
+#portada .accesos button,#mi-hogar{background:#191935c9;border:1px solid #e1e2ff50;box-shadow:none;color:#fff}
+#portada .accesos button:hover,#mi-hogar:hover{background:#454183}
+#portada .accesos button{font-size:clamp(13px,1.9vh,18px);padding:.55em .85em}
+#destino{letter-spacing:.14em;font-weight:900;text-transform:uppercase;font-size:clamp(12px,1.8vh,18px);color:#a4ffe2}
+#mision{font-size:clamp(20px,4vh,46px);font-weight:900}
+#rumbo{font-weight:bold;color:#e2dfff}
+#mi-hogar{position:absolute;right:4vw;top:5vh}
+#luces{display:flex;justify-content:space-between;min-width:150px;line-height:1;font-size:22px}
+#luces i{font-style:normal}
+#portada #senal-iria{background:#4e366d;color:#fff0bd;border:1px solid #dfb7ff}
+#mapa{background:radial-gradient(ellipse at 16% 15%,#4d419040,transparent 55%),radial-gradient(circle,#d9eeff61 1px,transparent 1.3px) 0 0/59px 43px,radial-gradient(circle,#fff5 1px,transparent 1.2px) 20px 11px/83px 79px;border-radius:18px}
+#mapa .pico{box-shadow:0 0 0 5px #ffffff12,0 0 20px var(--z)}
+#mapa .pico:before{content:'✦';position:absolute;right:-7px;top:-12px;color:#ffe384;text-shadow:0 1px 3px #16122e}
+#mapa .orbita{position:absolute;top:50%;transform:translate(-50%,-50%);font-weight:900;font-size:clamp(11px,1.6vh,17px);pointer-events:none}
+#cartel.jefe{color:#ffe795;text-shadow:0 3px 6px #321329;background:linear-gradient(90deg,transparent,#441c47db 35% 65%,transparent);padding:.18em}
+#cartel.jefe small{color:white}
+#fin.triunfo #f-titulo{color:#ffde8d}
+@media(max-height:520px){#portada{gap:12px}#portada .marca{font-size:10vh}#portada button{padding:.55em .9em}#portada .accesos{gap:6px}#portada #senal-iria{padding:.45em .8em}}
+@media(max-aspect-ratio:1/1){#mi-hogar{position:static}#portada .marca{font-size:12vw}#portada{align-items:center;text-align:center}#portada nav{justify-content:center}}
+#p-juntos .equipo-sol{border-left:4px solid #ffcf70;background:#473658}
+#p-juntos .equipo-luna{border-left:4px solid #85e6ff;background:#213b5c}
+#portada button[hidden]{display:none}
+#portada #a-juntos{background:#322e5b;border:1px solid #bdb3ff88}
+#portada .accesos button{min-height:36px}
+#portada button{min-height:40px}
+.tactil #fin .caja{padding:12px 18px;grid-template-rows:auto}
+.tactil #fin #f-titulo{grid-column:1/-1;grid-row:1}
+.tactil #fin #f-acciones{grid-row:2;margin:8px 0 14px;gap:8px}
+.tactil #fin #f-motivos{grid-row:3/6}
+.tactil #fin #f-reparto{grid-row:6/9}
+.tactil #fin #f-acciones button{font-size:16px;padding:5px 11px;min-height:46px}
+.tactil #fin #f-acciones button small{font-size:12px}
+.tactil #fin .resumen>*{padding:4px}
+.tactil #fin #f-texto,.tactil #fin #f-marca{margin-top:4px}
+#mapa.ampliado .orbita,#mapa.ampliado .tramo{display:none}
+#mapa.ampliado .nodo{box-shadow:0 0 0 6px #ffffff18,0 0 24px var(--planeta)}
+#mapa.ampliado .nodo.si{outline:3px solid white;outline-offset:4px}
+.planeta{position:absolute;left:63%;top:5%;height:54%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 25% 23%,#fffb,transparent 36%),linear-gradient(155deg,transparent 41%,#fff3 42% 45%,#0002 46% 55%,transparent 56%),radial-gradient(circle at 30% 32%,var(--planeta),#171432 76%);box-shadow:0 0 32px #9984ff50}
+.planeta:before{content:'';position:absolute;inset:36% -40%;border:3px solid var(--planeta);border-top-color:transparent;border-radius:100%;transform:rotate(-18deg);opacity:.7}
+#ver-zona{padding:6px 14px;font-size:14px;min-height:40px}
+#p-viaje{position:relative}
+#p-viaje #ver-zona{position:absolute;left:50%;top:4px;transform:translateX(-50%);z-index:3}
+#p-viaje #mapa{margin-top:32px;height:min(240px,28vh)}
+.tactil #p-viaje #mapa{height:calc(41vh / var(--z) - 32px)}
+#mapa .orbita{top:-20px;font-size:14px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -130,8 +187,16 @@ h1{font-size:clamp(40px,6.6vw,88px);line-height:.98;font-weight:900;text-shadow:
   <button id="b-dejar" class="grande">Salir de la repetición</button><div id="fps" class="oculto"></div>
 </div>
 <div id="inicio" class="pantalla oculto"><div class="dentro"><h1>Refugio Estelar</h1>
-<div class="fila cabeza"><div class="dificultad"><button data-pestana="viaje">Viaje</button><button data-pestana="clasicos">Clásicos y sin fin</button><button data-pestana="taller">Taller</button><button data-pestana="salon">Salón</button><button data-pestana="hogar">Hogar</button><button data-pestana="ranking">Ranking</button><button data-pestana="juntos" id="t-juntos">Juntos<i id="v-nuevos"></i></button></div><div class="chapa" id="v-cristales" title="Cristales: se ganan jugando"></div></div>
-<div class="panel" id="p-viaje"><div id="mapa"></div><div id="ficha"></div></div>
+<section id="portada" hidden aria-label="Inicio">
+ <div class="marca" role="heading" aria-level="1">Refugio<strong>Estelar</strong></div>
+ <button id="mi-hogar"><span id="mi-casa"></span><span id="luces" aria-label="Zonas iluminadas"></span></button>
+ <div><div id="destino"></div><div id="mision"></div><div id="rumbo"></div></div>
+ <nav class="directos"><button class="grande" id="salir-viaje">Jugar</button><button class="otro" id="a-juntos">Jugar juntos</button></nav>
+ <button id="senal-iria" hidden></button>
+ <nav class="accesos"><button id="a-viaje">Viaje</button><button id="a-taller">Taller</button><button id="a-archivo">Mis partidas</button><button id="a-opciones">Opciones</button><button id="a-mas">Más</button></nav>
+</section>
+<div class="fila cabeza"><div class="dificultad"><button id="a-portada">Inicio</button><button data-pestana="viaje">Viaje</button><button data-pestana="clasicos">Clásicos y sin fin</button><button data-pestana="taller">Taller</button><button data-pestana="salon">Salón</button><button data-pestana="hogar">Hogar</button><button data-pestana="ranking">Ranking</button><button data-pestana="juntos" id="t-juntos">Juntos<i id="v-nuevos"></i></button></div><div class="chapa" id="v-cristales" title="Cristales: se ganan jugando"></div></div>
+<div class="panel" id="p-viaje"><button class="otro" id="ver-zona" aria-controls="mapa"></button><div id="mapa"></div><div id="ficha"></div></div>
 <div class="panel" id="p-clasicos"><div class="niveles" data-niveles></div></div>
 <div class="panel" id="p-taller"><button class="otro" id="b-preparativos">Preparativos</button><p class="sub">Opciones nuevas para tus partidas. Los cristales se ganan jugando, también al perder. En el Hogar hay más en qué gastarlos.</p><div class="niveles" id="estante"></div></div>
 <div class="panel" id="p-hogar"><div id="o-casa"></div><p class="sub" id="o-nivel"></p><h3>Monumentos</h3><div class="piezas" id="o-monumentos"></div><h3>El Faro</h3><div class="piezas" id="o-faro"></div><h3>Trajes</h3><div class="piezas" id="o-trajes"></div><h3>Mascotas</h3><div class="piezas" id="o-mascotas"></div><h3>Lo que Némesis sabe de ti</h3><div class="piezas" id="o-nemesis"></div><h3>Civilizaciones</h3><div class="piezas" id="o-civ"></div><h3>Museo de enemigos</h3><div class="piezas" id="o-museo"></div></div>
