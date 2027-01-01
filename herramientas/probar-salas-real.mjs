@@ -11,7 +11,25 @@ const base = Date.now() % 1e6, T = []; const pct = (L, k) => [...L].sort((x, y) 
 async function juega(modo) {
   const S = await pide('POST', '/salas', T[0], modo === 'DUO' ? { modo } : { modo, nivel: 6 }), U = await pide('POST', `/salas/${S.codigo}/ingresos`, T[1]); exige(S.codigo && U.http < 300, `${modo}: se crea la sala y entra el otro`, [S, U]); if (!S.codigo) return; const L = T.map((t) => aparato(t, S.id)), [a, b] = L;
   exige(await hasta(() => a.sala?.miembros.length === 2 && a.sala.miembros.every((m) => m.aqui) && b.sala), `${modo}: los dos se ven en la sala`, a.errores); for (const x of L) x.manda({ t: 'LISTO', si: true }); if (!(await hasta(() => a.partida && b.partida))) { exige(false, `${modo}: empieza la partida`, a.errores); return; }
-  const t0 = Date.now(), v0 = a.partida.est.paso; for (let i = 0; Date.now() - t0 < DURA * 1000; i++) { a.ordena('MUEVE', i % 2 ? 16 : -16, 0); b.ordena('MUEVE', 0, i % 2 ? 16 : -16); for (const x of L) x.eco(); await dormir(1000); if (i === 3 && a.partida.est.fase === 'ESPERA') a.ordena('ADELANTA'); }
+  const t0 = Date.now(), v0 = a.partida.est.paso;
+  let cartaPendiente = null, resueltas = 0;
+  for (let i = 0; Date.now() - t0 < DURA * 1000; i++) {
+    // La partida a dos espera una elección compartida. Un solo jugador responde.
+    if (modo === 'DUO' && a.partida.est.cartas && cartaPendiente === null) {
+      cartaPendiente = a.partida.est.paso;
+      a.ordena('CARTA', 0);
+    }
+    a.ordena('MUEVE', i % 2 ? 16 : -16, 0);
+    b.ordena('MUEVE', 0, i % 2 ? 16 : -16);
+    for (const x of L) x.eco();
+    await dormir(1000);
+    if (cartaPendiente !== null && L.every(x => !x.partida.est.cartas && x.partida.est.paso > cartaPendiente)) {
+      resueltas++;
+      cartaPendiente = null;
+    }
+    if (i === 3 && a.partida.est.fase === 'ESPERA') a.ordena('ADELANTA');
+  }
+  if (modo === 'DUO') exige(cartaPendiente === null, 'DUO: elecciones compartidas resueltas en ambos clientes (' + resueltas + ')');
   const ritmo = (a.van - v0) / ((Date.now() - t0) / 1000) / PASOS_S, H = [...a.huecos, ...b.huecos], E = [...a.ecos, ...b.ecos]; console.log(`        ${modo}: va al ${Math.round(ritmo * 100)} % del ritmo · ida y vuelta ${pct(E, 0.5)} ms (peor ${Math.max(...E)}) · entre envíos ${pct(H, 0.5)} ms, el 95 % en menos de ${pct(H, 0.95)}, peor ${Math.max(...H)}`);
   exige(ritmo > 0.95, `${modo}: el servidor lleva el paso`, ritmo); exige(a.malas + b.malas === 0, `${modo}: ninguno se descuadra`, [a.malas, b.malas]); if (modo === 'DUO') { const C = Object.keys(a.log).filter((k) => b.log[k] != null); exige(C.length > DURA / 2 && C.every((k) => a.log[k] === b.log[k]), `${modo}: los dos ven exactamente lo mismo (${C.length} comprobaciones)`); }
   for (const x of L) x.manda({ t: 'SALIR' }); await dormir(800); for (const x of L) x.corta();

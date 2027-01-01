@@ -36,7 +36,29 @@ export function crearEnLinea({ red, memoria, hacer }) {
   const copiar = async (t, b) => { try { await navigator.clipboard.writeText(t); b.textContent = '¡Copiado!'; } catch { b.textContent = t; } }, enlace = (k, v) => `${red.base() || location.origin}/?${k}=${v}`;
   /** Al abrir el juego: si viene del servicio, ya está; si no, se prueba la dirección guardada. */
   async function arrancar() { const u = new URLSearchParams(location.search); invitado = u.get('sala') ? ['sala', u.get('sala')] : u.get('rescate') ? ['rescate', u.get('rescate')] : null; /* dentro de otra página (un marco) no hay servicio al que preguntar, y preguntar está prohibido */ for (const d of [/^https?:$/.test(location.protocol) && window.top === window ? '' : null, memoria().ajustes.servicio]) if (d != null && await red.probar(d)) break; if (red.hay() && puerta()) await entrar(); return { invitado, hay: red.hay(), nuevos: datos.rescates?.nuevos || 0 }; }
-  async function entrar() { try { yo = await red.dame('/yo'); await sincronizar(); datos.rescates = await red.dame('/yo/rescates'); } catch (e) { if (e.codigo === 'SIN_SESION') guardar(null); yo = null; } }
+  let restaurando = null;
+  async function entrar() {
+    const perfil = memoria().quien(), intento = {};
+    restaurando = intento;
+    const vigente = () => restaurando === intento && memoria().quien() === perfil;
+    try {
+      const cuenta = await red.dame('/yo');
+      if (!vigente()) return;
+      yo = cuenta;
+      aviso = '';
+      await sincronizar();
+      if (!vigente()) return;
+      const rescates = await red.dame('/yo/rescates');
+      if (vigente()) datos.rescates = rescates;
+    } catch (e) {
+      if (!vigente()) return;
+      if (e.codigo === 'SIN_SESION') guardar(null);
+      else aviso = e.message;
+      yo = null;
+    } finally {
+      if (restaurando === intento) restaurando = null;
+    }
+  }
   /** ¿Este perfil ya se unió con su cuenta? Hasta que lo decida, solo se trae lo ganado en partidas a dos. */
   const unido = () => memoria().ajustes.unido?.[memoria().quien()] === yo?.id, copiaVacia = (c) => !c.estrellas.length && !c.objetos.length && !c.movimientos.length && !c.herencia;
   async function sincronizar() { if (unido()) { const r = await red.manda('/yo/progreso/uniones', { copia: memoria().copiaCuenta(), confirmar: true }); if (memoria().unir(r.progreso)) hacer.cambio(); } else if (memoria().unir(await red.dame('/yo/progreso'), false)) hacer.cambio(); }
@@ -99,7 +121,11 @@ export function crearEnLinea({ red, memoria, hacer }) {
     L.push(fila(enlazar)); if (codigoCuenta && new Date(codigoCuenta.vence) > Date.now()) L.push(texto('Escribe este código en el otro aparato antes de diez minutos. Sirve una vez, y quien lo tenga entra como tú:'), el('b', 'codigo', codigoCuenta.codigo)); return bloque('Mi progreso en otros aparatos', ...L);
   }
   async function dibujar() {
-    social.conectar(); const caja = $('p-juntos'), mio = ++turno; let que; if (!red.hay()) que = sinServicio(); else if (!yo) que = alta(); else if (sala) que = lobby(); else { try {
+    social.conectar(); const caja = $('p-juntos'), mio = ++turno; let que;
+    if (!red.hay()) que = sinServicio();
+    else if (restaurando) que = [texto('Recuperando tu partida en línea…')];
+    else if (!yo && puerta()) que = [boton('Recuperar mi sesión', 'grande', entrar, 'l-recuperar')];
+    else if (!yo) que = alta(); else if (sala) que = lobby(); else { try {
       if (red.salas() && !invitado && !caja.querySelector('[data-buscar]')) caja.replaceChildren(social.panel());
       await traer(); if (mio !== turno) return; que = [invitado?.[0] === 'sala' && red.salas() && privada(), red.salas() && social.panel(), amigos(), invitado?.[0] !== 'sala' && red.salas() && privada(), reto(), rescates(), red.salas() && conquista(), llevar(), cuenta()].filter(Boolean); } catch (e) { if (mio !== turno) return; aviso = e.message; que = yo ? [red.salas() && social.panel(), boton('Volver a intentarlo', 'otro', async () => {})].filter(Boolean) : alta(); } }
     const arriba = caja.scrollTop; caja.textContent = ''; if (aviso) { const p = el('p', 'aviso-red', aviso); p.setAttribute('role', 'status'); caja.append(p); } caja.append(...que); social.pintar(); caja.scrollTop = arriba;
@@ -136,7 +162,7 @@ export function crearEnLinea({ red, memoria, hacer }) {
         if (destino === 'juntos') await dibujar();
       });
     },
-    arrancar, dibujar, dejar, yo: () => yo, enSala: () => !!sala, cambiar() { yo = null; datos = {}; dejar(); social.conectar(); if (red.hay() && puerta()) return entrar(); }, token: () => puerta()?.token || null, caduca() { guardar(null); yo = null; social.conectar(); }, avisar(t) { aviso = t; }, invitado: () => invitado,
+    arrancar, dibujar, dejar, yo: () => yo, enSala: () => !!sala, cambiar() { restaurando = null; aviso = ''; yo = null; datos = {}; dejar(); social.conectar(); if (red.hay() && puerta()) return entrar(); }, token: () => puerta()?.token || null, caduca() { guardar(null); yo = null; social.conectar(); }, avisar(t) { aviso = t; }, invitado: () => invitado,
     /** Lo que llega por el canal mientras se está en la sala. */
     oir(d) { if (d.t === 'SALA' && sala) {
       sala.estado = d;
@@ -147,7 +173,10 @@ export function crearEnLinea({ red, memoria, hacer }) {
     } else if (d.t === 'ERROR' || d.t === 'ANULADA') aviso = d.mensaje; else if (d.t === 'FUERA') { if (d.codigo === 4001) aviso = 'Has abierto esta sala en otra ventana.'; sala = null; } else return false; return true; },
     /** Manda una partida acabada si se está en línea. Nunca estorba: si falla, la marca sigue en este aparato. */
     async publicar(r) { if (!yo) return null; try { return await red.manda('/partidas', { repeticion: r }); } catch { return null; } },
-    reentrar: entrar, /** Entra con lo que contestó el servicio y une el progreso de este aparato con el del usuario: no se borra nada. */ async entrar(r) { apuntar(r); const m = memoria(); m.ajustar({ unido: { ...(m.ajustes.unido || {}), [m.quien()]: yo.id } }); await sincronizar(); hacer.cambio(); },
+    async reentrar() {
+      await entrar();
+      if (hacer.menu() && $('p-juntos').offsetWidth) await dibujar();
+    }, /** Entra con lo que contestó el servicio y une el progreso de este aparato con el del usuario: no se borra nada. */ async entrar(r) { apuntar(r); const m = memoria(); m.ajustar({ unido: { ...(m.ajustes.unido || {}), [m.quien()]: yo.id } }); await sincronizar(); hacer.cambio(); },
     async salir() { if (red.hay() && yo) await red.pide('DELETE', '/sesiones/actual').catch(() => {}); guardar(null); yo = null; dejar(); },
     /** Sube y trae lo que falte, si este perfil se unió con su cuenta. Si no hay red, ya se hará. */ async poner() { if (yo && unido()) try { await sincronizar(); } catch { /* al volver a entrar */ } },
     async pedirRescate(r, { dias, visibilidad }) { const q = await red.manda('/rescates', { repeticion: r, dias, visibilidad }); return { ...q, enlace: enlace('rescate', q.codigo) }; },

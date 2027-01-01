@@ -202,3 +202,11 @@ La introducción completa, el mundo simulado y la galaxia en 3D quedan como alte
 ## Publicación verificada
 
 La revisión del juego `1723c62` llegó a GitHub Pages y Render. El HTML de ambos coincidió con el local al comparar SHA-256 con finales de línea normalizados. Salud devolvió HTTP 200 con salas habilitadas. La primera comprobación web intentó abrir Ranking desde el combate. Tras corregir el recorrido en el ensayo, `node herramientas/probar-web.mjs` pasó el inicio táctil, primer nivel, escritura local, regreso a la portada y clasificación visible con datos en la dirección pública. El ajuste posterior solo afecta a esta nota y al ensayo.
+
+## Verificación del 1 de enero de 2027
+
+En la revisión 294d7d3 pasaron 30 de los 31 programas de herramientas/todo.mjs. Juntos falló al volver al reto diario. Una repetición aislada pasó. Para cubrir la pérdida de conexión se simula ahora la indisponibilidad de la cuenta al recargar. El jugador puede recuperar la sesión guardada sin hacer otra alta. La salida del intento oficial vuelve a Juntos y la prueba exige que la opción de renunciar sea visible. También se corrigió el auxiliar que aceptaba esperas agotadas.
+
+Tras recompilar con perfil publica pasaron las siete pruebas repetidas de Juntos (52 comprobaciones), ranking en el juego, nube, portada, controles móviles simulados, pausa e instalación. El 2 contra 2 pasó en cuatro navegadores locales. Sin cambios en los contratos, partidas guardadas ni reglas de combate.
+
+En la nube se verificaron la página, la clasificación real y las salas. La prueba antigua de dúo dio 68 % de velocidad sin responder a las cartas. El ensayo corregido elige una carta y comprueba que ambos clientes avanzan, conservando el umbral de velocidad. Pasaron dos ejecuciones. La primera resolvió una carta, con 42 comparaciones iguales y un intervalo máximo entre mensajes de 2587 ms. La segunda tuvo 41 comparaciones iguales y un intervalo máximo de 125 ms en dúo y 922 ms en versus. La telemetría incluye esperas del juego, red y equipo local. Los usuarios de prueba quedaron ocultos y sin sesión. Queda pendiente medir con teléfonos físicos.
